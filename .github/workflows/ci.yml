@@ -1,0 +1,127 @@
+# Deterministic checks only. The real solver never runs here: solver runs need a
+# person's typed approval and are part of local release verification.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, chore/archive-cfd-baseline]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  repository:
+    name: Repository integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Shell syntax and lint
+        run: |
+          mapfile -t files < <(git ls-files '*.sh')
+          for file in "${files[@]}"; do bash -n "$file"; done
+          shellcheck -x -P scripts --severity=warning "${files[@]}"
+      - name: Python syntax
+        run: git ls-files -z '*.py' | xargs -0 python3 -c 'import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]'
+      - name: Required files, links, licences and exclusions
+        run: |
+          result=$(python3 scripts/check_repository.py) || { echo "$result"; exit 1; }
+          echo "$result"
+          printf '### Repository integrity\n\n%s\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+
+  engineering:
+    name: OpenFOAM build, tests and mesh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the OpenFOAM image
+        run: |
+          mkdir -p ci-logs
+          scripts/build.sh openfoam 2>&1 | tee ci-logs/build.log
+      - name: OpenFOAM version and commands
+        run: |
+          docker run --rm --network=none --read-only --tmpfs /tmp --cap-drop=ALL \
+            --security-opt=no-new-privileges engineering-copilot/openfoam:1912 bash -ec '
+              python --version
+              dpkg-query -W openfoam libopenfoam
+              command -v blockMesh checkMesh foamDictionary simpleFoam
+              dpkg-query -W -f "\${Version}" openfoam | grep -qx "1912.200626-1+b1"
+              blockMesh -help | grep "Using: OpenFOAM"' | tee ci-logs/versions.log
+      - name: Tests
+        run: |
+          scripts/test.sh -v 2>&1 | tee ci-logs/tests.log
+      - name: Baseline mesh matches, original mesh is rejected
+        run: |
+          scripts/check-mesh-variants.sh 2>&1 | tee ci-logs/mesh.log
+      - name: Published plots reproduce from data
+        run: |
+          scripts/reproduce-plots.sh 2>&1 | tee ci-logs/plots.log
+      - name: Approval paths, with a stub solver
+        run: |
+          mesh=$(sed -n 's/^Mesh evidence: //p' ci-logs/mesh.log)
+          scripts/test-approval.sh "$mesh" 2>&1 | tee ci-logs/approval.log
+      - name: Confirm that no solver ran and no tracked file changed
+        run: |
+          test -z "$(find evidence -name simpleFoam.log -not -path 'evidence/examples/*')"
+          git diff --exit-code
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Engineering checks'
+            echo
+            echo '```text'
+            tail -n 1 ci-logs/build.log || true
+            cat ci-logs/versions.log || true
+            grep -E '^(Ran |OK|FAILED)' ci-logs/tests.log || true
+            grep -E '^(ok|FAILED|PASS|Original|Revised)' ci-logs/mesh.log || true
+            grep 'published figure' ci-logs/plots.log || true
+            grep -E '^(ok|FAILED|PASS)' ci-logs/approval.log || true
+            echo '```'
+            echo
+            echo 'The real solver does not run in CI.'
+          } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engineering-diagnostics
+          path: |
+            ci-logs/
+            evidence/mesh-*/*.log
+            evidence/mesh-*/*.json
+            evidence/mesh-*/aoa*/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  paraview:
+    name: ParaView build and off-screen render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the ParaView image
+        run: scripts/build.sh paraview
+      - name: Render without a display server or GPU
+        run: |
+          result=$(scripts/test-paraview.sh) || { echo "$result"; exit 1; }
+          echo "$result"
+          printf '### ParaView\n\n```text\n%s\n```\n' "$result" >> "$GITHUB_STEP_SUMMARY"

@@ -26,3 +26,6 @@ venv/
 *.tmp
 *.swp
 *Zone.Identifier
+
+# CI working files
+ci-logs/
