@@ -1,7 +1,17 @@
 # Third-party material
 
-The repository contains no third-party source code. The Docker images install
-these packages from Debian at build time.
+## OpenFOAM case dictionaries
+
+`cases/naca0012/template/` is treated as adapted from the OpenFOAM v1912 tutorials,
+Copyright 2011-2018 OpenFOAM Foundation and 2014-2018 OpenCFD Ltd, and is licensed
+under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The basis for this is in
+[cases/naca0012/README.md](cases/naca0012/README.md). The project's Python code reads
+these files as data and is licensed separately.
+
+## Software installed by the Docker images
+
+No source or binaries of these packages are in the repository. They are installed
+from Debian at build time.
 
 | Component | Version | Licence | Use |
 |---|---|---|---|

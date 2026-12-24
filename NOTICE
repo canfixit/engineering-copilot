@@ -1,0 +1,7 @@
+Engineering Copilot
+Copyright 2026 Haibin Li
+
+Original application code is licensed under the Apache License, Version 2.0.
+Original documentation, figures and results are licensed under CC BY 4.0.
+The OpenFOAM case dictionaries in cases/naca0012/template are licensed under
+GPL-3.0-or-later. See the Licence section of README.md for the exact scope.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # ParaView views of a mesh or solved case, in a WSLg window or as a PNG.
 # Usage: scripts/view.sh mesh  CASE [airfoil|leading|trailing|wake|domain] [gui|png]
 #        scripts/view.sh field CASE [p|U|vectors] [gui|png]

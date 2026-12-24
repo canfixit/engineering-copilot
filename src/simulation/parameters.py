@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Reference quantities and validated case parameters."""
 import json
 import math

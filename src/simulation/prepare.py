@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Generate both cases, mesh once, check quality and record hashes.
 
 Runs in the current directory. This module never starts a flow solver.

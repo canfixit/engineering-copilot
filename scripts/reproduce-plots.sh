@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Redraw the residual, force, Cp and y+ figures from the published CSV files
 # and compare them with the published figures. Needs no raw solver output.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"

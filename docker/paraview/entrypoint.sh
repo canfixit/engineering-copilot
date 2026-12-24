@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # MODE=gui uses the WSLg socket mounted at /x11. MODE=png renders off screen.
 set -euo pipefail
 script=/app/src/postprocessing/$1

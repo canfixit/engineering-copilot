@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Summarise checkMesh results and locate flagged cells. Read-only.
 # Usage: scripts/diagnose-mesh.sh evidence/mesh-.../aoa0
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"

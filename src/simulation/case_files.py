@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Render the OpenFOAM case template for one mesh variant and flow angle."""
 import json
 from pathlib import Path

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Run the deterministic test suite in the OpenFOAM image. No solver is started.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 image=$(image_id "$OPENFOAM_IMAGE")

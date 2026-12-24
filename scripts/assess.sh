@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Assess convergence, wall data and pressure integration for two solved runs.
 # Usage: scripts/assess.sh evidence/<0-degree run> evidence/<5-degree run>
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"

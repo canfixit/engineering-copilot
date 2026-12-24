@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """SHA-256 input manifests and pre-launch verification."""
 import hashlib
 import json

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """checkMesh report parsing and location of flagged cells."""
 import argparse
 from collections import Counter

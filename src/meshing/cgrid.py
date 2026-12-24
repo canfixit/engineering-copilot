@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Structured C-grid around the NACA 0012, written as a blockMeshDict.
 
 Two variants are kept. `original` targeted a wall-resolved boundary layer and

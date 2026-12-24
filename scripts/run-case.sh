@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Verify one prepared case and run simpleFoam after typed approval.
 # Usage: scripts/run-case.sh evidence/mesh-... 0|5
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"

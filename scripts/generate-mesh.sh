@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Generate both cases and the shared mesh. Never starts the flow solver.
 # Usage: scripts/generate-mesh.sh [revised|original]
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Pressure, speed or velocity-vector view of a solved case. Run by pvpython.
 
 Vector mode samples the velocity in the cell containing each point, on rows

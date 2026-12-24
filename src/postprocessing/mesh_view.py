@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Framed views of the volume mesh using ParaView's OpenFOAM reader."""
 import os
 

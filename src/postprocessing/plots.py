@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Dependency-free SVG plots of residuals, forces, Cp and y+.
 
 As a command, redraws both figures from the published CSV files.

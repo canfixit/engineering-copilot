@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Build the images. Usage: scripts/build.sh [openfoam|paraview|all]
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 target=${1:-all}
