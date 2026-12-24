@@ -13,13 +13,15 @@ Nothing on this page is implemented. Work already done is in the
 
 ## Application
 
-1. FastAPI service over the existing prepare, approve, run and assess steps.
+1. Controlled solver execution: a separate worker with its own execution approval. See
+   [adding an execution worker](architecture.md#adding-an-execution-worker).
 2. React interface for reviewing proposals, residuals, forces and fields.
 3. AI-assisted translation of plain-language requests into validated case
    parameters. Human approval stays mandatory before any solver run.
 
 ## Later
 
+- Authentication and more than one user.
 - GPU acceleration, once the CPU workflow is validated.
 - Broader geometry and CAD input.
 - Production deployment.

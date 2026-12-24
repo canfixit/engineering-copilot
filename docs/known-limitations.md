@@ -1,5 +1,7 @@
 # Known limitations
 
+## Engineering
+
 **Convergence is not validation.** The runs meet strict iterative criteria and have
 been reproduced exactly from a fresh clone. That does not show that the coefficients
 are physically accurate.
@@ -41,3 +43,21 @@ processors have not been compared.
 
 **Old OpenFOAM version.** v1912 is the version packaged by Debian Bookworm. It was
 chosen for repeatable installation, not for currency.
+
+## Application
+
+**No authentication.** Anyone who can reach the API on this computer can record a
+decision. The reviewer name is a configured label. Do not expose the port.
+
+**Approval is not execution.** The API cannot run a solver, and its approvals do not
+replace the typed approval in `scripts/run-case.sh`.
+
+**Append-only is not tamper-proof.** Triggers stop accidental changes. Someone with the
+database administrator password can remove them.
+
+**Evidence is checked when it is read, not continuously.** Import, download and
+comparison verify checksums. Backups contain the records but not the evidence files.
+
+**Archived results only.** New command-line runs cannot be imported yet.
+
+**One template.** The API supports exactly the two configurations already demonstrated.

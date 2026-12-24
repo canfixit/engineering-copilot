@@ -2,7 +2,9 @@
 
 A small, reproducible OpenFOAM workflow for a mechanical engineer, built around a
 public NACA 0012 case. It is the engineering core for a planned AI-assisted
-simulation application. The application is not started. See `docs/roadmap.md`.
+simulation application. `backend/` holds its local API, which reviews configurations and
+serves archived results but cannot run a solver. The AI and web interface are not
+started. See `docs/architecture.md` and `docs/roadmap.md`.
 
 ## Approval
 
@@ -11,6 +13,7 @@ simulation application. The application is not started. See `docs/roadmap.md`.
 - `scripts/run-case.sh` enforces this with a typed phrase bound to the input hashes.
   Do not bypass, automate or pre-answer the prompt. Tests use a stub, never the
   real solver.
+- An approval in the API covers a configuration only. It never authorises a solver run.
 - A natural-language request may only become validated parameters for a known case
   template. It never becomes free-form solver input or commands.
 
@@ -34,6 +37,8 @@ simulation application. The application is not started. See `docs/roadmap.md`.
 - Use Docker Engine in WSL or Linux. Do not require Docker Desktop.
 - Keep containers offline, unprivileged, without capabilities, on a read-only root,
   with inputs read-only and one writable output directory.
+- The API and PostgreSQL are the exception to offline containers: the API is published
+  on localhost only and PostgreSQL is never published. Never mount the Docker socket.
 - Keep the CPU workflow independent of GPU hardware. Defer GPU acceleration and wider
   CAD integration until the basic workflow is validated.
 - Preserve existing installations and unrelated projects on the host.
@@ -51,7 +56,10 @@ simulation application. The application is not started. See `docs/roadmap.md`.
 
 ## Before committing
 
-- Run `scripts/test.sh`. Generated inputs must match the hashes of the solved
+- Run `scripts/test.sh`, and for `backend/` changes `scripts/test-backend.sh` and
+  `scripts/test-app.sh`. Generated inputs must match the hashes of the solved
   baseline, so an intentional change to the case needs a new baseline and provenance.
+- Keep engineering limits in `src/`. The API imports them and must not restate them.
+- Never edit an applied migration. Add a new one.
 - Put an SPDX header in new code. Do not copy OpenFOAM source or tutorial content into
   Apache-licensed files.

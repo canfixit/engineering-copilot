@@ -1,4 +1,4 @@
-# Engineering Copilot: reproducible CFD baseline
+# Engineering Copilot
 
 [![CI](https://github.com/canfixit/engineering-copilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/canfixit/engineering-copilot/actions/workflows/ci.yml?query=branch%3Amain)
 
@@ -6,15 +6,17 @@ A small, fully scripted OpenFOAM workflow for flow over a NACA 0012 aerofoil. It
 generates the geometry and mesh, checks the inputs, asks a person before starting
 the solver, and refuses to compare results that have not converged.
 
-It is the engineering foundation for a planned AI-assisted simulation tool. Only the
-foundation exists today.
+It is the engineering foundation for a planned AI-assisted simulation tool. A local API
+now adds reviewed configurations, recorded decisions and archived results in PostgreSQL.
+The AI part does not exist yet.
 
 | Working now | Planned, not started |
 |---|---|
 | Geometry, mesh generation and mesh checks | AI translation of requests into case parameters |
-| Hashed inputs and typed approval before solving | FastAPI service |
-| Convergence, force and moment checks | React interface |
+| Hashed inputs and typed approval before solving | React interface |
+| Convergence, force and moment checks | Mesh independence study, comparison with experiment |
 | Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
+| [Local API](#application-api): proposals, decisions, evidence, comparison | Running the solver through the API |
 
 | Pressure, 5° | Speed, 5° |
 |---|---|
@@ -82,6 +84,25 @@ scripts/view.sh field evidence/aoa5-<id>/aoa5 vectors png
 [Reproducibility](docs/reproducibility.md) covers every command and what has been
 verified.
 
+## Application API
+
+A FastAPI service with PostgreSQL, for one person on one computer. It checks proposed
+configurations, records approvals bound to the exact solver inputs, and serves the
+archived baseline. **It cannot start a solver, and it has no authentication.**
+
+```bash
+scripts/app.sh init              # create .env with random passwords
+scripts/app.sh build
+scripts/app.sh up                # http://127.0.0.1:8000/docs
+scripts/app.sh import-baseline   # verify and import the results above
+scripts/app.sh stop              # the data is kept
+```
+
+[Development](docs/development.md) covers tests, backup and restore, and the
+[API guide](docs/api.md) has a worked example with curl. The [workflow](docs/workflow.md)
+explains proposals, approvals and withheld comparisons, and the
+[database](docs/database.md) page has the schema.
+
 ## How it works
 
 ```mermaid
@@ -102,8 +123,9 @@ flowchart TB
 |---|---|
 | `cases/naca0012/` | OpenFOAM template and the 0° and 5° case files |
 | `src/` | Geometry, meshing, simulation, validation and post-processing |
+| `backend/` | API, database migrations and their tests |
 | `scripts/` | The commands above, each running in a restricted container |
-| `docker/` | OpenFOAM and ParaView images |
+| `docker/` | OpenFOAM and ParaView images, PostgreSQL roles |
 | `tests/` | Deterministic tests |
 | `results/baseline/` | Published data, figures, summaries and provenance |
 | `evidence/examples/` | Extracts from failed, successful and unapproved runs |
@@ -175,14 +197,14 @@ condition was corrected, and pre-launch verification now checks for it.
 
 ## Next steps
 
-A mesh-independence study and comparison with experiment, followed by the
-application layer. See the [roadmap](docs/roadmap.md).
+A mesh-independence study and comparison with experiment, and controlled solver
+execution through the application. See the [roadmap](docs/roadmap.md).
 
 ## Licence
 
 | Material | Licence |
 |---|---|
-| Original code: `src/`, `scripts/`, `tests/`, `docker/`, `case.json` files | [Apache-2.0](LICENSE) |
+| Original code: `src/`, `backend/`, `scripts/`, `tests/`, `docker/`, Compose and `case.json` files | [Apache-2.0](LICENSE) |
 | Original documentation, figures and results: Markdown files, `docs/`, `results/`, `evidence/examples/` | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
 | OpenFOAM dictionaries: `cases/naca0012/template/` | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) |
 
