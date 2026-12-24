@@ -20,10 +20,11 @@ chord. The wall is 160 cosine-spaced straight segments per side.
 At angle α the freestream is 30(cos α, sin α), the drag axis (cos α, sin α) and the
 lift axis (−sin α, cos α). The aerofoil does not move.
 
-Moments are taken about the quarter chord. OpenFOAM v1912 reports its pitch axis as
-(0 0 −1) in the coefficient file although the case requests (0 0 1). Moment
-coefficients are not used in the baseline, and this sign should be settled before
-they are.
+Moments are taken about the quarter chord. The case file contains
+`pitchAxis (0 0 1)`, but OpenFOAM v1912 ignores that entry and reports about
+(0 0 −1), so positive `CmPitch` is nose up. The entry stays in the template because
+the file is part of the hashed baseline. See
+[pitching moment convention](verification-and-validation.md#pitching-moment-convention).
 
 ## Mesh
 

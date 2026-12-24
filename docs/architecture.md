@@ -18,6 +18,7 @@ called by short shell scripts that start restricted containers.
 | `simulation.run` | Approval, solver execution and run records |
 | `validation.convergence` | History extraction and acceptance criteria |
 | `validation.pressure` | Independent pressure-force integration |
+| `validation.moment` | Pressure moment and its sign convention |
 | `validation.assess` | Assessment of a pair of runs, or a withheld comparison |
 | `postprocessing.plots` | SVG figures |
 | `postprocessing.mesh_view`, `field_view` | ParaView scripts |
@@ -33,7 +34,7 @@ Each command writes to a new directory. Nothing is overwritten.
 |---|---|---|
 | `evidence/mesh-*` | `generate-mesh.sh` | Both cases, `checkMesh.log`, `mesh-quality.json`, `manifest.json` |
 | `evidence/aoa0-*`, `aoa5-*` | `run-case.sh` | Verified case, `approval.json`, `simpleFoam.log`, `exit.json`, fields |
-| `evidence/review-*` | `assess.sh` | Histories, wall data, plots, `summary.json` or `withheld.json` |
+| `evidence/review-*` | `assess.sh` | Histories, wall data, plots, `summary.json`, `moment.json` or `withheld.json` |
 | `viewer-exports/*` | `view.sh` | PNG, velocity samples, `session.txt` |
 
 The container image ID is recorded each time. `manifest.json` exists only for a mesh
@@ -47,8 +48,15 @@ that passed every check, and `run-case.sh` requires it.
    input is still refused.
 3. The case is summarised on screen and the exact phrase `RUN 0` or `RUN 5` is
    required. The script refuses to run without a terminal.
-4. Inputs are verified again, then the approval is saved with the manifest hash
-   before the solver starts.
+4. Inputs are verified again, then the approval is saved with the manifest hash and
+   the exact command.
+5. Immediately before launch, the saved approval is checked against the current
+   inputs, angle and command. Any difference stops the run.
+
+After launch, `exit.json` is always written: with the exit code, with 127 if the
+solver could not start, or with a null code and a reason if the run was interrupted
+by a signal Python can handle. If the container itself is killed there is no record,
+and a missing record is treated as a failure.
 
 This guards against mistakes and unnoticed changes. It does not authenticate the
 person typing, and it is not a security boundary against someone who controls the

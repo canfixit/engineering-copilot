@@ -46,6 +46,7 @@ On 24 December 2026, using newly built images:
 | Reassessment of the original solver output | JSON, CSV and SVG byte-identical |
 | All 5° field figures, both vector figures and both revised-mesh figures | PNG byte-identical |
 | Near-wall velocity samples | Within 6e-16 of the originals |
+| Approved path through `run-case.sh`, with a stub in place of `simpleFoam` | Success, solver failure and tampered inputs all handled and recorded correctly |
 | Approval prompt | Cancelling, a missing terminal and outdated inputs all stop before the solver |
 
 **Not verified:** the solver has not been rerun in the new image. The inputs and

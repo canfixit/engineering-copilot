@@ -1,28 +1,57 @@
 # Working on this repository
 
-A reproducible OpenFOAM workflow for a public NACA 0012 case, intended to become
-the engineering core of an AI-assisted simulation application. The application
-itself is not started. See `docs/roadmap.md`.
+A small, reproducible OpenFOAM workflow for a mechanical engineer, built around a
+public NACA 0012 case. It is the engineering core for a planned AI-assisted
+simulation application. The application is not started. See `docs/roadmap.md`.
 
-## Rules
+## Approval
 
-- Never start the flow solver without explicit human approval for that specific
-  case. `scripts/run-case.sh` enforces this with a typed phrase. Do not bypass,
-  automate or pre-answer the prompt.
-- Never edit, regenerate or overwrite anything under `results/baseline/` or an
-  existing `evidence/` run. New work writes to a new directory.
-- Do not relax the acceptance criteria in `src/validation/convergence.py` to make
-  a run pass. Compare lift and drag only when both runs pass.
+- Never start the flow solver without explicit human approval for that specific case.
+  Show the proposed parameters and changes first.
+- `scripts/run-case.sh` enforces this with a typed phrase bound to the input hashes.
+  Do not bypass, automate or pre-answer the prompt. Tests use a stub, never the
+  real solver.
+- A natural-language request may only become validated parameters for a known case
+  template. It never becomes free-form solver input or commands.
+
+## Engineering
+
+- Record for every case: source, mesh, chord, units, fluid properties, Reynolds
+  number, boundary conditions, turbulence assumptions and force reference values.
+- Use identical reference values across compared cases, with lift and drag axes
+  aligned to the freestream. State the axis and sign with any moment.
+- Define convergence criteria before interpreting results. Do not relax those in
+  `src/validation/convergence.py` to make a run pass.
+- Compare lift and drag only when both runs pass. Otherwise withhold the comparison
+  and say why. Keep a demonstration of an unconverged case.
+- Present residuals and force histories along with pressure or velocity fields.
 - Distinguish numerical convergence from physical validation in all text.
-- Clearly separate synthetic test data from solver output.
-- Use public or synthetic data only. Keep credentials and personal paths out.
+- Document missing prerequisites and unresolved assumptions.
 
-## Practice
+## Docker isolation
 
 - Run every engineering tool, test and plot in Docker through `scripts/`.
-- Keep the CPU workflow independent of GPU hardware.
-- Record source, mesh, units, fluid properties, boundary conditions, solver
-  version, commands, logs and histories for each run.
-- Run `scripts/test.sh` before committing. The regression tests require generated
-  inputs to match the hashes of the solved baseline, so an intentional change to
-  the case needs a new baseline and a new provenance record.
+- Use Docker Engine in WSL or Linux. Do not require Docker Desktop.
+- Keep containers offline, unprivileged, without capabilities, on a read-only root,
+  with inputs read-only and one writable output directory.
+- Keep the CPU workflow independent of GPU hardware. Defer GPU acceleration and wider
+  CAD integration until the basic workflow is validated.
+- Preserve existing installations and unrelated projects on the host.
+
+## Evidence
+
+- Save inputs, commands, solver version, image ID, logs, residuals and force histories
+  for every run, including failed ones.
+- Never edit, regenerate or overwrite files under `results/baseline/` or an existing
+  `evidence/` run. New work goes to a new directory, and derived files are added
+  with their origin in `provenance.json`.
+- Label synthetic or stub data clearly and keep it apart from solver output.
+- Use public or synthetic data only. Keep credentials, personal paths and personal
+  material out.
+
+## Before committing
+
+- Run `scripts/test.sh`. Generated inputs must match the hashes of the solved
+  baseline, so an intentional change to the case needs a new baseline and provenance.
+- Put an SPDX header in new code. Do not copy OpenFOAM source or tutorial content into
+  Apache-licensed files.

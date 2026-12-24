@@ -4,8 +4,15 @@ A small, fully scripted OpenFOAM workflow for flow over a NACA 0012 aerofoil. It
 generates the geometry and mesh, checks the inputs, asks a person before starting
 the solver, and refuses to compare results that have not converged.
 
-This is the engineering foundation for a planned AI-assisted simulation tool. The
-AI layer, API and web interface **do not exist yet** (see the [roadmap](docs/roadmap.md)).
+It is the engineering foundation for a planned AI-assisted simulation tool. Only the
+foundation exists today.
+
+| Working now | Planned, not started |
+|---|---|
+| Geometry, mesh generation and mesh checks | AI translation of requests into case parameters |
+| Hashed inputs and typed approval before solving | FastAPI service |
+| Convergence, force and moment checks | React interface |
+| Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
 
 | Pressure, 5° | Speed, 5° |
 |---|---|
@@ -24,6 +31,7 @@ Re = 2,000,000, 30 m/s, 80,640 cells, k-omega SST with wall functions.
 | of which pressure drag | 0.0018717 | 0.0048815 |
 | Criteria met from iteration | 563 | 715 |
 | Minimum Cp | −0.409 at x/c = 0.123 | −1.756 at x/c = 0.0087 |
+| Pressure moment about quarter chord, nose up | −1.1e-10 | 0.0033473 |
 | Wall y+, min / mean / max | 1.9 / 48.7 / 64.1 | 1.7 / 49.3 / 78.7 |
 
 Both runs meet the numerical acceptance criteria. **That is not physical
@@ -35,7 +43,10 @@ using these numbers.
 ![Residual and force histories](results/baseline/figures/convergence.svg)
 ![Surface pressure and wall y+](results/baseline/figures/surface.svg)
 
-Full-precision values are in [assessment.json](results/baseline/summaries/assessment.json).
+Full-precision values are in [assessment.json](results/baseline/summaries/assessment.json)
+and [moment.json](results/baseline/summaries/moment.json). OpenFOAM v1912 reports
+pitching moment about −Z here, so nose up is positive. The same moment about +Z is
+negative. See [pitching moment convention](docs/verification-and-validation.md#pitching-moment-convention).
 
 ## Quick start
 
@@ -125,11 +136,17 @@ is then integrated separately from the mesh and pressure field and must match
 OpenFOAM's pressure coefficients within 1e-5. If either run fails any check, no
 comparison is reported. See [verification and validation](docs/verification-and-validation.md).
 
+Approval is tied to the reviewed files: any change to the inputs, manifest or command
+between review and launch stops the run. Failed, interrupted and unstartable solvers
+all leave an exit record. The tests exercise these paths with a stub, never the real
+solver.
+
 ## Two failures that shaped the workflow
 
 **The first mesh was unusable.** It targeted a wall-resolved boundary layer with a
 10 µm first cell, and `checkMesh` rejected it. The revised mesh moves to wall
-functions.
+functions. The full case study is in the
+[methodology](docs/engineering-methodology.md#case-study-rejecting-the-first-mesh).
 
 | | Original | Revised |
 |---|---:|---:|
@@ -148,11 +165,24 @@ lacked a required entry. The log, exit code and approval record were kept, the
 condition was corrected, and pre-launch verification now checks for it.
 [Read the log](evidence/examples/failed-boundary-condition/simpleFoam.log).
 
-## Status and licence
+## Next steps
 
-Next steps are a mesh-independence study and comparison with experiment, followed
-by the application layer. See the [roadmap](docs/roadmap.md).
+A mesh-independence study and comparison with experiment, followed by the
+application layer. See the [roadmap](docs/roadmap.md).
 
-No licence has been chosen yet, so default copyright applies to the original code
-and results. Dependencies and the case source are credited in
+## Licence
+
+| Material | Licence |
+|---|---|
+| Original code: `src/`, `scripts/`, `tests/`, `docker/`, `case.json` files | [Apache-2.0](LICENSE) |
+| Original documentation, figures and results: Markdown files, `docs/`, `results/`, `evidence/examples/` | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
+| OpenFOAM dictionaries: `cases/naca0012/template/` | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) |
+
+The dictionaries closely resemble OpenFOAM's GPL-licensed tutorials, so they keep
+that licence. The [comparison](cases/naca0012/README.md) is recorded. The OpenFOAM
+banner in the example logs belongs to its owners. OpenFOAM and ParaView are installed
+when you build the images and are not distributed here. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+To credit the results: "Engineering Copilot, Haibin Li, CC BY 4.0", with a link to
+this repository and a note of any changes.

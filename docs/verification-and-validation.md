@@ -10,6 +10,7 @@ validation.
 | Is the mesh acceptable to `checkMesh`? | Checked |
 | Did the iterations converge? | Checked, criteria below |
 | Are reported pressure forces consistent with the field? | Checked, within 1e-5 |
+| Are reported pressure moments consistent, sign included? | Checked, within 1e-5 |
 | Does the answer depend on the mesh or domain size? | **Not tested** |
 | Does the answer agree with experiment? | **Not tested** |
 
@@ -60,6 +61,34 @@ wall faces and rotates the result into lift and drag.
 This confirms the axes, reference values and face orientation. It uses the same
 pressure field, so it says nothing about whether that field is right. The viscous
 force is not checked independently.
+
+## Pitching moment convention
+
+Two sign conventions apply to the same physical moment. With x downstream and y up:
+
+| Name used here | Axis | Positive means | 5° pressure part |
+|---|---|---|---:|
+| `Cm_z`, mathematical | +Z, out of the page | Anticlockwise, nose down | −0.003347278729675 |
+| `CmPitch`, OpenFOAM and aerodynamic | −Z | Clockwise, nose up | +0.00334727872967 |
+
+The magnitudes agree to 5e-15. Neither value is wrong and neither has been altered.
+
+**Why OpenFOAM uses −Z.** In v1912, `forceCoeffs::read` calls
+`setCoordinateSystem(dict, "liftDir", "dragDir")`, giving e3 = lift, e1 = drag and
+e2 = e3 × e1. `CmPitch` is the moment component along e2. For lift +Y and drag +X,
+e2 = Y × X = −Z. The source never reads `pitchAxis` from the case. It only writes
+e2 under that name in the header of `coefficient.dat`, which states (0 0 −1) for
+both runs. This was checked in the source of the installed Debian package,
+1912.200626-1.
+
+**In this project.** `validation.moment` integrates about +Z, reads the axis from
+OpenFOAM's own header, and compares the two on that axis. Results are written to a
+separate `moment.json` that names the axis next to each value. A mismatch is flagged
+there and does not affect the lift and drag criteria. OpenFOAM's total for 5°,
+0.0033712, also contains a viscous part of 0.0000240 that is not checked independently.
+
+When comparing with other data, check the reference point and the sign first. The
+sign of `CmPitch` follows from `liftDir` and `dragDir`, so changing either can flip it.
 
 ## Plausibility
 
