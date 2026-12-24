@@ -49,7 +49,7 @@ attempt failure "$mesh" 0 'RUN 0'
 expect 'solver failure reported' test "$code" -ne 0
 expect 'failure recorded' grep -q '"returncode": 1' "$dir/exit.json"
 
-cp -r "$mesh" "$work/tampered"
+cp -R "$mesh" "$work/tampered"
 echo '// edited' >> "$work/tampered/aoa5/system/fvSolution"
 attempt tampered "$work/tampered" 5 'RUN 5'
 expect 'changed input refused' grep -q 'Input hash or file list changed' "$log"
