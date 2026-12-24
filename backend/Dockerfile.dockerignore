@@ -1,0 +1,9 @@
+# Only these paths can enter the image. Evidence and .env files never do.
+*
+!src
+!cases
+!backend/app
+!backend/migrations
+!backend/alembic.ini
+!backend/requirements
+**/__pycache__

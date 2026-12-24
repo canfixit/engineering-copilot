@@ -14,7 +14,7 @@ class RepositoryCheckerTests(unittest.TestCase):
     def setUp(self):
         self.files = {path: b'# Title\n' for path in checker.REQUIRED}
         self.files['docker/openfoam/Dockerfile'] = self.files['docker/paraview/Dockerfile'] = \
-            b'# SPDX-License-Identifier: Apache-2.0\n'
+            self.files['backend/Dockerfile'] = b'# SPDX-License-Identifier: Apache-2.0\n'
 
     def found(self, **extra):
         return checker.problems(self.files | {k: v for k, v in extra.get('files', {}).items()})
@@ -28,10 +28,15 @@ class RepositoryCheckerTests(unittest.TestCase):
 
     def test_excluded_files(self):
         for path in ('evidence/aoa0-1/exit.json', 'cases/x/constant/polyMesh/points', 'results/2000/U',
-                     '.env', 'image.tar', 'local-archive/x', 'a/hosts.yml'):
+                     '.env', '.env.local', 'backend/.env', '.env.example.local', 'image.tar', 'local-archive/x', 'a/hosts.yml'):
             with self.subTest(path=path):
                 self.assertEqual(self.found(files={path: b''}), [f'File must not be tracked: {path}'])
         self.assertEqual(self.found(files={'evidence/examples/a/exit.json': b'{}'}), [])
+
+    def test_example_settings_have_no_secrets(self):
+        self.assertEqual(self.found(files={'.env.example': b'DB_PASSWORD=\nPORT=8000\n'}), [])
+        self.assertEqual(self.found(files={'.env.example': b'DB_PASSWORD=x\n'}),
+                         ['Example settings contain a secret: .env.example'])
 
     def test_private_content(self):
         # Assembled here so this file does not trip the checker itself.

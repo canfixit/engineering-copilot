@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: Apache-2.0
+# Local, single-user development services. Not a production deployment.
+# Start with: scripts/app.sh init && scripts/app.sh up
+name: ${COMPOSE_PROJECT_NAME:-engineering-copilot}
+
+x-api: &api
+  image: engineering-copilot/api:${API_IMAGE_TAG:-dev}
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    target: runtime
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=64m"]
+  init: true
+
+services:
+  db:
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    user: postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-engineering_copilot}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/app.sh init to create .env}
+      EC_OWNER_PASSWORD: ${EC_OWNER_PASSWORD:?Run scripts/app.sh init to create .env}
+      EC_APP_PASSWORD: ${EC_APP_PASSWORD:?Run scripts/app.sh init to create .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [database]
+    read_only: true
+    tmpfs: ["/tmp", "/var/run/postgresql:mode=0775,uid=999,gid=999"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 128m
+    healthcheck:
+      # TCP, because the temporary server used during initialisation has no TCP port.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
+      start_interval: 500ms
+    restart: unless-stopped
+
+  # One-shot. Only this service holds the schema owner's password.
+  migrate:
+    <<: *api
+    command: ["python", "-m", "app.cli", "migrate"]
+    environment:
+      EC_DB_HOST: db
+      EC_DB_NAME: ${POSTGRES_DB:-engineering_copilot}
+      EC_DB_USER: ec_owner
+      EC_DB_PASSWORD: ${EC_OWNER_PASSWORD:?Run scripts/app.sh init to create .env}
+    networks: [database]
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *api
+    environment:
+      EC_DB_HOST: db
+      EC_DB_NAME: ${POSTGRES_DB:-engineering_copilot}
+      EC_DB_USER: ec_app
+      EC_DB_PASSWORD: ${EC_APP_PASSWORD:?Run scripts/app.sh init to create .env}
+      EC_EVIDENCE_BASELINE: /evidence/baseline
+      EC_EVIDENCE_EXAMPLES: /evidence/examples
+      EC_REVIEWER: ${EC_REVIEWER:-local-developer}
+    volumes:
+      - ./results/baseline:/evidence/baseline:ro
+      - ./evidence/examples:/evidence/examples:ro
+    networks: [database, localhost]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+      start_interval: 1s
+    restart: unless-stopped
+
+networks:
+  database:
+    internal: true
+  # Publishes the API on localhost. Without masquerading, containers here have no
+  # route back from the internet.
+  localhost:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+
+volumes:
+  db-data:
