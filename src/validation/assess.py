@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Assess the 0 and 5 degree runs and report a comparison only if both pass.
 
 Read-only on the runs. Writes histories, wall data, plots and a summary to the
@@ -11,7 +12,7 @@ import sys
 
 from meshing.polymesh import FoamFormatError
 from postprocessing import plots
-from validation import convergence, pressure
+from validation import convergence, moment, pressure
 from validation.convergence import Withheld, check
 
 MESH_FILES = ('points', 'faces', 'boundary', 'owner', 'neighbour')
@@ -36,10 +37,10 @@ def compare(summaries):
 
 def assess_runs(runs, out):
     """runs is [(angle, run directory), ...]. Raises Withheld with every reason."""
-    histories, summaries, reasons = {}, [], {}
+    histories, logs, summaries, reasons = {}, {}, [], {}
     for angle, root in runs:
         try:
-            log = convergence.read_run(root)
+            logs[angle] = log = convergence.read_run(root)
             histories[angle] = rows = convergence.parse_history(log)
             if rows:
                 write_csv(out/f'history-{angle}.csv', rows)
@@ -49,7 +50,7 @@ def assess_runs(runs, out):
     if reasons:
         raise Withheld('; '.join(f'{a} degrees: {r}' for a, r in reasons.items()))
     print('Both convergence checks passed. 50-iteration demonstration withheld.', flush=True)
-    walls, reference = {}, runs[0][1]/f'aoa{runs[0][0]}/constant/polyMesh'
+    walls, moments, reference = {}, [], runs[0][1]/f'aoa{runs[0][0]}/constant/polyMesh'
     for (angle, root), summary in zip(runs, summaries):
         case = root/f'aoa{angle}'
         for name in MESH_FILES:
@@ -59,9 +60,13 @@ def assess_runs(runs, out):
         walls[angle] = rows = pressure.read_wall(case, angle, summary)
         summary.update(pressure.assess(rows, angle, summary['final']))
         write_csv(out/f'wall-{angle}.csv', sorted(rows, key=lambda r: (r['side'], r['xc'])), WALL_COLUMNS)
+        coefficients = case/'postProcessing/coefficients/0/coefficient.dat'
+        check(coefficients.is_file(), 'Missing coefficient.dat')
+        moments.append(moment.report(rows, angle, moment.read_reported(logs[angle], coefficients.read_text())))
     (out/'convergence.svg').write_text(plots.convergence(histories))
     (out/'surface.svg').write_text(plots.surface(walls))
     (out/'summary.json').write_text(json.dumps(summaries, indent=2))
+    (out/'moment.json').write_text(json.dumps(moments, indent=2)+'\n')
     return summaries
 
 
@@ -79,6 +84,10 @@ def main():
         sys.exit(f'Comparison withheld. {error}')
     print(json.dumps(summaries, indent=2))
     print(json.dumps(comparison, indent=2))
+    for m in json.loads((out/'moment.json').read_text()):
+        print(f"{m['angle']} degrees pressure moment: +Z {m['independent']['Cm_z_pressure']:.6g}, "
+              f"OpenFOAM CmPitch {m['openfoam']['CmPitch_pressure']:.6g} about {m['openfoam']['axis']}, "
+              f"{'consistent' if m['agrees'] else 'MISMATCH, do not use moments'}")
     print('PASS: both pressure integrals match within 1e-5. Physical validation remains open.')
 
 

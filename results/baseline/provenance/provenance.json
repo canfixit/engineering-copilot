@@ -114,6 +114,10 @@
     "summaries/mesh-quality.json": {
       "sha256": "67986a629238f9c787c5af5217297e0c89f4f865f515ba38325b7d397b677508",
       "origin": "extracted 2026-12-24 from the original checkMesh logs"
+    },
+    "summaries/moment.json": {
+      "sha256": "178d66df4318aa71f62bad1a508fb147cc92f91a8368d2daa51e311f7c740354",
+      "origin": "derived 2026-12-24 from the unmodified baseline output"
     }
   }
 }

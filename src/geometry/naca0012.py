@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Corrected sharp-trailing-edge NACA 0012 section, unit chord.
 
 Profile: NASA Turbulence Modeling Resource, 2D NACA 0012 validation case,

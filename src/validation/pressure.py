@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Independent pressure-force integration from the mesh and pressure field.
 
 Checks OpenFOAM's reported pressure force against a separate integration. It
@@ -6,6 +7,7 @@ is an internal consistency check, not a physical validation.
 import math
 import re
 
+from geometry.naca0012 import upper_wall
 from meshing import polymesh
 from meshing.cgrid import REVISED
 from simulation.parameters import ITERATIONS, SPEED
@@ -25,6 +27,18 @@ def coefficients(rows, angle):
         fy -= sign*r['Cp']*r['dx']
     a = math.radians(angle)
     return dict(Cl=fy*math.cos(a)-fx*math.sin(a), Cd=fx*math.cos(a)+fy*math.sin(a))
+
+
+def with_face_vectors(rows):
+    """Add dx and dy to published wall rows, taken from the mesh geometry."""
+    wall, result = upper_wall(), []
+    for side, sign in (('upper', 1), ('lower', -1)):
+        part = sorted((r for r in rows if r['side'] == side), key=lambda r: r['xc'])
+        check(len(part) == len(wall)-1, 'Surface split failed')
+        for r, (x0, y0), (x1, y1) in zip(part, wall, wall[1:]):
+            check(abs(r['xc']-(x0+x1)/2) < 1e-9, 'Wall data do not match the geometry')
+            result.append(dict(r, dx=x1-x0, dy=sign*(y1-y0)))
+    return result
 
 
 def read_wall(case, angle, stats):

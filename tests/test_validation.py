@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Convergence and comparison rules, using synthetic logs and published data."""
 import contextlib
 import io
@@ -130,17 +131,8 @@ class PublishedBaselineTests(unittest.TestCase):
             self.assertEqual(rows[-1], summary['final'])
 
     def test_wall_data_reproduce_pressure_force(self):
-        # The CSV stores face centres and lengths, so recover the face vectors
-        # from the geometry used to build the mesh.
-        from geometry.naca0012 import upper_wall
-        wall = upper_wall()
         for summary in self.summaries:
-            rows = plots.read_csv(BASELINE/f"data/wall-{summary['angle']}.csv")
-            for side, sign in (('upper', 1), ('lower', -1)):
-                part = sorted((r for r in rows if r['side'] == side), key=lambda r: r['xc'])
-                for r, (x0, y0), (x1, y1) in zip(part, wall, wall[1:]):
-                    self.assertAlmostEqual(r['xc'], (x0+x1)/2, places=9)
-                    r.update(dx=x1-x0, dy=sign*(y1-y0))
+            rows = pressure.with_face_vectors(plots.read_csv(BASELINE/f"data/wall-{summary['angle']}.csv"))
             result = pressure.assess(rows, summary['angle'], summary['final'])
             for key, value in summary['pressure_integral'].items():
                 self.assertAlmostEqual(result['pressure_integral'][key], value, places=8)

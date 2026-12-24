@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Residual and force history extraction, and numerical acceptance."""
 import json
 import math
