@@ -1,5 +1,7 @@
 # Engineering Copilot: reproducible CFD baseline
 
+[![CI](https://github.com/canfixit/engineering-copilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/canfixit/engineering-copilot/actions/workflows/ci.yml?query=branch%3Amain)
+
 A small, fully scripted OpenFOAM workflow for flow over a NACA 0012 aerofoil. It
 generates the geometry and mesh, checks the inputs, asks a person before starting
 the solver, and refuses to compare results that have not converged.
@@ -68,8 +70,11 @@ took about 10 and 12 minutes on one CPU core.
 scripts/run-case.sh evidence/mesh-<id> 0
 scripts/run-case.sh evidence/mesh-<id> 5
 scripts/assess.sh evidence/aoa0-<id> evidence/aoa5-<id>
+scripts/verify-release.sh evidence/aoa0-<id> evidence/aoa5-<id> evidence/review-<id>
 scripts/view.sh field evidence/aoa5-<id>/aoa5 vectors png
 ```
+
+`verify-release.sh` compares your runs with the published results.
 
 [Reproducibility](docs/reproducibility.md) covers every command and what has been
 verified.
@@ -138,8 +143,8 @@ comparison is reported. See [verification and validation](docs/verification-and-
 
 Approval is tied to the reviewed files: any change to the inputs, manifest or command
 between review and launch stops the run. Failed, interrupted and unstartable solvers
-all leave an exit record. The tests exercise these paths with a stub, never the real
-solver.
+all leave an exit record. The tests and CI exercise these paths with a stub, never the
+real solver.
 
 ## Two failures that shaped the workflow
 

@@ -11,18 +11,30 @@
 
 | Command | Purpose |
 |---|---|
-| `scripts/build.sh [openfoam\|paraview\|all]` | Build images |
+| `scripts/build.sh [openfoam\|paraview\|all] [--no-cache]` | Build images |
 | `scripts/test.sh [-v]` | Run the tests |
 | `scripts/generate-mesh.sh [revised\|original]` | Generate and check a mesh. `original` is expected to fail. |
 | `scripts/diagnose-mesh.sh evidence/mesh-<id>/aoa0` | Quality summary and location of flagged cells |
 | `scripts/run-case.sh evidence/mesh-<id> 0\|5` | Verify, ask for approval, solve |
 | `scripts/assess.sh <0° run> <5° run>` | Assess and compare |
+| `scripts/verify-release.sh <0° run> <5° run> <review>` | Compare fresh runs with the published baseline |
+| `scripts/check-mesh-variants.sh` | Confirm the baseline mesh and the rejection of the original |
+| `scripts/test-approval.sh evidence/mesh-<id>` | Exercise the approval paths with a stub solver |
+| `scripts/test-paraview.sh` | Confirm off-screen rendering |
+| `scripts/check_repository.py` | Check tracked files, links and licence headers |
 | `scripts/reproduce-plots.sh` | Redraw and compare the published SVG plots |
 | `scripts/view.sh mesh <case> [airfoil\|leading\|trailing\|wake\|domain] [gui\|png]` | Mesh views |
 | `scripts/view.sh field <case> [p\|U\|vectors] [gui\|png]` | Field views |
 
 `<case>` is a directory such as `evidence/aoa5-<id>/aoa5`. To use other images, set
 `OPENFOAM_IMAGE` or `PARAVIEW_IMAGE` to a tag or ID.
+
+## Continuous integration
+
+[GitHub Actions](../.github/workflows/ci.yml) runs on pull requests to `main` and on
+pushes to `main`. It lints the repository, builds both images, runs the tests, checks
+both mesh variants, redraws the published plots and exercises the approval paths with
+a stub solver. It never runs the real solver, which needs a person's approval.
 
 ## What is pinned
 

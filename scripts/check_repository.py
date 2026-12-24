@@ -13,7 +13,7 @@ REQUIRED = """README.md AGENTS.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICE
 LICENSES/CC-BY-4.0.txt LICENSES/GPL-3.0-or-later.txt cases/naca0012/README.md
 docker/openfoam/Dockerfile docker/paraview/Dockerfile docs/architecture.md
 docs/engineering-methodology.md docs/known-limitations.md docs/reproducibility.md
-docs/roadmap.md docs/verification-and-validation.md
+.github/workflows/ci.yml docs/roadmap.md docs/verification-and-validation.md
 results/baseline/provenance/provenance.json results/baseline/provenance/input-manifest.json
 results/baseline/summaries/assessment.json results/baseline/summaries/moment.json""".split()
 MAX_FILE, MAX_TOTAL = 1_000_000, 10_000_000

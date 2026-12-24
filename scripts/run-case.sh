@@ -12,6 +12,12 @@ out=$(new_dir "evidence/aoa$2")
 echo "Run evidence: ${out#"$root"/}"
 echo "$image" > "$out/image.txt"
 basename "$mesh" > "$out/source.txt"
+{
+    echo "commit $(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)"
+    echo "modified files $(git -C "$root" status --porcelain 2>/dev/null | wc -l)"
+    echo "architecture $(uname -m)"
+    echo "docker engine $(docker version --format '{{.Server.Version}}')"
+} > "$out/environment.txt"
 sandbox -i --tmpfs /tmp:rw,nosuid,nodev,size=256m --workdir /work \
     --mount "type=bind,src=$out,dst=/work" --mount "type=bind,src=$mesh,dst=/source,readonly" \
     "$image" python -m simulation.run "$2" 2>&1 | tee "$out/console.log"

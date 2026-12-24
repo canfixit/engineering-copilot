@@ -20,6 +20,7 @@ called by short shell scripts that start restricted containers.
 | `validation.pressure` | Independent pressure-force integration |
 | `validation.moment` | Pressure moment and its sign convention |
 | `validation.assess` | Assessment of a pair of runs, or a withheld comparison |
+| `validation.release` | Comparison of fresh runs with the archived baseline |
 | `postprocessing.plots` | SVG figures |
 | `postprocessing.mesh_view`, `field_view` | ParaView scripts |
 
@@ -35,6 +36,7 @@ Each command writes to a new directory. Nothing is overwritten.
 | `evidence/mesh-*` | `generate-mesh.sh` | Both cases, `checkMesh.log`, `mesh-quality.json`, `manifest.json` |
 | `evidence/aoa0-*`, `aoa5-*` | `run-case.sh` | Verified case, `approval.json`, `simpleFoam.log`, `exit.json`, fields |
 | `evidence/review-*` | `assess.sh` | Histories, wall data, plots, `summary.json`, `moment.json` or `withheld.json` |
+| `evidence/release-*` | `verify-release.sh` | `release.json`, `release.md` |
 | `viewer-exports/*` | `view.sh` | PNG, velocity samples, `session.txt` |
 
 The container image ID is recorded each time. `manifest.json` exists only for a mesh
