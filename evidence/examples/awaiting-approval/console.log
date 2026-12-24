@@ -1,0 +1,13 @@
+Only change to the verified case: 0/p farfield adds freestreamValue uniform 0;
+Farfield pressure: zero gauge kinematic pressure.
+Verified manifest 35ad6ccdaaf427faf6f6b4b0963086bc85ba8e86226fb6af1916c13d9ad9b9ac
+$ dpkg-query -W openfoam libopenfoam
+libopenfoam	1912.200626-1+b1
+openfoam	1912.200626-1+b1
+
+5 degrees only | 30 m/s | chord 1 m | Re 2,000,000 | 80,640 cells
+U (m/s) (29.8858409427524 2.61467228242975 0) drag (0.996194698091746 0.0871557427476582 0) lift (-0.0871557427476582 0.996194698091746 0)
+Serial simpleFoam | k-omega SST with wall functions | 2,000 iterations
+Force coefficients every iteration, fields and yPlus every 500.
+No solver has started.
+Type RUN 5 to approve this case only, or Enter to cancel: 
