@@ -1,0 +1,28 @@
+# Raw runs, viewer exports and superseded originals stay on disk, not in Git.
+evidence/*
+!evidence/examples/
+viewer-exports/
+local-archive/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local configuration and secrets
+.env
+.env.*
+*.pem
+*.key
+.claude/
+.vscode/
+.idea/
+
+# Archives and temporary files
+*.tar
+*.tar.gz
+*.zip
+*.tmp
+*.swp
+*Zone.Identifier

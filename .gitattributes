@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+# Published evidence keeps its exact bytes so the recorded SHA-256 hashes hold.
+results/baseline/data/** -text
+results/baseline/figures/*.svg -text
+results/baseline/summaries/** -text
+evidence/examples/** -text
