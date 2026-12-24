@@ -21,8 +21,35 @@ The files were compared with every `simpleFoam` tutorial in Debian's
 
 Much of this is wording that the OpenFOAM file format dictates, and no record shows
 which files, if any, were adapted. Independent authorship cannot be demonstrated, so
-the whole directory carries the tutorials' licence. Tutorial copyright: 2011-2018
-OpenFOAM Foundation, 2014-2018 OpenCFD Ltd. Adaptations: 2026 Haibin Li.
+the whole directory is treated as derived from the tutorials.
 
-The notice is here rather than in each file because the SHA-256 of every input is
+### Upstream
+
+- **Work:** OpenFOAM v1912, patch 200626, `tutorials/incompressible/simpleFoam/`, in
+  particular `motorBike`, `airFoil2D`, `rotorDisk` and `pitzDailyExptInlet`.
+- **Source:** <https://www.openfoam.com>. The copy checked is Debian's
+  `openfoam_1912.200626.orig.tar.bz2`, SHA-256
+  `c75ca0f04cc4f49708296c1926cbde9d0138b3fef298fed54270dfe29e2df404`.
+- **Copyright:** 2011-2018 OpenFOAM Foundation, 2014-2018 OpenCFD Ltd, as recorded in
+  the Debian package.
+- **Licence:** the `README.md` of that release places OpenFOAM under the GNU General
+  Public License, "either version 3 of the License, or (at your option) any later
+  version". The tutorial dictionaries listed in the table have no separate notice. They
+  carry only the OpenFOAM banner, which names the toolbox, version and website.
+
+### Modifications
+
+Copyright 2026 Haibin Li, for original contributions, under the same licence.
+
+| Date | Change |
+|---|---|
+| 22 December 2026 | Compact versions written for the NACA 0012 case: boundary conditions, fluid properties, solver settings, function objects. Banner comments not included. Wall functions introduced with the revised mesh. |
+| 23 December 2026 | `freestreamValue` added to the farfield pressure condition. |
+| 24 December 2026 | Velocity, force axes and wall treatment replaced by `@NAME@` placeholders. Filled-in files are unchanged. |
+
+These files are distributed in the hope that they will be useful, but without any
+warranty, including the implied warranties of merchantability or fitness for a
+particular purpose. See the licence text for details.
+
+This notice is here rather than in each file because the SHA-256 of every input is
 part of the baseline record.
