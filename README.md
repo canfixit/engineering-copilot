@@ -77,7 +77,7 @@ verified.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     A[Case file and template] --> B[Generate inputs and mesh]
     B --> C{checkMesh passes?}
     C -- no --> X[Stop]
