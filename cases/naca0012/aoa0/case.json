@@ -1,0 +1,6 @@
+{
+  "case": "naca0012",
+  "angle_deg": 0,
+  "speed_m_s": 30,
+  "mesh": "revised"
+}

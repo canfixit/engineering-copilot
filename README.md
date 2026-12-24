@@ -1,0 +1,196 @@
+# Engineering Copilot: reproducible CFD baseline
+
+[![CI](https://github.com/canfixit/engineering-copilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/canfixit/engineering-copilot/actions/workflows/ci.yml?query=branch%3Amain)
+
+A small, fully scripted OpenFOAM workflow for flow over a NACA 0012 aerofoil. It
+generates the geometry and mesh, checks the inputs, asks a person before starting
+the solver, and refuses to compare results that have not converged.
+
+It is the engineering foundation for a planned AI-assisted simulation tool. Only the
+foundation exists today.
+
+| Working now | Planned, not started |
+|---|---|
+| Geometry, mesh generation and mesh checks | AI translation of requests into case parameters |
+| Hashed inputs and typed approval before solving | FastAPI service |
+| Convergence, force and moment checks | React interface |
+| Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
+
+| Pressure, 5° | Speed, 5° |
+|---|---|
+| ![Kinematic pressure at 5 degrees](results/baseline/figures/pressure-aoa5.png) | ![Speed at 5 degrees](results/baseline/figures/speed-aoa5.png) |
+
+![Velocity vectors at 5 degrees, sampled along rows offset from the wall](results/baseline/figures/vectors-aoa5.png)
+
+## Results
+
+Re = 2,000,000, 30 m/s, 80,640 cells, k-omega SST with wall functions.
+
+| | 0° | 5° |
+|---|---:|---:|
+| Lift coefficient, Cl | 6.005e-10 | 0.52721 |
+| Drag coefficient, Cd | 0.0088058 | 0.0116359 |
+| of which pressure drag | 0.0018717 | 0.0048815 |
+| Criteria met from iteration | 563 | 715 |
+| Minimum Cp | −0.409 at x/c = 0.123 | −1.756 at x/c = 0.0087 |
+| Pressure moment about quarter chord, nose up | −1.1e-10 | 0.0033473 |
+| Wall y+, min / mean / max | 1.9 / 48.7 / 64.1 | 1.7 / 49.3 / 78.7 |
+
+Both runs meet the numerical acceptance criteria. **That is not physical
+validation.** There is no mesh-independence study and no comparison with
+experiment yet, and the 5° suction peak lies where y+ is too low for the wall
+functions used. Read the [known limitations](docs/known-limitations.md) before
+using these numbers.
+
+For v0.1.0, both cases were solved again from a fresh clone and matched these results
+exactly. See the [release verification](docs/release-verification-v0.1.0.md).
+
+![Residual and force histories](results/baseline/figures/convergence.svg)
+![Surface pressure and wall y+](results/baseline/figures/surface.svg)
+
+Full-precision values are in [assessment.json](results/baseline/summaries/assessment.json)
+and [moment.json](results/baseline/summaries/moment.json). OpenFOAM v1912 reports
+pitching moment about −Z here, so nose up is positive. The same moment about +Z is
+negative. See [pitching moment convention](docs/verification-and-validation.md#pitching-moment-convention).
+
+## Quick start
+
+You need Linux or WSL 2 with Docker Engine. Docker Desktop and a GPU are not
+required. Run everything from the repository root.
+
+```bash
+scripts/build.sh                  # build the OpenFOAM and ParaView images
+scripts/test.sh                   # run the tests, no solver involved
+scripts/reproduce-plots.sh        # redraw the plots above from the published CSV files
+scripts/generate-mesh.sh          # generate both cases and the mesh, then run checkMesh
+```
+
+To run the solver, pass the mesh directory printed by the last command. Each case
+stops at a prompt and starts only if you type `RUN 0` or `RUN 5`. The baseline runs
+took about 10 and 12 minutes on one CPU core.
+
+```bash
+scripts/run-case.sh evidence/mesh-<id> 0
+scripts/run-case.sh evidence/mesh-<id> 5
+scripts/assess.sh evidence/aoa0-<id> evidence/aoa5-<id>
+scripts/verify-release.sh evidence/aoa0-<id> evidence/aoa5-<id> evidence/review-<id>
+scripts/view.sh field evidence/aoa5-<id>/aoa5 vectors png
+```
+
+`verify-release.sh` compares your runs with the published results.
+
+[Reproducibility](docs/reproducibility.md) covers every command and what has been
+verified.
+
+## How it works
+
+```mermaid
+flowchart TB
+    A[Case file and template] --> B[Generate inputs and mesh]
+    B --> C{checkMesh passes?}
+    C -- no --> X[Stop]
+    C -- yes --> D[SHA-256 manifest]
+    D --> E{Inputs unchanged<br>and person approves?}
+    E -- no --> X
+    E -- yes --> F[simpleFoam]
+    F --> G{Both runs converged and<br>pressure forces agree?}
+    G -- no --> W[Comparison withheld]
+    G -- yes --> R[Comparison, plots, CSV]
+```
+
+| Path | Contents |
+|---|---|
+| `cases/naca0012/` | OpenFOAM template and the 0° and 5° case files |
+| `src/` | Geometry, meshing, simulation, validation and post-processing |
+| `scripts/` | The commands above, each running in a restricted container |
+| `docker/` | OpenFOAM and ParaView images |
+| `tests/` | Deterministic tests |
+| `results/baseline/` | Published data, figures, summaries and provenance |
+| `evidence/examples/` | Extracts from failed, successful and unapproved runs |
+
+[Architecture](docs/architecture.md) describes the modules, evidence layout and
+container restrictions.
+
+## Method in brief
+
+- **Geometry.** Sharp-trailing-edge NACA 0012 from the
+  [Turbulence Modeling Resource](https://tmbwg.github.io/turbmodels/naca0012_val.html),
+  1 m chord, 160 straight segments per side. That reference case uses Re = 6 million.
+  This one uses 2 million, so its published data are not directly comparable.
+- **Solver.** Steady incompressible `simpleFoam`, OpenFOAM v1912 patch 200626,
+  2,000 iterations.
+- **Angle of attack.** The aerofoil and mesh stay fixed. The freestream and the
+  lift and drag axes rotate together, so both cases share one mesh.
+- **Reference values.** ρ = 1.225 kg/m³, ν = 1.5e-5 m²/s, area 1 m².
+- **Boundaries.** Freestream velocity and pressure in the farfield, zero gauge
+  pressure at the outlet, no slip and wall functions on the aerofoil.
+
+Schemes, turbulence inputs and all boundary conditions are in the
+[engineering methodology](docs/engineering-methodology.md).
+
+## Acceptance criteria
+
+Every one of the final 100 consecutive iterations must satisfy:
+
+| Quantity | Limit |
+|---|---:|
+| Pressure initial residual | below 1e-4 |
+| Ux, Uy, k and omega initial residuals | below 1e-5 |
+| Peak-to-peak Cl | below 0.001 |
+| Peak-to-peak Cd | below 0.0001 |
+
+The run must also exit cleanly with a complete, finite history. The pressure force
+is then integrated separately from the mesh and pressure field and must match
+OpenFOAM's pressure coefficients within 1e-5. If either run fails any check, no
+comparison is reported. See [verification and validation](docs/verification-and-validation.md).
+
+Approval is tied to the reviewed files: any change to the inputs, manifest or command
+between review and launch stops the run. Failed, interrupted and unstartable solvers
+all leave an exit record. The tests and CI exercise these paths with a stub, never the
+real solver.
+
+## Two failures that shaped the workflow
+
+**The first mesh was unusable.** It targeted a wall-resolved boundary layer with a
+10 µm first cell, and `checkMesh` rejected it. The revised mesh moves to wall
+functions. The full case study is in the
+[methodology](docs/engineering-methodology.md#case-study-rejecting-the-first-mesh).
+
+| | Original | Revised |
+|---|---:|---:|
+| Cells | 49,152 | 80,640 |
+| Maximum aspect ratio | 287,609 | 23.86 |
+| Minimum cell determinant | 1.53e-11 | 0.001902 |
+| Cells with determinant below 0.001 | 10,064 | 0 |
+| checkMesh | 2 checks failed | passed |
+
+| Original trailing edge | Revised trailing edge |
+|---|---|
+| ![Original mesh with highly compressed layers](results/baseline/figures/mesh-original-trailing-edge.png) | ![Revised mesh](results/baseline/figures/mesh-revised-trailing-edge.png) |
+
+**The first solver run stopped immediately** because the farfield pressure condition
+lacked a required entry. The log, exit code and approval record were kept, the
+condition was corrected, and pre-launch verification now checks for it.
+[Read the log](evidence/examples/failed-boundary-condition/simpleFoam.log).
+
+## Next steps
+
+A mesh-independence study and comparison with experiment, followed by the
+application layer. See the [roadmap](docs/roadmap.md).
+
+## Licence
+
+| Material | Licence |
+|---|---|
+| Original code: `src/`, `scripts/`, `tests/`, `docker/`, `case.json` files | [Apache-2.0](LICENSE) |
+| Original documentation, figures and results: Markdown files, `docs/`, `results/`, `evidence/examples/` | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
+| OpenFOAM dictionaries: `cases/naca0012/template/` | [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) |
+
+The dictionaries closely resemble OpenFOAM's GPL-licensed tutorials, so they keep
+that licence. The [comparison](cases/naca0012/README.md) is recorded. The OpenFOAM
+banner in the example logs belongs to its owners. OpenFOAM and ParaView are installed
+when you build the images and are not distributed here. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+To credit the results: "Engineering Copilot, Haibin Li, CC BY 4.0", with a link to
+this repository and a note of any changes.

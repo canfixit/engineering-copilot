@@ -1,0 +1,58 @@
+[
+  {
+    "angle": 0,
+    "centre": [
+      0.25,
+      0.0,
+      0.0
+    ],
+    "openfoam": {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "CmPitch": -1.15811182897e-10,
+      "CmPitch_pressure": -1.13361395834e-10,
+      "CmPitch_viscous": -2.4497870628e-12
+    },
+    "independent": {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "Cm_z_pressure": 1.1334899807833817e-10
+    },
+    "difference_on_openfoam_axis": 1.2397755661829696e-14,
+    "agrees": true
+  },
+  {
+    "angle": 5,
+    "centre": [
+      0.25,
+      0.0,
+      0.0
+    ],
+    "openfoam": {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "CmPitch": 0.00337124153918,
+      "CmPitch_pressure": 0.00334727872967,
+      "CmPitch_viscous": 2.39628095083e-05
+    },
+    "independent": {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "Cm_z_pressure": -0.0033472787296750617
+    },
+    "difference_on_openfoam_axis": 5.061489422031329e-15,
+    "agrees": true
+  }
+]

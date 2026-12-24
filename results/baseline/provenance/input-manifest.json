@@ -1,0 +1,48 @@
+{
+  "note": "SHA-256 of every input file of the two solved baseline runs, and of the rejected original mesh definition.",
+  "original_mesh": {
+    "system/blockMeshDict": "b7aafc4972f7883c9c977b84219b694e770b3307d6ddfcd993647b0ccf80d77e"
+  },
+  "aoa0": {
+    "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+    "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+    "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+    "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+    "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+    "constant/polyMesh/boundary": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+    "constant/polyMesh/faces": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+    "constant/polyMesh/neighbour": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+    "constant/polyMesh/owner": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+    "constant/polyMesh/points": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+    "constant/polyMesh/sets/nearPoints": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+    "constant/polyMesh/sets/twoInternalFacesCells": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21",
+    "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+    "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+    "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+    "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+    "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+    "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+    "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+  },
+  "aoa5": {
+    "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+    "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+    "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+    "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+    "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+    "constant/polyMesh/boundary": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+    "constant/polyMesh/faces": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+    "constant/polyMesh/neighbour": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+    "constant/polyMesh/owner": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+    "constant/polyMesh/points": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+    "constant/polyMesh/sets/nearPoints": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+    "constant/polyMesh/sets/twoInternalFacesCells": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21",
+    "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+    "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+    "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+    "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+    "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+    "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+    "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+  }
+}

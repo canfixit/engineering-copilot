@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The repository checker must reject what it claims to reject."""
+import importlib.util
+from pathlib import Path
+import unittest
+
+SPEC = importlib.util.spec_from_file_location(
+    'check_repository', Path(__file__).parents[1]/'scripts/check_repository.py')
+checker = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(checker)
+
+
+class RepositoryCheckerTests(unittest.TestCase):
+    def setUp(self):
+        self.files = {path: b'# Title\n' for path in checker.REQUIRED}
+        self.files['docker/openfoam/Dockerfile'] = self.files['docker/paraview/Dockerfile'] = \
+            b'# SPDX-License-Identifier: Apache-2.0\n'
+
+    def found(self, **extra):
+        return checker.problems(self.files | {k: v for k, v in extra.get('files', {}).items()})
+
+    def test_clean_repository(self):
+        self.assertEqual(self.found(files={'docs/a.md': b'[x](../README.md#title) [d](../docs)'}), [])
+
+    def test_missing_required_file(self):
+        del self.files['LICENSE']
+        self.assertEqual(self.found(), ['Missing required file: LICENSE'])
+
+    def test_excluded_files(self):
+        for path in ('evidence/aoa0-1/exit.json', 'cases/x/constant/polyMesh/points', 'results/2000/U',
+                     '.env', 'image.tar', 'local-archive/x', 'a/hosts.yml'):
+            with self.subTest(path=path):
+                self.assertEqual(self.found(files={path: b''}), [f'File must not be tracked: {path}'])
+        self.assertEqual(self.found(files={'evidence/examples/a/exit.json': b'{}'}), [])
+
+    def test_private_content(self):
+        # Assembled here so this file does not trip the checker itself.
+        for text in ('-----BEGIN RSA '+'PRIVATE KEY-----', 'ghp_'+'a'*36, '/home/'+'someone/x', 'C:'+'\\Users\\me'):
+            with self.subTest(text=text[:12]):
+                self.assertEqual(len(self.found(files={'a.txt': text.encode()})), 1)
+
+    def test_links_headers_and_size(self):
+        self.assertEqual(self.found(files={'a.md': b'[x](gone.md)'}), ['Broken link in a.md: gone.md'])
+        self.assertEqual(self.found(files={'a.md': b'[x](README.md#none)'}),
+                         ['Broken anchor in a.md: README.md#none'])
+        self.assertEqual(self.found(files={'src/a.py': b''}), ['Missing SPDX header: src/a.py'])
+        self.assertEqual(len(self.found(files={'a.txt': b'x'*(checker.MAX_FILE+1)})), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

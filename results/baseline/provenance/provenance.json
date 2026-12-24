@@ -1,0 +1,123 @@
+{
+  "runs": {
+    "aoa0": {
+      "run": "baseline-20261223T071848Z-24786",
+      "mesh": "mesh-20261222T095053Z-9926",
+      "approved_at": "2026-12-23T07:18:57.276283+00:00",
+      "finished_at": "2026-12-23T07:29:06.659659+00:00",
+      "returncode": 0,
+      "manifest_sha256": "17d8254a0ddce258a997c72b7315497bf8fd21464814a3033aa8020d0f1c3e33",
+      "solver_log_sha256": "f7826c31127d9159abeb51e1fcc0f350e30abcfba8311bed4ed6c4a7074a3f03",
+      "openfoam_image": "sha256:90b5a4a8f0bc9b4878d3bf587e5ed9aa380a1a53a1f74cbe72536d659afffa52"
+    },
+    "aoa5": {
+      "run": "aoa5-20261223T114657Z-38230",
+      "mesh": "mesh-20261222T095053Z-9926",
+      "approved_at": "2026-12-23T11:47:07.484689+00:00",
+      "finished_at": "2026-12-23T11:58:46.148845+00:00",
+      "returncode": 0,
+      "manifest_sha256": "35ad6ccdaaf427faf6f6b4b0963086bc85ba8e86226fb6af1916c13d9ad9b9ac",
+      "solver_log_sha256": "67010d2cc01b8f3941954090cb83a5eccab7179c8e50eb5bae6c1efdb7d7a1ae",
+      "openfoam_image": "sha256:90b5a4a8f0bc9b4878d3bf587e5ed9aa380a1a53a1f74cbe72536d659afffa52"
+    }
+  },
+  "meshes": {
+    "original": "mesh-20261222T070606Z-6155",
+    "revised": "mesh-20261222T095053Z-9926"
+  },
+  "assessment": "review-20261223T121335Z-43501",
+  "packages": {
+    "python": "3.12.16",
+    "openfoam": "1912.200626-1+b1",
+    "libopenfoam": "1912.200626-1+b1",
+    "paraview": "5.11.0+dfsg-1+b1",
+    "python3-paraview": "5.11.0+dfsg-1+b1"
+  },
+  "base_images": {
+    "openfoam": "python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2"
+  },
+  "paraview_image": "sha256:b7559715563a99131cdd95829785d64361796a67f48cf6156eb88fbc180fb3ec",
+  "note": "Image IDs identify the local builds that produced the baseline. They are provenance only and cannot be pulled.",
+  "files": {
+    "data/history-0.csv": {
+      "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "data/history-5.csv": {
+      "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "data/velocity-samples-0.csv": {
+      "sha256": "4e31968d632bf3ac4628d7abd280f92c40eba53e2a0f4785e0b2772a19f76dcb",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "data/velocity-samples-5.csv": {
+      "sha256": "f4f055f5d6b5f41bee65aae09c35b4623599a3049e70aa6df5376f091fca7bdb",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "data/wall-0.csv": {
+      "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "data/wall-5.csv": {
+      "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/convergence.svg": {
+      "sha256": "d621c30eb90afbf6d2fae1405aa9ccb87b80374e2453a9d9f192c0955424d1bf",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/mesh-original-trailing-edge.png": {
+      "sha256": "075dd115f1c77f6e774578696f48b83971945edc5c663ba3224ab74af6d25660",
+      "origin": "rendered 2026-12-24 from the unmodified baseline output"
+    },
+    "figures/mesh-revised-leading-edge.png": {
+      "sha256": "b0e90683cc0d7c84310f0bc08bcfcf41fe7221d11ca99f5e1784e6ca9d875a7e",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/mesh-revised-trailing-edge.png": {
+      "sha256": "dba89ecf3684fa107f4dae01f6fd1fd4fd80d0f7694cfe7102ddc49e68a64500",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/pressure-aoa0.png": {
+      "sha256": "7926d46f8a8788ea6583ca6d7ad9d7fd12d147e9101fc2ae495b15c848be2144",
+      "origin": "rendered 2026-12-24 from the unmodified baseline output"
+    },
+    "figures/pressure-aoa5.png": {
+      "sha256": "c954901f2cb51aa4082e69fbae31c1a45a2cb2d5a4e4f12b6e595cfe2adce521",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/speed-aoa0.png": {
+      "sha256": "3b4a35fbfb22c61cd9bb028380516c8e9b41ed6fae148bc840eadd74e2ffa578",
+      "origin": "rendered 2026-12-24 from the unmodified baseline output"
+    },
+    "figures/speed-aoa5.png": {
+      "sha256": "59c5ee3e1fd784723cc7e7eb5405ee858f021393de5d729a6e1935f8e01533ac",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/surface.svg": {
+      "sha256": "be150c7220ad02087455d3a933ab37279632eab36f7bfdf77310fc0485ebcabc",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/vectors-aoa0.png": {
+      "sha256": "1f003d67230e3285e630c11f74af8c9642bd0a3d3e73558f075e9d9e74198330",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "figures/vectors-aoa5.png": {
+      "sha256": "157a7de35b4fb7e4c033a54befef5b4c1d425bb4b07e7106c797753085cb00e6",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "summaries/assessment.json": {
+      "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0",
+      "origin": "unmodified baseline output, 2026-12-23"
+    },
+    "summaries/mesh-quality.json": {
+      "sha256": "67986a629238f9c787c5af5217297e0c89f4f865f515ba38325b7d397b677508",
+      "origin": "extracted 2026-12-24 from the original checkMesh logs"
+    },
+    "summaries/moment.json": {
+      "sha256": "178d66df4318aa71f62bad1a508fb147cc92f91a8368d2daa51e311f7c740354",
+      "origin": "derived 2026-12-24 from the unmodified baseline output"
+    }
+  }
+}

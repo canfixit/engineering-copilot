@@ -1,0 +1,130 @@
+/*---------------------------------------------------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:                                        |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+Build  : OPENFOAM=1912 patch=200626
+Arch   : "LSB;label=32;scalar=64"
+Exec   : /usr/bin/simpleFoam
+Date   : Dec 23 2026
+Time   : 11:47:07
+Host   : c2af010afca4
+PID    : 7
+I/O    : uncollated
+Case   : /work/aoa5
+nProcs : 1
+trapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).
+fileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)
+allowSystemOperations : Allowing user-supplied system call operations
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+Create time
+
+Create mesh for time = 0
+
+
+SIMPLE: no convergence criteria found. Calculations will run for 2000 steps.
+
+Reading field p
+
+Reading field U
+
+Reading/calculating face flux field phi
+
+Selecting incompressible transport model Newtonian
+Selecting turbulence model type RAS
+Selecting RAS turbulence model kOmegaSST
+Selecting patchDistMethod meshWave
+RAS
+{
+    RASModel        kOmegaSST;
+    turbulence      on;
+    printCoeffs     on;
+    alphaK1         0.85;
+    alphaK2         1;
+    alphaOmega1     0.5;
+    alphaOmega2     0.856;
+    gamma1          0.555555555556;
+    gamma2          0.44;
+    beta1           0.075;
+    beta2           0.0828;
+    betaStar        0.09;
+    a1              0.31;
+    b1              1;
+    c1              10;
+    F3              false;
+    decayControl    false;
+    kInf            0;
+    omegaInf        0;
+}
+
+No MRF models present
+
+No finite volume options present
+
+Starting time loop
+
+forceCoeffs coefficients:
+    rho: rhoInf
+    Freestream density (rhoInf) set to 1.225
+    Not including porosity effects
+
+Time = 1
+
+smoothSolver:  Solving for Ux, Initial residual = 0.999999938787, Final residual = 0.010405585347, No Iterations 1
+smoothSolver:  Solving for Uy, Initial residual = 0.999999900201, Final residual = 0.0105575782793, No Iterations 1
+GAMG:  Solving for p, Initial residual = 1, Final residual = 0.0490418656731, No Iterations 33
+GAMG:  Solving for p, Initial residual = 0.00876106885648, Final residual = 0.00040291854112, No Iterations 16
+time step continuity errors : sum local = 0.000351332503262, global = -0.000137871101916, cumulative = -0.000137871101916
+smoothSolver:  Solving for omega, Initial residual = 0.00123070810707, Final residual = 1.21442908475e-05, No Iterations 2
+smoothSolver:  Solving for k, Initial residual = 0.999999999457, Final residual = 0.0107670092047, No Iterations 2
+ExecutionTime = 1.29 s  ClockTime = 2 s
+
+forceCoeffs coefficients execute:
+    Coefficients
+        Cd       : 2.11675781826	(pressure: 2.11480862834	viscous: 0.00194918992481)
+        Cs       : 2.87649364734e-21	(pressure: 2.863324625e-21	viscous: 1.31690223395e-23)
+        Cl       : 8.78276683065	(pressure: 8.78276625498	viscous: 5.75669799689e-07)
+        CmRoll       : -4.39138341533	(pressure: -4.39138312749	viscous: -2.87834899844e-07)
+        CmPitch       : -2.70628035396	(pressure: -2.70623120085	viscous: -4.9153116344e-05)
+        CmYaw       : 1.05837890913	(pressure: 1.05740431417	viscous: 0.000974594962403)
+        Cd(f)    : -3.3330045062
+        Cd(r)    : 5.44976232446
+        Cs(f)    : 1.05837890913
+        Cs(r)    : -1.05837890913
+        Cl(f)    : 1.68510306136
+        Cl(r)    : 7.09766376929
+[... iterations 2 to 1999 omitted from this excerpt ...]
+
+Time = 2000
+
+smoothSolver:  Solving for Ux, Initial residual = 8.57556076116e-11, Final residual = 8.57556076116e-11, No Iterations 0
+smoothSolver:  Solving for Uy, Initial residual = 1.05935685297e-10, Final residual = 5.94111725324e-12, No Iterations 1
+GAMG:  Solving for p, Initial residual = 2.81537496736e-09, Final residual = 6.47452927995e-10, No Iterations 1
+GAMG:  Solving for p, Initial residual = 9.19312244938e-10, Final residual = 9.19312244938e-10, No Iterations 0
+time step continuity errors : sum local = 8.66267862262e-12, global = 5.01019150284e-15, cumulative = -0.000424493317932
+smoothSolver:  Solving for omega, Initial residual = 9.76209540604e-11, Final residual = 9.76209540604e-11, No Iterations 0
+smoothSolver:  Solving for k, Initial residual = 9.73866970637e-11, Final residual = 9.73866970637e-11, No Iterations 0
+ExecutionTime = 697.79 s  ClockTime = 699 s
+
+forceCoeffs coefficients execute:
+    Coefficients
+        Cd       : 0.0116358902154	(pressure: 0.00488149167761	viscous: 0.0067543985378)
+        Cs       : 5.69501148942e-22	(pressure: 5.61969777336e-22	viscous: 7.53137160589e-24)
+        Cl       : 0.527213642142	(pressure: 0.527798513524	viscous: -0.00058487138268)
+        CmRoll       : -0.263606821071	(pressure: -0.263899256762	viscous: 0.00029243569134)
+        CmPitch       : 0.00337124153918	(pressure: 0.00334727872967	viscous: 2.39628095083e-05)
+        CmYaw       : 0.0058179451077	(pressure: 0.0024407458388	viscous: 0.0033771992689)
+        Cd(f)    : -0.257788875963
+        Cd(r)    : 0.269424766178
+        Cs(f)    : 0.0058179451077
+        Cs(r)    : -0.0058179451077
+        Cl(f)    : 0.26697806261
+        Cl(r)    : 0.260235579532
+yPlus wallResolution write:
+    writing field yPlus
+    patch airfoil y+ : min = 1.67855920039, max = 78.6772100266, average = 49.320396037
+End
+

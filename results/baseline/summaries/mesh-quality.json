@@ -1,0 +1,24 @@
+{
+  "original": {
+    "cells": 49152,
+    "passed": false,
+    "failed_checks": 2,
+    "max_aspect_ratio": 287608.73184,
+    "high_aspect_ratio_cells": 2536,
+    "min_determinant": 1.53002321619e-11,
+    "small_determinant_cells": 10064,
+    "max_non_orthogonality_deg": 31.9651847282,
+    "max_skewness": 1.44954204912
+  },
+  "revised": {
+    "cells": 80640,
+    "passed": true,
+    "failed_checks": 0,
+    "max_aspect_ratio": 23.8610047899,
+    "high_aspect_ratio_cells": 0,
+    "min_determinant": 0.00190177608006,
+    "small_determinant_cells": 0,
+    "max_non_orthogonality_deg": 44.894436558,
+    "max_skewness": 1.04062217642
+  }
+}
