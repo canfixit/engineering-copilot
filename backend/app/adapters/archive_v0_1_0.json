@@ -1,0 +1,17 @@
+{
+  "release": "v0.1.0",
+  "note": "SHA-256 of evidence files as published in the v0.1.0 tag. Hashes of the other baseline files are in provenance/provenance.json, which is pinned here.",
+  "baseline": {
+    "provenance/input-manifest.json": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590",
+    "provenance/provenance.json": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+  },
+  "examples": {
+    "awaiting-approval/console.log": "249aa4e87bfd50bf72a2b8420aadc0980fb69efdbe0e3f542289e1e6002522d7",
+    "failed-boundary-condition/approval.json": "ca9327448da8a33a29b195321a697d6ca26baeb57c1768eea3b5d4fb1e55b176",
+    "failed-boundary-condition/exit.json": "d0328730dcbc43cadc803a01fd912318deceee03350c5fcd4e529b74f524c36b",
+    "failed-boundary-condition/simpleFoam.log": "7413768390c0287a4774f4581ea27d526b1d8b7aee61993310313f1271f8c1f2",
+    "successful-aoa5/approval.json": "45170c59f369d6bae120715eb156cbf42daa60088594145b8427a693917e4e82",
+    "successful-aoa5/exit.json": "208f31a4804f93a66acdc663e66ee3f86d62bba9f5469b4d7a17279cf6917970",
+    "successful-aoa5/simpleFoam-excerpt.log": "78b61e353edf2157d94b577efa7dfcfe3358904b4857f99cb6fd3976ed10be6e"
+  }
+}
