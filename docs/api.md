@@ -78,7 +78,7 @@ Shortened response:
     "cl": {
       "reference": 6.00465653565e-10,
       "other": 0.527213642142,
-      "absolute_difference": 0.5272136415415344,
+      "absolute_difference": 0.5272136415415343,
       "relative_difference": null,
       "relative_difference_note": "Not reported. The reference Cl is zero within 1e-05."
     }

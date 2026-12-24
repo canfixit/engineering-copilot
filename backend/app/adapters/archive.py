@@ -55,6 +55,10 @@ def archive_id(kind: str, name: str) -> uuid.UUID:
     return uuid.uuid5(NAMESPACE, f"{kind}/{name}")
 
 
+def solver_version(version: str, patch: str) -> str:
+    return f"OpenFOAM v{version} patch {patch}"
+
+
 def require(ok: bool, message: str) -> None:
     if not ok:
         raise EvidenceError(message)
@@ -271,7 +275,7 @@ class Archive:
             run={
                 "revision_id": revision,
                 "status": RunStatus.COMPLETED.value,
-                "solver_version": f"OpenFOAM v1912, Debian package {packages['openfoam']}",
+                "solver_version": solver_version(*re.split(r"[.-]", packages["openfoam"])[:2]),
                 "environment_image": record["openfoam_image"],
                 "input_manifest_sha256": record["manifest_sha256"],
                 "input_manifest": manifest,
@@ -283,6 +287,7 @@ class Archive:
                     "source": "baseline/provenance/provenance.json",
                     "original_run": record["run"],
                     "original_mesh": record["mesh"],
+                    "solver_package": packages["openfoam"],
                     "original_assessment": self.provenance["assessment"],
                     "command_line_approval": {
                         "approved_at": record["approved_at"],
@@ -331,7 +336,7 @@ class Archive:
             run={
                 "revision_id": archive_id("revision", name),
                 "status": RunStatus.FAILED.value,
-                "solver_version": f"OpenFOAM v{build[1]} patch {build[2]}",
+                "solver_version": solver_version(build[1], build[2]),
                 "environment_image": None,
                 "input_manifest_sha256": approval["manifest_sha256"],
                 "input_manifest": None,

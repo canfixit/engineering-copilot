@@ -48,6 +48,13 @@ def test_archived_baseline(archive):
     warnings = {w["warning"]["code"]: w["run_ids"] for w in result["warnings"]}
     assert len(warnings["mesh_independence_unverified"]) == 2
     assert warnings["suction_peak_low_yplus"] == [RUNS["aoa5"]]
+    low = {
+        w["run_ids"][0]: w["warning"]["message"]
+        for w in result["warnings"]
+        if w["warning"]["code"] == "near_wall_low_yplus"
+    }
+    assert "23 upper and 23 lower" in low[RUNS["aoa0"]]
+    assert "23 upper and 25 lower" in low[RUNS["aoa5"]]
     assert request(archive.client, "aoa0", "aoa5").json() == result
 
 
@@ -64,6 +71,8 @@ def test_failed_run_is_withheld(archive):
     assert all(r["cl"] is None and r["cd"] is None for r in result["runs"])
     reasons = "\n".join(result["reasons"])
     expected_reasons = ("FAILED, not COMPLETED", "exit code is 1", "not_assessable", "freestream")
+    assert "same_solver" not in reasons  # Both used v1912 patch 200626.
+    assert "same_boundary_conditions" in reasons
     for expected in expected_reasons:
         assert expected in reasons
 

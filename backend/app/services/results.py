@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.adapters.storage import EvidenceStore
 from app.core.errors import EvidenceError, NotFound, Unprocessable
 from app.domain import comparison
+from app.domain.configuration import sha256_json
 from app.domain.states import Availability
 from app.persistence.models import Artifact, Assessment, SimulationRun
 from app.services.workflow import get_or_404
@@ -111,7 +112,8 @@ def compare_runs(
             )
         )
         for warning in assessment.warnings if assessment else []:
-            entry = warnings.setdefault(warning["code"], {"warning": warning, "run_ids": []})
+            # Grouped by content, not code: the same warning can carry different values.
+            entry = warnings.setdefault(sha256_json(warning), {"warning": warning, "run_ids": []})
             entry["run_ids"].append(run.id)
         described.append(
             {
