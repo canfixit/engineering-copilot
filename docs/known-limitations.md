@@ -1,7 +1,8 @@
 # Known limitations
 
-**Convergence is not validation.** The runs meet strict iterative criteria. That
-does not show that the coefficients are physically accurate.
+**Convergence is not validation.** The runs meet strict iterative criteria and have
+been reproduced exactly from a fresh clone. That does not show that the coefficients
+are physically accurate.
 
 **Low y+ near the leading edge.** The wall functions assume the first cell sits in
 the log layer, for which this project uses y+ = 30 as a guide. The first cells
@@ -34,6 +35,9 @@ consistency checks, not evidence of accuracy.
 
 **Narrow scope.** Two angles, one speed, one section, steady two-dimensional flow.
 The workflow rejects other inputs.
+
+**One computer.** All solver runs so far used the same machine. Results on other
+processors have not been compared.
 
 **Old OpenFOAM version.** v1912 is the version packaged by Debian Bookworm. It was
 chosen for repeatable installation, not for currency.

@@ -60,10 +60,14 @@ On 24 December 2026, using newly built images:
 | Near-wall velocity samples | Within 6e-16 of the originals |
 | Approved path through `run-case.sh`, with a stub in place of `simpleFoam` | Success, solver failure and tampered inputs all handled and recorded correctly |
 | Approval prompt | Cancelling, a missing terminal and outdated inputs all stop before the solver |
+| Both cases solved again from a fresh clone | Final fields byte-identical to the original runs |
 
-**Not verified:** the solver has not been rerun in the new image. The inputs and
-OpenFOAM package version are identical to the baseline, but matching force
-coefficients remain to be confirmed.
+The [v0.1.0 release verification](release-verification-v0.1.0.md) has the full
+comparison, environment and commands.
+
+**Not verified:** results on another computer. The original and repeated runs used the
+same one. Other processors may give small differences, so `verify-release.sh` compares
+within fixed tolerances instead of requiring identical files.
 
 The 0° pressure and speed figures and the original mesh figure were rendered on
 24 December 2026 from the original data, because no still images had been saved.

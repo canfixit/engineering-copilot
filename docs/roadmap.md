@@ -1,15 +1,15 @@
 # Roadmap
 
-Nothing on this page is implemented.
+Nothing on this page is implemented. Work already done is in the
+[changelog](../CHANGELOG.md).
 
 ## Engineering
 
-1. Rerun both cases in the current image and confirm the baseline coefficients.
-2. Mesh and domain independence study.
-3. Improve near-wall resolution at the leading edge, or return to a wall-resolved
+1. Mesh and domain independence study.
+2. Improve near-wall resolution at the leading edge, or return to a wall-resolved
    mesh with a layer that relaxes in the wake.
-4. Comparison with experimental data at a matching Reynolds number.
-5. More angles of attack and speeds, each with its own acceptance record.
+3. Comparison with experimental data at a matching Reynolds number.
+4. More angles of attack and speeds, each with its own acceptance record.
 
 ## Application
 
@@ -20,7 +20,6 @@ Nothing on this page is implemented.
 
 ## Later
 
-- Continuous integration for the test suite.
 - GPU acceleration, once the CPU workflow is validated.
 - Broader geometry and CAD input.
 - Production deployment.

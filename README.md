@@ -42,6 +42,9 @@ experiment yet, and the 5° suction peak lies where y+ is too low for the wall
 functions used. Read the [known limitations](docs/known-limitations.md) before
 using these numbers.
 
+For v0.1.0, both cases were solved again from a fresh clone and matched these results
+exactly. See the [release verification](docs/release-verification-v0.1.0.md).
+
 ![Residual and force histories](results/baseline/figures/convergence.svg)
 ![Surface pressure and wall y+](results/baseline/figures/surface.svg)
 
