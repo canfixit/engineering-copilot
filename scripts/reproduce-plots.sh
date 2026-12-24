@@ -8,5 +8,6 @@ out=$(new_dir evidence/plots)
 sandbox --mount "type=bind,src=$root/results/baseline/data,dst=/data,readonly" \
     --mount "type=bind,src=$out,dst=/work" "$image" python -m postprocessing.plots /data
 for name in convergence surface; do
-    cmp "$out/$name.svg" "$root/results/baseline/figures/$name.svg" && echo "$name.svg matches the published figure"
+    cmp "$out/$name.svg" "$root/results/baseline/figures/$name.svg" || die "$name.svg differs from the published figure"
+    echo "$name.svg matches the published figure"
 done
