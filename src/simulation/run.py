@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Review one verified case, ask for approval, then run the solver.
 
 Reads a prepared mesh evidence directory from /source and writes to /work.
@@ -58,38 +59,65 @@ def approve(root, angle, fingerprint, command, ask=input):
         approved=phrase, at=now(), manifest_sha256=fingerprint, command=list(command))))
 
 
-def execute(command, case, root):
-    """Run the approved command, keeping the full log and exit status."""
+def check_approval(root, angle, command):
+    """Refuse to launch unless the approval matches this exact case and command."""
+    path = root/'approval.json'
+    if not path.is_file():
+        raise NotApproved('No approval recorded. No solver launched.')
+    record = json.loads(path.read_text())
+    if (record['approved'] != f'RUN {angle}' or record['command'] != list(command)
+            or record['manifest_sha256'] != integrity.verify(root, angle)):
+        raise NotApproved('Approval does not match the current inputs. No solver launched.')
+
+
+def execute(command, root, angle):
+    """Run the approved command. Every outcome after launch leaves an exit record."""
+    check_approval(root, angle, command)
+    case, status, failure = root/f'aoa{angle}', None, {}
     with (root/'simpleFoam.log').open('x') as log:
-        with subprocess.Popen(command, cwd=case, env=dict(os.environ, PWD=str(case)),
-                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, text=True) as process:
-            for line in process.stdout:
-                log.write(line)
-                print(line, end='')
-        status = process.returncode
-    (root/'exit.json').write_text(json.dumps(
-        dict(command=list(command), returncode=status, finished=now())))
+        try:
+            with subprocess.Popen(command, cwd=case, env=dict(os.environ, PWD=str(case)),
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, errors='replace') as process:
+                try:
+                    for line in process.stdout:
+                        log.write(line)
+                        print(line, end='')
+                except BaseException:
+                    process.kill()
+                    raise
+            status = process.returncode
+        except OSError as error:
+            status, failure = 127, dict(error=f'Solver could not run: {error}')
+        except BaseException as error:
+            failure = dict(error=f'Interrupted: {type(error).__name__}')
+            raise
+        finally:
+            (root/'exit.json').write_text(json.dumps(
+                dict(command=list(command), returncode=status, finished=now(), **failure)))
     return status
+
+
+def review_and_run(source, root, angle, command=SOLVER, ask=input):
+    """Stage, verify, describe, approve and execute one case."""
+    fingerprint = stage(source, root, angle)
+    print('Verified manifest', fingerprint)
+    print((root/'versions.log').read_text())
+    print(describe(angle))
+    approve(root, angle, fingerprint, command, ask)
+    return execute(command, root, angle)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('angle', type=int, choices=parameters.ANGLES)
-    angle = parser.parse_args().angle
-    root = Path('/work')
     try:
-        fingerprint = stage(Path('/source'), root, angle)
-        print('Verified manifest', fingerprint)
-        print((root/'versions.log').read_text())
-        print(describe(angle))
-        approve(root, angle, fingerprint, SOLVER)
+        status = review_and_run(Path('/source'), Path('/work'), parser.parse_args().angle)
     except (integrity.IntegrityError, NotApproved, EOFError) as error:
         sys.exit(str(error) or 'No approval received. No solver launched.')
-    status = execute(SOLVER, root/f'aoa{angle}', root)
     print('Solver exit code', status, '| Run failed. Results withheld.' if status else
           '| Convergence and yPlus review pending.')
-    sys.exit(status)
+    sys.exit(1 if status else 0)
 
 
 if __name__ == '__main__':
