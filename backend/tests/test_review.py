@@ -86,7 +86,7 @@ def test_application_role_privileges(env):
     engine.dispose()
     assert not any(role)
     assert not temporary
-    read_only = {"alembic_version", "case_templates"}
+    read_only = {"alembic_version", "case_templates", "execution_events"}
     assert {p for _, p in granted} == {"SELECT", "INSERT"}
     assert {t for t, p in granted if p == "SELECT"} - read_only == {
         t for t, p in granted if p == "INSERT"
@@ -100,7 +100,48 @@ def test_application_role_privileges(env):
         ("proposals", "UPDATE", "updated_at"),
         ("idempotency_keys", "UPDATE", "response"),
         ("simulation_cases", "UPDATE", "description"),
+        ("executions", "UPDATE", "status"),
+        ("executions", "UPDATE", "status_detail"),
+        ("executions", "UPDATE", "updated_at"),
     }
+
+
+def test_worker_role_privileges(env):
+    """The worker records outcomes. It cannot propose, approve, authorise or delete."""
+    engine = make_engine(settings_for(env.name, "worker"))
+    with engine.connect() as connection:
+        tables = connection.execute(
+            text(
+                "SELECT table_name, privilege_type FROM information_schema.table_privileges "
+                "WHERE grantee = 'ec_worker'"
+            )
+        )
+        granted = set(tables.tuples())
+        updates = connection.execute(
+            text(
+                "SELECT table_name, column_name FROM information_schema.column_privileges "
+                "WHERE grantee = 'ec_worker' AND privilege_type NOT IN ('SELECT', 'INSERT')"
+            )
+        )
+        updatable = set(updates.tuples())
+        role = connection.execute(
+            text(
+                "SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles "
+                "WHERE rolname = current_user"
+            )
+        ).one()
+    engine.dispose()
+    assert not any(role)
+    assert {p for _, p in granted} == {"SELECT", "INSERT"}
+    assert {t for t, p in granted if p == "INSERT"} == {
+        "simulation_runs",
+        "run_events",
+        "assessments",
+        "artifacts",
+    }
+    assert {t for t, _ in updatable} == {"executions"}
+    fixed = {"id", "proposal_id", "revision_id", "configuration_sha256", "requested_by"}
+    assert not fixed & {c for _, c in updatable}
 
 
 @pytest.mark.parametrize("database", ["postgres", "template1"])

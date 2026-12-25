@@ -9,7 +9,7 @@ from simulation import integrity, prepare
 from validation import assess, release
 from validation.convergence import Withheld
 
-from app.domain.states import Convergence, RunStatus
+from app.domain.states import Convergence, RunOrigin, RunStatus
 
 # Below these the release check treats a coefficient as zero, so a ratio has no meaning.
 NEAR_ZERO = {"cl": release.CL, "cd": release.CD}
@@ -32,11 +32,14 @@ class Candidate:
     configuration: Mapping[str, Any]
     input_manifest: Mapping[str, str] | None
     evidence_problems: list[str] = field(default_factory=list)
+    origin: str = RunOrigin.ARCHIVED
 
 
 def ineligible(run: Candidate) -> list[str]:
     """Reasons this run cannot take part in any comparison."""
     reasons = []
+    if run.origin not in (RunOrigin.ARCHIVED, RunOrigin.EXECUTED):
+        reasons.append(f"{run.label}: the result is {run.origin} test data, not CFD")
     if run.status != RunStatus.COMPLETED:
         reasons.append(f"{run.label}: execution status is {run.status}, not COMPLETED")
     if run.exit_code != 0:

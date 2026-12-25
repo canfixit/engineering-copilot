@@ -132,6 +132,11 @@ SUCTION_PEAK_WARNING = Issue(
 )
 
 
+def solver_version(version: str, patch: str) -> str:
+    """One spelling for archived and new runs, so that they can be compared."""
+    return f"OpenFOAM v{version} patch {patch}"
+
+
 def canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 

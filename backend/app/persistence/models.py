@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Relational schema. docs/database.md explains it.
 
-Triggers and grants live in the migrations: revisions, approvals, events, assessments
-and artifacts are append-only, whichever role connects.
+Triggers and grants live in the migrations: revisions, approvals, authorisations, runs,
+events, assessments and artifacts are append-only, whichever role connects.
 """
 
 import uuid
@@ -30,10 +30,12 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.domain.states import (
     CONFIGURATION_SCOPE,
+    EXECUTION_SCOPE,
     LOCAL_DEVELOPMENT_IDENTITY,
     Availability,
     Convergence,
     Decision,
+    ExecutionStatus,
     PhysicalValidation,
     ProposalStatus,
     RunOrigin,
@@ -225,18 +227,149 @@ class Approval(Record, Base):
     comment: Mapped[str | None]
 
 
+class Execution(Record, Base):
+    """One attempt to run a solver, from request to outcome. A retry is another row."""
+
+    __tablename__ = "executions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["proposal_id", "revision_id"], ["proposals.id", "proposals.proposed_revision_id"]
+        ),
+        ForeignKeyConstraint(
+            ["revision_id", "configuration_sha256"],
+            ["case_revisions.id", "case_revisions.configuration_sha256"],
+        ),
+        UniqueConstraint("id", "plan_sha256"),  # Target of the authorisation.
+        UniqueConstraint("claim_token"),
+        one_of("status", ExecutionStatus),
+        CheckConstraint("origin IN ('executed', 'synthetic')", name="origin"),
+        one_of("identity_kind", [LOCAL_DEVELOPMENT_IDENTITY]),
+        CheckConstraint(
+            "num_nulls(plan, plan_sha256, input_manifest_sha256, mesh_sha256, environment_image, "
+            "solver_name, solver_version, origin) IN (0, 8)",
+            name="plan_is_complete",
+        ),
+        CheckConstraint(
+            "plan IS NOT NULL OR status IN ('PREPARING', 'FAILED', 'CANCELLED')", name="planned"
+        ),
+        CheckConstraint(
+            "num_nulls(claim_token, worker, claimed_at, heartbeat_at) IN (0, 4)",
+            name="claim_is_complete",
+        ),
+        CheckConstraint(
+            "claim_token IS NOT NULL OR status NOT IN ('CLAIMED', 'LAUNCHING', 'RUNNING')",
+            name="held_has_claim",
+        ),
+        CheckConstraint(
+            "status NOT IN ('FAILED', 'CANCELLED') OR (status_detail ->> 'code') IS NOT NULL",
+            name="failure_has_reason",
+        ),
+        CheckConstraint(
+            "plan_sha256 ~ '^[0-9a-f]{64}$' AND input_manifest_sha256 ~ '^[0-9a-f]{64}$' "
+            "AND mesh_sha256 ~ '^[0-9a-f]{64}$' "
+            "AND environment_image ~ '^sha256:[0-9a-f]{64}$'",
+            name="hashes",
+        ),
+        # Submitting twice cannot create two live attempts for one approval.
+        Index(
+            "uq_executions_one_active",
+            "proposal_id",
+            unique=True,
+            postgresql_where=text("status NOT IN ('COMPLETED', 'FAILED', 'CANCELLED', 'REJECTED')"),
+        ),
+        Index(None, "status", "created_at"),
+    )
+    proposal_id: Mapped[uuid.UUID]
+    revision_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    configuration_sha256: Mapped[str] = mapped_column(SHA256)
+    configuration_approval_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("approvals.id"))
+    requested_by: Mapped[str] = mapped_column(String(200))
+    identity_kind: Mapped[str] = mapped_column(String(30), default=LOCAL_DEVELOPMENT_IDENTITY)
+    status: Mapped[str] = mapped_column(String(30), default=ExecutionStatus.PREPARING.value)
+    status_detail: Mapped[Json | None]
+    # Written once, when preparation succeeds.
+    origin: Mapped[str | None] = mapped_column(String(20))
+    plan: Mapped[Json | None]
+    plan_sha256: Mapped[str | None] = mapped_column(SHA256)
+    input_manifest_sha256: Mapped[str | None] = mapped_column(SHA256)
+    mesh_sha256: Mapped[str | None] = mapped_column(SHA256)
+    environment_image: Mapped[str | None] = mapped_column(String(200))
+    solver_name: Mapped[str | None] = mapped_column(String(100))
+    solver_version: Mapped[str | None] = mapped_column(String(200))
+    # The worker that holds this execution now, or held it last.
+    worker: Mapped[str | None] = mapped_column(String(100))
+    claim_token: Mapped[uuid.UUID | None]
+    claimed_at: Mapped[datetime | None]
+    heartbeat_at: Mapped[datetime | None]
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+    revision: Mapped[CaseRevision] = relationship(
+        primaryjoin="foreign(Execution.revision_id) == CaseRevision.id", viewonly=True
+    )
+    authorisation: Mapped["ExecutionAuthorisation | None"] = relationship(viewonly=True)
+    run: Mapped["SimulationRun | None"] = relationship(viewonly=True)
+
+    @property
+    def run_id(self) -> uuid.UUID | None:
+        return self.run.id if self.run else None
+
+
+class ExecutionAuthorisation(Record, Base):
+    """One human decision about one execution plan. It cannot be used for another."""
+
+    __tablename__ = "execution_authorisations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["execution_id", "plan_sha256"], ["executions.id", "executions.plan_sha256"]
+        ),
+        UniqueConstraint("execution_id"),
+        one_of("decision", Decision),
+        one_of("scope", [EXECUTION_SCOPE]),
+        one_of("identity_kind", [LOCAL_DEVELOPMENT_IDENTITY]),
+    )
+    execution_id: Mapped[uuid.UUID]
+    plan_sha256: Mapped[str] = mapped_column(SHA256)
+    decision: Mapped[str] = mapped_column(String(20))
+    scope: Mapped[str] = mapped_column(String(20), default=EXECUTION_SCOPE)
+    reviewer: Mapped[str] = mapped_column(String(200))
+    identity_kind: Mapped[str] = mapped_column(String(30), default=LOCAL_DEVELOPMENT_IDENTITY)
+    comment: Mapped[str | None]
+
+
+class ExecutionEvent(Base):
+    """Every status an execution has had. Written by a trigger, never by the application."""
+
+    __tablename__ = "execution_events"
+    execution_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("executions.id"), primary_key=True)
+    sequence: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    from_status: Mapped[str | None] = mapped_column(String(30))
+    to_status: Mapped[str] = mapped_column(String(30))
+    actor: Mapped[str] = mapped_column(String(63))
+    worker: Mapped[str | None] = mapped_column(String(100))
+    detail: Mapped[Json]
+    occurred_at: Mapped[datetime]
+
+
 class SimulationRun(Record, Base):
     __tablename__ = "simulation_runs"
     __table_args__ = (
         one_of("status", RunStatus),
         one_of("origin", RunOrigin),
-        # Nothing in this version may record a new execution. The worker milestone
-        # replaces this with a link to an execution authorisation.
-        CheckConstraint("origin = 'archived'", name="archived_only"),
+        # A run is either a historical record or the outcome of one execution.
         CheckConstraint(
-            "origin <> 'archived' OR (archive_reference IS NOT NULL AND status IN "
-            "('COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'))",
-            name="archived_is_finished",
+            "(origin = 'archived') = (execution_id IS NULL) "
+            "AND (origin = 'archived') = (archive_reference IS NOT NULL)",
+            name="origin_link",
+        ),
+        CheckConstraint(
+            "status IN ('COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED')", name="is_finished"
+        ),
+        CheckConstraint(
+            "origin = 'archived' OR (environment_image IS NOT NULL "
+            "AND input_manifest_sha256 IS NOT NULL AND input_manifest IS NOT NULL)",
+            name="execution_is_identified",
+        ),
+        CheckConstraint(
+            "status <> 'INTERRUPTED' OR failure IS NOT NULL", name="interrupted_has_reason"
         ),
         CheckConstraint("status <> 'COMPLETED' OR exit_code = 0", name="completed_exit_code"),
         CheckConstraint("status <> 'FAILED' OR failure IS NOT NULL", name="failed_has_reason"),
@@ -250,6 +383,8 @@ class SimulationRun(Record, Base):
     revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("case_revisions.id"), index=True)
     origin: Mapped[str] = mapped_column(String(20))
     archive_reference: Mapped[str | None] = mapped_column(String(200), unique=True)
+    # Unique: one execution can have at most one outcome.
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("executions.id"), unique=True)
     status: Mapped[str] = mapped_column(String(20))
     solver_name: Mapped[str] = mapped_column(String(100))
     solver_version: Mapped[str] = mapped_column(String(200))

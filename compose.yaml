@@ -25,6 +25,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/app.sh init to create .env}
       EC_OWNER_PASSWORD: ${EC_OWNER_PASSWORD:?Run scripts/app.sh init to create .env}
       EC_APP_PASSWORD: ${EC_APP_PASSWORD:?Run scripts/app.sh init to create .env}
+      EC_WORKER_PASSWORD: ${EC_WORKER_PASSWORD:?Run scripts/app.sh init to add it to .env}
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./docker/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
@@ -66,10 +67,12 @@ services:
       EC_DB_PASSWORD: ${EC_APP_PASSWORD:?Run scripts/app.sh init to create .env}
       EC_EVIDENCE_BASELINE: /evidence/baseline
       EC_EVIDENCE_EXAMPLES: /evidence/examples
+      EC_EVIDENCE_EXECUTIONS: /evidence/executions
       EC_REVIEWER: ${EC_REVIEWER:-local-developer}
     volumes:
       - ./results/baseline:/evidence/baseline:ro
       - ./evidence/examples:/evidence/examples:ro
+      - ./evidence/executions:/evidence/executions:ro
     networks: [database, localhost]
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     depends_on:
@@ -83,6 +86,26 @@ services:
       start_period: 60s
       start_interval: 1s
     restart: unless-stopped
+
+  # The database side of the execution worker. scripts/worker.sh runs it for single
+  # steps. It has no Docker access, cannot start a solver and writes only to the
+  # database. Code and cases come from the working tree, as they do for the solver
+  # container, so that a plan covers what will really run.
+  worker:
+    <<: *api
+    profiles: [worker]
+    entrypoint: ["python", "-m", "app.worker"]
+    environment:
+      EC_DB_HOST: db
+      EC_DB_NAME: ${POSTGRES_DB:-engineering_copilot}
+      EC_DB_USER: ec_worker
+      EC_DB_PASSWORD: ${EC_WORKER_PASSWORD:?Run scripts/app.sh init to add it to .env}
+      EC_EVIDENCE_EXECUTIONS: /evidence/executions
+    volumes:
+      - ./src:/app/src:ro
+      - ./cases:/app/cases:ro
+      - ./evidence/executions:/evidence/executions:ro
+    networks: [database]
 
 networks:
   database:

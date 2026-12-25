@@ -5,12 +5,13 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from app.domain.states import (
     Availability,
     Convergence,
     Decision,
+    ExecutionStatus,
     PhysicalValidation,
     ProposalStatus,
     RunOrigin,
@@ -124,8 +125,10 @@ class RunOut(Response):
     id: uuid.UUID
     revision_id: uuid.UUID
     origin: RunOrigin = Field(
-        description="'archived' runs are historical records. This application did not run them."
+        description="'archived' runs are historical records that this application did not run. "
+        "'executed' runs used the packaged solver. 'synthetic' runs are test data, not CFD."
     )
+    execution_id: uuid.UUID | None = Field(description="Null for archived runs.")
     archive_reference: str | None
     status: RunStatus = Field(description="Execution only. Says nothing about convergence.")
     solver_name: str
@@ -140,6 +143,74 @@ class RunOut(Response):
     recorded_at: datetime = Field(
         validation_alias="created_at", description="When this record was imported or created."
     )
+
+
+class AuthorisationOut(Response):
+    id: uuid.UUID
+    execution_id: uuid.UUID
+    plan_sha256: str
+    decision: Decision
+    scope: Literal["execution"] = Field(
+        description="Permission for one attempt with this exact plan. The launcher still "
+        "requires a typed approval at the terminal."
+    )
+    reviewer: str
+    identity_kind: Literal["local_development"] = Field(
+        description="The reviewer is a local label. Nobody was authenticated."
+    )
+    comment: str | None
+    created_at: datetime
+
+
+class ExecutionOut(Response):
+    id: uuid.UUID
+    proposal_id: uuid.UUID
+    revision_id: uuid.UUID
+    configuration_sha256: str
+    configuration_approval_id: uuid.UUID
+    status: ExecutionStatus = Field(
+        description="Progress of this attempt only. Says nothing about convergence."
+    )
+    status_detail: dict[str, Any] | None = Field(
+        description="Why it has this status. Failures and cancellations have a `code`."
+    )
+    result_origin: Literal["executed", "synthetic"] | None = Field(
+        # Read from a record, or from the stored response to a repeated request.
+        validation_alias=AliasChoices("origin", "result_origin"),
+        description="Known once prepared. 'synthetic' means the solver is a test stub.",
+    )
+    plan_sha256: str | None
+    input_manifest_sha256: str | None
+    mesh_sha256: str | None
+    environment_image: str | None
+    solver_name: str | None
+    solver_version: str | None
+    requested_by: str
+    authorisation: AuthorisationOut | None
+    worker: str | None
+    claimed_at: datetime | None
+    heartbeat_at: datetime | None
+    run_id: uuid.UUID | None = Field(
+        description="The recorded outcome. Null if no solver was launched or none has ended."
+    )
+    created_at: datetime
+    updated_at: datetime
+
+
+class PlanOut(Response):
+    execution_id: uuid.UUID = Field(validation_alias="id")
+    plan_sha256: str = Field(description="Send this back to authorise or reject the plan.")
+    plan: dict[str, Any]
+
+
+class ExecutionEventOut(Response):
+    sequence: int
+    from_status: ExecutionStatus | None
+    to_status: ExecutionStatus
+    actor: str = Field(description="The database role: ec_app is the API, ec_worker the worker.")
+    worker: str | None
+    detail: dict[str, Any]
+    occurred_at: datetime
 
 
 class RunEventOut(Response):

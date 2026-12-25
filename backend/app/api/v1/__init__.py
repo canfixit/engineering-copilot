@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 from fastapi import APIRouter
 
-from app.api.v1 import projects, proposals, runs
+from app.api.v1 import executions, projects, proposals, runs
 from app.schemas.responses import ErrorResponse
 
 router = APIRouter(
@@ -12,5 +12,5 @@ router = APIRouter(
         422: {"model": ErrorResponse, "description": "Invalid request"},
     },
 )
-for module in (projects, proposals, runs):
+for module in (projects, proposals, executions, runs):
     router.include_router(module.router)

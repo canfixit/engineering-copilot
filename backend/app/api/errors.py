@@ -16,6 +16,7 @@ from app.core.errors import AppError
 logger = logging.getLogger("app")
 DUPLICATES = {
     "uq_projects_name": "A project with this name already exists.",
+    "uq_executions_one_active": "This proposal already has an unfinished execution.",
     "uq_simulation_cases_project_id_name": "The project already has a case with this name.",
 }
 

@@ -12,9 +12,7 @@ from app.domain import configuration
 from app.domain.configuration import Category, Requested, differences, sha256_json, validate
 from app.domain.states import (
     PROPOSAL_TRANSITIONS,
-    RUN_TRANSITIONS,
     ProposalStatus,
-    RunStatus,
     can_transition,
 )
 from tests.conftest import EVIDENCE
@@ -150,7 +148,4 @@ def test_transitions():
     for status in (ProposalStatus.INVALID, ProposalStatus.REJECTED, ProposalStatus.SUPERSEDED):
         assert not PROPOSAL_TRANSITIONS[status]
     assert not can_transition(PROPOSAL_TRANSITIONS, ProposalStatus.DRAFT, ProposalStatus.APPROVED)
-    assert can_transition(RUN_TRANSITIONS, RunStatus.RUNNING, RunStatus.INTERRUPTED)
-    assert not can_transition(RUN_TRANSITIONS, RunStatus.FAILED, RunStatus.COMPLETED)
     assert set(PROPOSAL_TRANSITIONS) == set(ProposalStatus)
-    assert set(RUN_TRANSITIONS) == set(RunStatus)
