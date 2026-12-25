@@ -84,7 +84,7 @@ def test_approvals_are_append_only_and_bound_to_the_revision(env):
         **values | {"revision": other["proposed_revision_id"]},
     )
     ok(decide(env.client, proposal))
-    refused(env, insert, match="uq_approvals_proposal_id_scope", **values)
+    refused(env, insert, match="not awaiting a decision", **values)
     refused(env, "UPDATE approvals SET comment = 'x'", "owner", "append-only")
     refused(env, "DELETE FROM approvals", "owner", "append-only")
 

@@ -24,8 +24,11 @@ class EvidenceStore:
             or "\0" in relative
         ):
             raise EvidenceError(f"Evidence location is not allowed: {root}")
-        base = self.roots[root].resolve()
-        path = (base / parts).resolve()  # Follows links, so a link cannot escape either.
+        try:
+            base = self.roots[root].resolve()
+            path = (base / parts).resolve()  # Follows links, so a link cannot escape either.
+        except (OSError, RuntimeError):  # Such as links that form a loop.
+            raise EvidenceError(f"Evidence location is not usable: {root}/{relative}") from None
         if not path.is_relative_to(base):
             raise EvidenceError(f"Evidence location is not allowed: {root}/{relative}")
         return path

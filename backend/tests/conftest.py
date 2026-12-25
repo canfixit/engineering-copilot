@@ -59,10 +59,17 @@ def migrate(name: str) -> None:
         cli.migrate(settings)
 
 
+def create_database(name: str, template: str = "template1") -> None:
+    """With the same access rules as docker/postgres/10-roles.sh."""
+    admin(f"CREATE DATABASE {name} TEMPLATE {template} OWNER ec_owner")
+    admin(f"REVOKE ALL ON DATABASE {name} FROM PUBLIC")
+    admin(f"GRANT CONNECT ON DATABASE {name} TO ec_app")
+
+
 @pytest.fixture
 def empty_database() -> Iterator[str]:
     name = f"{PREFIX}_empty_{next(counter)}"
-    admin(f"CREATE DATABASE {name} OWNER ec_owner")
+    create_database(name)
     yield name
     admin(f"DROP DATABASE {name} WITH (FORCE)")
 
@@ -70,7 +77,7 @@ def empty_database() -> Iterator[str]:
 @pytest.fixture(scope="session")
 def migrated() -> str:
     name = f"{PREFIX}_migrated"
-    admin(f"CREATE DATABASE {name} OWNER ec_owner")
+    create_database(name)
     migrate(name)
     return name
 
@@ -78,14 +85,14 @@ def migrated() -> str:
 @pytest.fixture(scope="session")
 def imported(migrated: str) -> str:
     name = f"{PREFIX}_imported"
-    admin(f"CREATE DATABASE {name} TEMPLATE {migrated} OWNER ec_owner")
+    create_database(name, migrated)
     cli.run_import(settings_for(name))
     return name
 
 
 def environment(template: str) -> Iterator[SimpleNamespace]:
     name = f"{PREFIX}_{next(counter)}"
-    admin(f"CREATE DATABASE {name} TEMPLATE {template} OWNER ec_owner")
+    create_database(name, template)
     settings = settings_for(name)
     engine = make_engine(settings)
     app = create_app(settings)

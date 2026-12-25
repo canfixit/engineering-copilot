@@ -56,7 +56,8 @@ scripts/db.sh restore backups/<file>.dump restore_check
 diff <(scripts/db.sh fingerprint) <(scripts/db.sh fingerprint restore_check) && echo identical
 ```
 
-A restore always creates a new database and refuses an existing name. To use the
+A restore always creates a new database and refuses an existing name. If the backup is
+damaged, the new database is removed again. To use the
 restored one, set `POSTGRES_DB=restore_check` in `.env` and run `scripts/app.sh up`.
 On another computer, run `init` and `up` first, because a backup does not contain the
 roles.

@@ -11,4 +11,6 @@ CREATE ROLE ec_app LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREAT
 ALTER DATABASE :"database" OWNER TO ec_owner;
 REVOKE ALL ON DATABASE :"database" FROM PUBLIC;
 GRANT CONNECT ON DATABASE :"database" TO ec_app;
+-- An open connection to template1 would also block creating databases, such as a restore.
+REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;
 SQL

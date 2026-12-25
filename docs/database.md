@@ -132,6 +132,7 @@ These hold even if the application has a bug.
 |---|---|
 | Revisions, approvals, runs, events, assessments, artifacts and templates never change | Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`, also for the schema owner |
 | An approval belongs to one exact configuration | Composite foreign keys on (proposal, revision) and (revision, hash) |
+| Only a proposal awaiting a decision can get one, and both must agree when the transaction commits | Triggers |
 | One decision per proposal and scope | Unique constraint |
 | One awaiting and one approved proposal per case | Partial unique indexes |
 | Proposals follow the allowed transitions, and `APPROVED` needs a recorded approval | Trigger |
@@ -149,7 +150,14 @@ second one sees the new state and gets a 409.
 |---|---|---|
 | `postgres` | Backup and restore, inside the container | Everything |
 | `ec_owner` | The `migrate` service | Own and change the schema |
-| `ec_app` | The API and importer | Read, insert, and update proposal status. No deletes, no schema changes |
+| `ec_app` | The API and importer | Read, insert, and update proposal status. No deletes, no schema changes, no other databases |
+
+The importer uses the API's role, so that role can insert archived runs and assessments.
+No endpoint does. PostgreSQL also does not recalculate configuration hashes. The API does
+so before every approval.
+
+Inside the database container, connections need no password. From any other container
+they do.
 
 ## Evidence storage
 

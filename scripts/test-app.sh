@@ -13,6 +13,7 @@ cleanup() {
     [[ $status == 0 ]] || docker compose logs --tail 40 || true
     # This project, its volume and its files were all created by this run.
     docker compose down --volumes >/dev/null 2>&1 || true
+    docker compose --project-name "$COMPOSE_PROJECT_NAME-new" down --volumes >/dev/null 2>&1 || true
     [[ -z "${backup:-}" ]] || rm -f -- "$backup"
     rm -rf -- "$work"
     exit "$status"
@@ -55,4 +56,23 @@ pass 'backup restored into a separate database, identical, and cannot overwrite 
 again=$(docker compose run --rm --no-deps -T -e EC_DB_NAME=restore_check api python -m app.cli import-baseline 2>/dev/null)
 [[ "$again" == *' 0 records added'* ]] || die 'The application cannot use the restored database'
 pass 'application works with the restored database'
+databases() { docker compose exec -T db psql -X -U postgres -qAt -c 'SELECT datname FROM pg_database ORDER BY 1'; }
+present=$(databases)
+head -c 2000 "$backup" > "$work/header-only.dump"        # Unreadable from the start.
+size=$(stat -c %s "$backup")
+head -c $((size - 4000)) "$backup" > "$work/cut-short.dump"  # Readable list, missing data.
+for damaged in header-only cut-short; do
+    if scripts/db.sh restore "$work/$damaged.dump" damaged_check >/dev/null 2>&1; then die "Restored $damaged"; fi
+    [[ "$(databases)" == "$present" ]] || die "A failed restore ($damaged) left a database behind"
+done
+pass 'damaged backups refused, nothing left behind'
+if docker compose exec -T db psql -X -U postgres -d restore_check -c 'DELETE FROM approvals' >/dev/null 2>&1; then
+    die 'The restored approvals can be deleted'
+fi
+pass 'restored records are still append-only'
+
+COMPOSE_PROJECT_NAME+=-new docker compose up --detach --wait db >/dev/null 2>&1
+COMPOSE_PROJECT_NAME+=-new scripts/db.sh restore "$backup" recovered >/dev/null
+[[ "$(COMPOSE_PROJECT_NAME+=-new scripts/db.sh fingerprint recovered)" == "$before" ]] || die 'Recovery on a new server differs'
+pass 'backup recovered on a new, empty PostgreSQL server, identical'
 echo 'PASS: documented workflow. No solver was run.'

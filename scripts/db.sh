@@ -24,6 +24,7 @@ case "$command" in
         mkdir -p backups
         out="backups/$current-$(date -u +%Y%m%dT%H%M%SZ).dump"
         [[ ! -e "$out" ]] || die "$out already exists."
+        trap 'rm -f -- "$out.partial"' EXIT
         in_db pg_dump -U postgres --format=custom "$current" > "$out.partial"
         in_db pg_restore --list < "$out.partial" > /dev/null  # Readable from start to end.
         mv "$out.partial" "$out"
@@ -32,9 +33,13 @@ case "$command" in
         # Only ever into a new database, so a restore cannot overwrite anything.
         [[ "$3" =~ ^[a-z][a-z0-9_]{0,62}$ ]] || die 'Use lower-case letters, digits and underscores for the name.'
         [[ -z "$(sql -c "SELECT 1 FROM pg_database WHERE datname = '$3'")" ]] || die "Database $3 already exists. Choose a new name."
+        in_db pg_restore --list < "$file" > /dev/null || die 'The backup is not readable. Nothing was created.'
         sql -c "CREATE DATABASE $3 OWNER ec_owner"
         sql -c "REVOKE ALL ON DATABASE $3 FROM PUBLIC" -c "GRANT CONNECT ON DATABASE $3 TO ec_app"
-        in_db pg_restore -U postgres --exit-on-error --single-transaction --dbname "$3" < "$file"
+        if ! in_db pg_restore -U postgres --exit-on-error --single-transaction --dbname "$3" < "$file"; then
+            sql -c "DROP DATABASE $3"  # Created a moment ago by this command, and still empty.
+            die "Restore failed. $3 was removed and $current is unchanged."
+        fi
         echo "Restored into $3. $current is unchanged.";;
     fingerprint)
         # Row count and content hash of every table, to compare two databases.

@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
 
 from app.core.errors import AppError
@@ -50,10 +51,14 @@ def _integrity_error(_: Request, error: IntegrityError) -> JSONResponse:
     return body(409, "conflict", "The request conflicts with stored data.")
 
 
-def _database_error(_: Request, error: DBAPIError) -> JSONResponse:
+def _busy(_: Request, __: Exception) -> JSONResponse:
+    return body(503, "database_unavailable", "The database is unavailable or busy. Try again.")
+
+
+def _database_error(request: Request, error: DBAPIError) -> JSONResponse:
     logger.error("Database error %s", type(error.orig).__name__)
     if isinstance(error, OperationalError):
-        return body(503, "database_unavailable", "The database is unavailable or busy. Try again.")
+        return _busy(request, error)
     return body(500, "internal_error", "An internal error occurred.")
 
 
@@ -68,4 +73,5 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(IntegrityError, _integrity_error)
     app.add_exception_handler(DBAPIError, _database_error)
+    app.add_exception_handler(PoolTimeout, _busy)
     app.add_exception_handler(Exception, _unexpected)
