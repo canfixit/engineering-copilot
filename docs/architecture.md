@@ -1,9 +1,86 @@
 # Architecture
 
-The project is a set of Python 3.12 modules with no third-party Python packages,
-called by short shell scripts that start restricted containers.
+Two parts share one set of engineering rules:
 
-## Modules
+- The **command-line workflow** in `src/` and `scripts/` prepares cases, asks for typed
+  approval, runs the solver and assesses results.
+- The **API** in `backend/` stores projects, configurations, decisions and archived
+  results in PostgreSQL. It cannot run a solver.
+
+```mermaid
+flowchart LR
+    U[Engineer] -->|localhost| API
+    U -->|terminal, typed approval| CLI[scripts/ and src/]
+    subgraph Compose
+        API[FastAPI] -->|ec_app role| DB[(PostgreSQL)]
+        M[migrate, one-shot] -->|ec_owner role| DB
+    end
+    CLI --> S[OpenFOAM container]
+    S --> E[(evidence/)]
+    API -. imports as a library .-> SRC[src/ engineering rules]
+    API -->|read-only| B[(results/baseline<br>evidence/examples)]
+    W[Execution worker] -. planned .-> DB
+    W -. planned .-> S
+```
+
+The execution worker is planned and does not exist.
+
+## API
+
+| Package in `backend/app` | Responsibility |
+|---|---|
+| `api` | HTTP endpoints, error format, request limits, health |
+| `schemas` | Request and response models |
+| `services` | Transactions and use cases: workflow, results, import, templates |
+| `domain` | States, configuration rules, comparison rules. No database or HTTP |
+| `persistence` | SQLAlchemy models and sessions |
+| `adapters` | Evidence files and the v0.1.0 archive format |
+| `core` | Settings and errors |
+
+The [workflow](workflow.md), [database](database.md), [endpoints](api.md) and
+[development commands](development.md) have their own pages.
+
+### Decisions
+
+| Decision | Reason |
+|---|---|
+| Import `src/` as a library | One definition of supported cases, convergence and comparison. The API adds checks and never restates limits. |
+| Bind approval to rendered input hashes | The configuration contains the SHA-256 of every file the template generates, so an approval covers the exact solver input, not just the parameters. |
+| Validate and submit in one step | A separate `VALIDATED` state would never be visible. |
+| Put the invariants in PostgreSQL too | Append-only triggers and composite foreign keys hold for any client, including future workers. |
+| Services use SQLAlchemy sessions directly | A repository layer would only wrap single queries. |
+| Synchronous code | One local user and short queries. |
+| Do not store comparisons | They are cheap, deterministic and depend on evidence being intact now. |
+| Refuse non-archived runs in the database | Nothing can look like a new execution before execution exists. |
+| Separate database roles | The API cannot delete records or change the schema. |
+
+### Adding an execution worker
+
+Not implemented. The intended path is a separate process, with no solver or Docker
+access in the API:
+
+1. A new approval scope, `execution`, bound to the revision, input manifest, image and
+   exact command. Configuration approval is not enough.
+2. A migration that replaces the archived-only constraint with a required link to that
+   authorisation, and lets a run's status change while it is live.
+3. A worker that claims `QUEUED` rows with `FOR UPDATE SKIP LOCKED`, repeats the
+   pre-launch verification in `simulation.integrity`, and appends to `run_events`.
+4. The same rule as today for a run without an exit record: it is a failure.
+
+### Adding authentication
+
+Not implemented. `get_reviewer` in `backend/app/api/dependencies.py` is the only source
+of identity. Authentication would replace it with a verified principal, add a new
+`identity_kind`, and check permissions per endpoint. Existing decisions stay labelled
+`local_development`. TLS, rate limits and an audit of access would also be needed before
+the API could leave localhost.
+
+## Command-line workflow
+
+A set of Python 3.12 modules with no third-party packages, called by short shell scripts
+that start restricted containers.
+
+### Modules
 
 | Module | Responsibility |
 |---|---|
@@ -27,7 +104,7 @@ called by short shell scripts that start restricted containers.
 Supported parameters are deliberately narrow: 0° or 5° at 30 m/s. Anything else is
 rejected before files are written.
 
-## Evidence
+### Evidence
 
 Each command writes to a new directory. Nothing is overwritten.
 
@@ -42,7 +119,7 @@ Each command writes to a new directory. Nothing is overwritten.
 The container image ID is recorded each time. `manifest.json` exists only for a mesh
 that passed every check, and `run-case.sh` requires it.
 
-## Approval
+### Approval
 
 1. The prepared case is copied to a new run directory.
 2. Every file is compared with the SHA-256 manifest. Both cases must share the same
@@ -66,11 +143,19 @@ machine.
 
 ## Containers
 
-All containers run as the calling user with no network, no Linux capabilities, no
-privilege escalation and a read-only root filesystem. Source and inputs are mounted
-read-only. Only the new output directory is writable. No container is privileged or
+The OpenFOAM and ParaView containers run as the calling user with no network, no Linux
+capabilities, no privilege escalation and a read-only root filesystem. Source and inputs
+are mounted read-only. Only the new output directory is writable. No container is privileged or
 sees the Docker socket.
 
 The ParaView window mounts the WSLg X11 socket. X11 clients can observe each other,
 so open only trusted cases and scripts in that mode. PNG mode uses a virtual display
 inside the container and needs no socket.
+
+The API and PostgreSQL containers have the same restrictions, with these differences:
+
+- PostgreSQL has a writable data volume and is on an internal network with no published
+  port.
+- The API is published on 127.0.0.1. Its network has no address translation, so it
+  cannot open connections to the internet.
+- Each runs as its own unprivileged user instead of the caller.

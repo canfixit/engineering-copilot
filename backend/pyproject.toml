@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+[project]
+name = "engineering-copilot-api"
+version = "0.2.0"
+description = "Engineering workflow API for the Engineering Copilot CFD baseline"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+# Exact, hashed versions are in requirements/*.txt. Regenerate them with
+# scripts/lock-backend.sh after changing these ranges.
+dependencies = [
+    "fastapi>=0.115,<1",
+    "pydantic>=2.10,<3",
+    "sqlalchemy>=2.0.36,<2.1",
+    "psycopg[binary]>=3.2,<4",
+    "alembic>=1.14,<2",
+    "uvicorn>=0.32,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<10",
+    "httpx>=0.27,<1",
+    "ruff>=0.8,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -p no:cacheprovider"
+filterwarnings = [
+    "error",
+    # Starlette now prefers a successor package. This project uses HTTPX.
+    "ignore:Using .httpx. with:DeprecationWarning",
+    "ignore:Using .httpx. with:UserWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+cache-dir = "/tmp/ruff"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+ignore = ["B008"]  # FastAPI declares dependencies in argument defaults.
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
+# The command-line workflow in src/, used here as a library.
+known-third-party = ["geometry", "meshing", "postprocessing", "simulation", "validation"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S608"]
+"migrations/versions/*" = ["E501"]

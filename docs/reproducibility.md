@@ -1,5 +1,8 @@
 # Reproducibility
 
+This page covers the command-line CFD workflow. For the API see
+[development](development.md).
+
 ## Requirements
 
 - Linux or WSL 2 with Docker Engine on x86-64. Docker Desktop is not needed.
@@ -34,7 +37,8 @@
 [GitHub Actions](../.github/workflows/ci.yml) runs on pull requests to `main` and on
 pushes to `main`. It lints the repository, builds both images, runs the tests, checks
 both mesh variants, redraws the published plots and exercises the approval paths with
-a stub solver. It never runs the real solver, which needs a person's approval.
+a stub solver. It also tests the API with a real PostgreSQL, including migrations,
+restart, backup and restore. It never runs the real solver, which needs a person's approval.
 
 ## What is pinned
 

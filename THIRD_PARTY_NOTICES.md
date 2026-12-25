@@ -17,8 +17,22 @@ from Debian at build time.
 |---|---|---|---|
 | [OpenFOAM](https://www.openfoam.com) (OpenCFD) | 1912.200626-1+b1 | GPL-3.0-or-later | Meshing, solver, function objects. Run as separate programs. |
 | [ParaView](https://www.paraview.org) | 5.11.0+dfsg-1+b1 | BSD-3-Clause and bundled licences | Rendering |
-| [Python](https://www.python.org) | 3.12 | PSF-2.0 | Scripts and tests, standard library only |
+| [Python](https://www.python.org) | 3.12 | PSF-2.0 | Scripts, tests and API |
 | Debian Bookworm base images | see Dockerfiles | Various | Base system |
+
+The API image installs Python packages from PyPI. Exact versions, including indirect
+dependencies, are in `backend/requirements/`.
+
+| Component | Licence | Use |
+|---|---|---|
+| [FastAPI](https://fastapi.tiangolo.com), [Pydantic](https://pydantic.dev), [SQLAlchemy](https://www.sqlalchemy.org), [Alembic](https://alembic.sqlalchemy.org) | MIT | API, validation, persistence, migrations |
+| [Uvicorn](https://www.uvicorn.org) | BSD-3-Clause | HTTP server |
+| [Psycopg](https://www.psycopg.org) | LGPL-3.0 | PostgreSQL driver |
+| [pytest](https://pytest.org), [Ruff](https://docs.astral.sh/ruff/) | MIT | Tests and lint only |
+| [HTTPX](https://www.python-httpx.org) | BSD-3-Clause | Tests only |
+| [PostgreSQL](https://www.postgresql.org) 17, official Docker image | PostgreSQL License | Database |
+
+The API image also contains the GPL-licensed case dictionaries, which it reads as data.
 
 Distributing a built image also distributes GPL software, with the obligations
 that carries. This project publishes Dockerfiles only.

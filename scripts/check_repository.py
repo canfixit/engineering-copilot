@@ -13,21 +13,26 @@ REQUIRED = """README.md AGENTS.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICE
 LICENSES/CC-BY-4.0.txt LICENSES/GPL-3.0-or-later.txt cases/naca0012/README.md
 docker/openfoam/Dockerfile docker/paraview/Dockerfile docs/architecture.md
 docs/engineering-methodology.md docs/known-limitations.md docs/reproducibility.md
-.github/workflows/ci.yml docs/roadmap.md docs/verification-and-validation.md
+.github/workflows/ci.yml docs/roadmap.md docs/database.md docs/api.md docs/workflow.md
+docs/development.md compose.yaml .env.example backend/Dockerfile backend/requirements/runtime.txt docs/verification-and-validation.md
 results/baseline/provenance/provenance.json results/baseline/provenance/input-manifest.json
 results/baseline/summaries/assessment.json results/baseline/summaries/moment.json""".split()
 MAX_FILE, MAX_TOTAL = 1_000_000, 10_000_000
 
 EXCLUDED = re.compile(r'(^|/)(polyMesh|processor\d+|postProcessing|__pycache__|viewer-exports|local-archive)(/|$)'
                       r'|^evidence/(?!examples/)|^results/(.*/)?\d+/|\.(foam|vt[kpu]|pyc|pem|key|tar|t?gz|zip)$'
-                      r'|(^|/)(\.env[^/]*|id_(rsa|ed25519)[^/]*|hosts\.yml|\.git-credentials)$')
+                      r'|(^|/)(\.env(?!\.example$)[^/]*|id_(rsa|ed25519)[^/]*|hosts\.yml|\.git-credentials)$')
 PRIVATE = {
     'private key': re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----'),
     'access token': re.compile(r'\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[\w-]{10,}|sk-[A-Za-z0-9_-]{24,})'),
     'personal path': re.compile(r'(/home/(?!runner\b)[a-z][\w-]*/|/mnt/[a-z]/Users/|[A-Z]:\\Users\\)'),
 }
 LINK = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)\)')
-CODE = re.compile(r'^(src|tests|scripts|docker)/.*(\.py|\.sh|Dockerfile)$')
+EMPTY_SECRETS = re.compile(r'(?mi)^\w*(PASSWORD|SECRET|TOKEN|KEY)\w*=[^\S\n]*\S')
+VERSIONS = {'backend/app/core/config.py': re.compile(r'(?m)^VERSION = "([^"]+)"$'),
+            'backend/pyproject.toml': re.compile(r'(?m)^version = "([^"]+)"$'),
+            'CHANGELOG.md': re.compile(r'(?m)^## ([^\s,]+),')}
+CODE = re.compile(r'^(src|tests|scripts|docker|backend)/.*(\.py|\.sh|Dockerfile)$')
 
 
 def anchors(text):
@@ -51,8 +56,14 @@ def problems(files):
             continue
         texts[path] = text = data.decode(errors='replace')
         found += [f'Possible {kind} in {path}' for kind, rule in PRIVATE.items() if rule.search(text)]
+        if path.endswith('.env.example') and EMPTY_SECRETS.search(text):
+            found.append(f'Example settings contain a secret: {path}')
         if CODE.match(path) and 'SPDX-License-Identifier: Apache-2.0' not in text[:300]:
             found.append(f'Missing SPDX header: {path}')
+    if 'backend/pyproject.toml' in texts:
+        stated = {p: m and m[1] for p, rule in VERSIONS.items() for m in [rule.search(texts.get(p, ''))]}
+        if None in stated.values() or len(set(stated.values())) > 1:
+            found.append('Versions disagree: '+', '.join(f'{p} {v}' for p, v in stated.items()))
     if sum(map(len, files.values())) > MAX_TOTAL:
         found.append(f'Repository larger than {MAX_TOTAL} bytes')
     for path in (p for p in texts if p.endswith('.md')):

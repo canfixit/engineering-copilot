@@ -14,7 +14,7 @@ class RepositoryCheckerTests(unittest.TestCase):
     def setUp(self):
         self.files = {path: b'# Title\n' for path in checker.REQUIRED}
         self.files['docker/openfoam/Dockerfile'] = self.files['docker/paraview/Dockerfile'] = \
-            b'# SPDX-License-Identifier: Apache-2.0\n'
+            self.files['backend/Dockerfile'] = b'# SPDX-License-Identifier: Apache-2.0\n'
 
     def found(self, **extra):
         return checker.problems(self.files | {k: v for k, v in extra.get('files', {}).items()})
@@ -28,10 +28,25 @@ class RepositoryCheckerTests(unittest.TestCase):
 
     def test_excluded_files(self):
         for path in ('evidence/aoa0-1/exit.json', 'cases/x/constant/polyMesh/points', 'results/2000/U',
-                     '.env', 'image.tar', 'local-archive/x', 'a/hosts.yml'):
+                     '.env', '.env.local', 'backend/.env', '.env.example.local', 'image.tar', 'local-archive/x', 'a/hosts.yml'):
             with self.subTest(path=path):
                 self.assertEqual(self.found(files={path: b''}), [f'File must not be tracked: {path}'])
         self.assertEqual(self.found(files={'evidence/examples/a/exit.json': b'{}'}), [])
+
+    def test_example_settings_have_no_secrets(self):
+        self.assertEqual(self.found(files={'.env.example': b'DB_PASSWORD=\nPORT=8000\n'}), [])
+        self.assertEqual(self.found(files={'.env.example': b'DB_PASSWORD=x\n'}),
+                         ['Example settings contain a secret: .env.example'])
+
+    def test_versions_agree(self):
+        def files(app, project, changelog):
+            return {'backend/app/core/config.py': b'# SPDX-License-Identifier: Apache-2.0\nVERSION = "%s"\n' % app,
+                    'backend/pyproject.toml': b'[project]\nversion = "%s"\n' % project,
+                    'CHANGELOG.md': b'# Changelog\n\n## %s, Name (date)\n\n## 0.0.1, Old\n' % changelog}
+        self.assertEqual(self.found(files=files(b'1.2.0', b'1.2.0', b'1.2.0')), [])
+        for wrong in ((b'1.2.0.dev0', b'1.2.0', b'1.2.0'), (b'1.2.0', b'1.1.0', b'1.2.0'), (b'1.2.0', b'1.2.0', b'1.3.0')):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(len(self.found(files=files(*wrong))), 1)
 
     def test_private_content(self):
         # Assembled here so this file does not trip the checker itself.

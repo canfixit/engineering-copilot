@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.0, Engineering Workflow API (25 December 2026)
+
+A local, single-user API over the existing engineering rules. The command-line workflow
+and the v0.1.0 results are unchanged.
+
+- FastAPI service and PostgreSQL 17 in Docker Compose, with pinned, hashed dependencies.
+- Projects, cases, immutable configuration revisions, proposals and recorded decisions.
+- Validation that separates impossible, inconsistent and unsupported values from
+  engineering warnings.
+- Approval bound to the hash of the configuration, including every generated solver
+  input. It covers the configuration only and does not authorise a solver run.
+- Import of the archived 0° and 5° runs and the failed 0° run, after checking checksums
+  and recalculating the published assessment. Missing evidence is listed as unavailable.
+- Comparison of eligible runs, or a withheld comparison with every reason.
+- Append-only records, approval binding and state transitions enforced by PostgreSQL.
+- Backup, and restore into a separate database.
+- An [upgrade procedure](docs/development.md#upgrading-an-earlier-database) for databases
+  created from this branch before the release.
+- API tests against a real PostgreSQL, and a full workflow check, both in CI.
+
+Not included: solver execution through the API, authentication, AI and a web interface.
+Anyone who can reach the API on the computer can record a decision, so keep it on
+localhost. See the [known limitations](docs/known-limitations.md#application).
+
 ## 0.1.0, Reproducible CFD Engineering Baseline (24 December 2026)
 
 First archived version of the engineering foundation.

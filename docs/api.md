@@ -1,0 +1,127 @@
+# API
+
+Interactive documentation is at `http://127.0.0.1:8000/docs` once the
+[services are running](development.md#start). It lists every field.
+
+There is no authentication. The API listens on localhost only and is meant for one
+person on one computer.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health/live`, `/health/ready` | Process is up. Database, migrations and evidence are usable. |
+| `POST`, `GET /api/v1/projects`, `GET …/{id}` | Projects |
+| `GET /api/v1/templates`, `…/{id}` | Supported templates and parameters |
+| `POST`, `GET /api/v1/cases`, `GET …/{id}` | Cases. Filter by `project_id`. |
+| `POST`, `GET /api/v1/cases/{id}/revisions` | Configuration snapshots |
+| `POST`, `GET /api/v1/proposals`, `GET …/{id}` | Proposals. Filter by `case_id`, `status`. |
+| `POST /api/v1/proposals/{id}/validate` | Check a draft and submit it for review |
+| `POST /api/v1/proposals/{id}/approve`, `…/reject` | Record a decision |
+| `GET /api/v1/runs`, `…/{id}` | Runs. Filter by `case_id`, `status`. |
+| `GET /api/v1/runs/{id}/events`, `/assessment`, `/artifacts` | History, assessment, evidence list |
+| `GET /api/v1/artifacts/{id}/content` | Download an evidence file after checking its hash |
+| `POST /api/v1/comparisons` | Compare two runs, or explain why not |
+
+No endpoint starts a solver, and none accepts commands, file paths or OpenFOAM text.
+
+## Example
+
+Create a project and a case. The template ID is the same in every installation.
+
+```bash
+api=http://127.0.0.1:8000/api/v1
+post() { curl -sS -X POST "$api/$1" -H 'Content-Type: application/json' -d "$2"; }
+
+post projects '{"name": "Wing section study"}'
+post cases '{"project_id": "<project id>",
+             "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+             "name": "Section at 5 degrees"}'
+```
+
+Propose a configuration and validate it:
+
+```bash
+post proposals '{"case_id": "<case id>",
+                 "original_request": "Section at five degrees, 30 metres per second",
+                 "parameters": {"angle_of_attack": {"value": 5, "unit": "deg"},
+                                "freestream_velocity": {"value": 30, "unit": "m/s"}}}'
+post proposals/<proposal id>/validate '{}'
+```
+
+The response has the status `AWAITING_APPROVAL`, the `differences`, any warnings under
+`validation`, and the complete `proposed_revision`. `original_request` is stored for the
+record and is never interpreted.
+
+After reviewing it, send back the `configuration_sha256` of the proposed revision. For
+this configuration it is always the same:
+
+```bash
+post proposals/<proposal id>/approve '{
+  "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+  "comment": "Matches the archived baseline"}'
+```
+
+Look at the archived 5° run, then compare it with 0°:
+
+```bash
+curl -sS $api/runs/a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5/assessment
+post comparisons '{"reference_run_id": "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+                   "other_run_id": "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"}'
+```
+
+Shortened response:
+
+```json
+{
+  "status": "compared",
+  "reasons": [],
+  "differences": {
+    "cl": {
+      "reference": 6.00465653565e-10,
+      "other": 0.527213642142,
+      "absolute_difference": 0.5272136415415343,
+      "relative_difference": null,
+      "relative_difference_note": "Not reported. The reference Cl is zero within 1e-05."
+    }
+  }
+}
+```
+
+Using the failed run instead gives a withheld comparison:
+
+```bash
+post comparisons '{"reference_run_id": "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd",
+                   "other_run_id": "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"}'
+```
+
+Withheld is a normal answer with status 200, not an error. `reasons` says why.
+
+## Repeated requests
+
+Any `POST` except comparisons accepts an `Idempotency-Key` header of 8 to 200 letters,
+digits or `._:-`. Repeating the same request with the same key returns the first response
+with `Idempotency-Replayed: true` and does nothing else. Using the key for a different
+request gives a 409. A failed request does not use up its key.
+
+## Lists
+
+Lists take `limit` (1 to 100, default 20) and `offset`, and return `items`, `total`,
+`limit` and `offset`.
+
+## Errors
+
+Errors raised by the API have one format:
+
+```json
+{"error": {"code": "configuration_hash_mismatch", "message": "…", "details": []}}
+```
+
+| Status | Codes |
+|---|---|
+| 404 | `not_found`, `not_assessed`, `evidence_unavailable`, `http_404` |
+| 405 | `http_405` |
+| 409 | `invalid_transition`, `configuration_hash_mismatch`, `configuration_outdated`, `configuration_damaged`, `duplicate_configuration`, `already_exists`, `idempotency_key_reused`, `evidence_integrity`, `conflict` |
+| 413 | `body_too_large`, above 64 KiB |
+| 422 | `invalid_request`, `invalid_configuration`, `same_run` |
+| 500, 503 | `internal_error`, `database_unavailable` |
+
+A request with a host name other than `localhost` or `127.0.0.1` gets a plain-text 400.

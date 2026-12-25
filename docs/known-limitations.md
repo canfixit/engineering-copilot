@@ -1,5 +1,7 @@
 # Known limitations
 
+## Engineering
+
 **Convergence is not validation.** The runs meet strict iterative criteria and have
 been reproduced exactly from a fresh clone. That does not show that the coefficients
 are physically accurate.
@@ -41,3 +43,28 @@ processors have not been compared.
 
 **Old OpenFOAM version.** v1912 is the version packaged by Debian Bookworm. It was
 chosen for repeatable installation, not for currency.
+
+## Application
+
+**No authentication, localhost only.** The API is published on 127.0.0.1, which keeps
+other computers out. It does not separate users or programs on this computer: any of them
+can read the records and record a decision. The reviewer name is a configured label, not
+proof of who decided. Do not publish the port on another address or put it behind a proxy.
+
+**The importer shares the API's database role.** Both connect as `ec_app`, so that role
+can insert archived runs, assessments and evidence records. No endpoint does, but
+PostgreSQL would not stop a compromised API process from doing so. Such a run would be
+stored as `archived`, never as a new execution. Separate roles are left for a later version.
+
+**Approval is not execution.** The API cannot run a solver, and its approvals do not
+replace the typed approval in `scripts/run-case.sh`.
+
+**Append-only is not tamper-proof.** Triggers stop accidental changes. Someone with the
+database administrator password can remove them.
+
+**Evidence is checked when it is read, not continuously.** Import, download and
+comparison verify checksums. Backups contain the records but not the evidence files.
+
+**Archived results only.** New command-line runs cannot be imported yet.
+
+**One template.** The API supports exactly the two configurations already demonstrated.

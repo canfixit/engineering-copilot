@@ -110,6 +110,35 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  api:
+    name: API, migrations and PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint and tests, with a disposable PostgreSQL
+        run: |
+          mkdir -p ci-logs
+          scripts/test-backend.sh 2>&1 | tee ci-logs/api-tests.log
+      - name: Documented workflow, restart, backup and restore
+        run: |
+          scripts/test-app.sh 2>&1 | tee ci-logs/app.log
+      - name: Confirm that no tracked file changed
+        run: git diff --exit-code
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### API checks'
+            echo
+            echo '```text'
+            grep -E '^(==|PASS|FAILED|[0-9]+ (passed|failed))' ci-logs/api-tests.log || true
+            grep -E '^(ok|FAILED|PASS)' ci-logs/app.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+
   paraview:
     name: ParaView build and off-screen render
     runs-on: ubuntu-24.04

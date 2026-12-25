@@ -3,6 +3,7 @@ evidence/*
 !evidence/examples/
 viewer-exports/
 local-archive/
+backups/
 
 # Python
 __pycache__/
@@ -13,6 +14,7 @@ venv/
 # Local configuration and secrets
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 .claude/

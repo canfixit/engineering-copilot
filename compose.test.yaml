@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: Apache-2.0
+# Disposable PostgreSQL and test runner. Data lives in memory and is never shared
+# with the development database. Used by scripts/test-backend.sh.
+name: engineering-copilot-test
+
+services:
+  db:
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    user: postgres
+    # Durability is irrelevant for data that is thrown away.
+    command: ["postgres", "-c", "fsync=off", "-c", "full_page_writes=off", "-c", "max_connections=200"]
+    environment: &credentials
+      POSTGRES_DB: engineering_copilot_test
+      POSTGRES_USER: postgres
+      # Not secrets: this server has no published port and holds no real data.
+      POSTGRES_PASSWORD: test-admin
+      EC_OWNER_PASSWORD: test-owner
+      EC_APP_PASSWORD: test-app
+    volumes:
+      - ./docker/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [test]
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:mode=0775,uid=999,gid=999
+      - /var/lib/postgresql/data:mode=0700,uid=999,gid=999
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  tests:
+    image: engineering-copilot/api-dev:${API_IMAGE_TAG:-dev}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: dev
+    command: ["python", "-m", "pytest"]
+    environment:
+      <<: *credentials
+      EC_DB_HOST: db
+    volumes:
+      - ./backend:/app/backend:ro
+      - ./src:/app/src:ro
+      - ./cases:/app/cases:ro
+      - ./results/baseline:/evidence/baseline:ro
+      - ./evidence/examples:/evidence/examples:ro
+    networks: [test]
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=256m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    depends_on:
+      db: {condition: service_healthy}
+
+networks:
+  test:
+    internal: true
