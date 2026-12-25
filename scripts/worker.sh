@@ -149,6 +149,9 @@ recover() {
             echo "Execution $id: FAILED. The worker stopped before the launcher started."
             continue
         fi
+        # If the old worker only slept, its launcher now fails on this directory, as it does
+        # for any second launch.
+        mkdir "$dir/run" 2>/dev/null || true
         start_monitor
         suffix=-recovery-$(date -u +%Y%m%dT%H%M%SZ)
         record "$suffix"

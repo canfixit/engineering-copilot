@@ -5,7 +5,7 @@
 # the images used here. Uses a Compose project, database and executions of its own.
 # Usage: scripts/test-worker.sh [scenario...]   default: all of them
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-all=(killed converged unconverged failed refused tampered interrupted)  # Longest first.
+all=(killed converged unconverged failed refused tampered interrupted slept)  # Longest first.
 scenarios=("${@:-${all[@]}}")
 for scenario in "${scenarios[@]}"; do
     [[ " ${all[*]} " == *" $scenario "* ]] || die "Unknown scenario $scenario. Known: ${all[*]}"
@@ -148,6 +148,27 @@ scenario_tampered() {
     ok 'launcher never started'
 }
 
+# The computer sleeps after the checks and before the launcher starts. By the time the old
+# worker continues, recovery has closed its execution.
+scenario_slept() {
+    export OPENFOAM_IMAGE=engineering-copilot/stub-worker:converged
+    ready 5
+    database() { docker compose --progress quiet run --rm --no-deps -T worker "$@" </dev/null 2>"$log"; }
+    local token
+    token=$(database claim --worker sleeper --only "$id" | sed -n 's/^token=//p')
+    database launch --id "$id" --token "$token" --image "$(image_id "$OPENFOAM_IMAGE")" \
+        --limits="${SOLVER_LIMITS[*]}" > "$dir/authorisation.json" || fail 'launch checks'
+    expire
+    recovering
+    is 'closed by recovery' "$(api state "$id")" 'FAILED refused_before_launch synthetic no-run'
+    log="$work/$scenario.launcher.log"
+    if { echo 'RUN 5'; sleep 3; } | script -qfec "scripts/run-case.sh --execution $id 5" /dev/null > "$log" 2>&1; then
+        fail 'the launcher still ran'
+    fi
+    [[ ! -e "$dir/run/approval.json" && ! -e "$dir/run/simpleFoam.log" ]] || fail 'something was launched'
+    ok 'the late launcher refuses'
+}
+
 scenario_interrupted() {
     export OPENFOAM_IMAGE=engineering-copilot/stub-worker:slow
     ready 5
@@ -171,9 +192,7 @@ scenario_killed() {
     recovering
     grep -q 'No interrupted executions' "$log" || fail 'recovered before the claim expired'
     ok 'recovery waits for the claim to expire'
-    # Two minutes pass. Only the superuser of this throwaway database can pretend that.
-    sql "SET session_replication_role = replica;
-         UPDATE executions SET heartbeat_at = heartbeat_at - interval '10 minutes' WHERE id = '$id'" >/dev/null
+    expire
     if [[ -n "$(docker ps --quiet --filter "name=^ec-solver-$id\$")" ]]; then
         recovering
         grep -q 'Left alone' "$log" || fail 'touched an execution whose solver still runs'
@@ -192,6 +211,11 @@ scenario_killed() {
 }
 
 running() { [[ "$(api state "$id")" == RUNNING* ]]; }
+# Two minutes pass. Only the superuser of this throwaway database can pretend that.
+expire() {
+    sql "SET session_replication_role = replica;
+         UPDATE executions SET heartbeat_at = heartbeat_at - interval '10 minutes' WHERE id = '$id'" >/dev/null
+}
 gone() { [[ -z "$(docker ps --all --quiet --filter "name=^ec-solver-$id\$")" ]]; }
 recovering() {
     log="$work/$scenario.recover.log"

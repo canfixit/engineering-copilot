@@ -308,8 +308,7 @@ class Worker:
         angle = int(plan["configuration"]["angle_of_attack_deg"])
         files = evidence.files()
         source = f"provenance{suffix}.json"
-        if evidence.sha256(source) is not None:
-            evidence.check_provenance(source, files)
+        evidence.check_provenance(source, files)
         run = SimulationRun(
             execution_id=execution.id,
             revision_id=execution.revision_id,

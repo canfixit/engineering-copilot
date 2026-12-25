@@ -160,7 +160,7 @@ API tests use a real PostgreSQL 17 in a separate Compose project with its data i
 memory. Each test gets its own database, and connects with the restricted role. None of
 the tests runs the solver.
 
-`test-worker.sh` generates seven real meshes, so it takes about three minutes. It replaces
+`test-worker.sh` generates eight real meshes, so it takes about three minutes. It replaces
 the solver with `tests/fixtures/stub-worker`, checks that before it starts, and removes the
 executions it created.
 

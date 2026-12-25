@@ -129,6 +129,8 @@ def test_evidence_changed_while_recording_is_not_accepted(env):
     execution, held = launching(env)
     folder = folder_of(env, execution)
     solve(folder, 5)
+    with env.worker() as worker, pytest.raises(Exception, match="provenance"):
+        worker.finish(*held)  # Provenance was never written.
     with env.worker() as worker:
         write_json(folder / "provenance.json", worker.provenance(*held, ""))
     (folder / "run/simpleFoam.log").write_text("changed")
