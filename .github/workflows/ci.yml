@@ -139,6 +139,38 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
 
+  execution:
+    name: Execution worker, with a stub solver
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the OpenFOAM image
+        run: scripts/build.sh openfoam
+      # The script confirms that the image holds the stub before it runs anything.
+      - name: Request, authorise, run, interrupt and recover
+        run: |
+          mkdir -p ci-logs
+          scripts/test-worker.sh 2>&1 | tee ci-logs/worker.log
+      - name: Confirm that no execution is left and no tracked file changed
+        run: |
+          test -z "$(ls -A evidence/executions)"
+          git diff --exit-code
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Execution worker'
+            echo
+            echo '```text'
+            grep -E '^(ok|FAILED|PASS)' ci-logs/worker.log || true
+            echo '```'
+            echo
+            echo 'Every run used a stub. The real solver does not run in CI.'
+          } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+
   paraview:
     name: ParaView build and off-screen render
     runs-on: ubuntu-24.04
