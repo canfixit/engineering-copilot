@@ -125,8 +125,8 @@ class RunTests(RunTestCase):
         self.assertFalse((self.root/'approval.json').exists())
 
 
-class ExecutionTests(RunTestCase):
-    """The approved path from staging to exit record, with a stub in place of the solver."""
+class LaunchTestCase(RunTestCase):
+    """The path from staging to exit record, with a stub in place of the solver."""
 
     def setUp(self):
         super().setUp()
@@ -155,6 +155,8 @@ class ExecutionTests(RunTestCase):
         for name in ('simpleFoam.log', 'exit.json'):
             self.assertFalse((self.work/name).exists(), name)
 
+
+class ExecutionTests(LaunchTestCase):
     def test_approved_run(self):
         command = self.stub('pwd\ntest -f system/controlDict && echo End\n')
         self.assertEqual(self.launch(command), 0)

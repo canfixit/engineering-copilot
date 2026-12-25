@@ -35,3 +35,14 @@ new_dir() {
     mkdir "$path"
     echo "$path"
 }
+
+# Resource limits for the solver container. An execution plan records them, so changing
+# this line means that plans made earlier can no longer be launched.
+# shellcheck disable=SC2034
+SOLVER_LIMITS=(--memory=4g --memory-swap=4g --cpus=2 --pids-limit=256)
+
+# Everything one execution produces stays in this directory, named by its ID only.
+execution_dir() {
+    [[ "$1" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || die "Not an execution ID: $1"
+    echo "$root/evidence/executions/$1"
+}
