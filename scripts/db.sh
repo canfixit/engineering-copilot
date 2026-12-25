@@ -35,7 +35,7 @@ case "$command" in
         [[ -z "$(sql -c "SELECT 1 FROM pg_database WHERE datname = '$3'")" ]] || die "Database $3 already exists. Choose a new name."
         in_db pg_restore --list < "$file" > /dev/null || die 'The backup is not readable. Nothing was created.'
         sql -c "CREATE DATABASE $3 OWNER ec_owner"
-        sql -c "REVOKE ALL ON DATABASE $3 FROM PUBLIC" -c "GRANT CONNECT ON DATABASE $3 TO ec_app"
+        sql -c "REVOKE ALL ON DATABASE $3 FROM PUBLIC" -c "GRANT CONNECT ON DATABASE $3 TO ec_app, ec_worker"
         if ! in_db pg_restore -U postgres --exit-on-error --single-transaction --dbname "$3" < "$file"; then
             sql -c "DROP DATABASE $3"  # Created a moment ago by this command, and still empty.
             die "Restore failed. $3 was removed and $current is unchanged."
