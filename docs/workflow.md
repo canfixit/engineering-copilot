@@ -1,8 +1,8 @@
 # Engineering workflow
 
-How a configuration is proposed, checked and decided in the API, and how archived
-results are compared. The command-line workflow that runs the solver is separate and
-unchanged. See the [architecture](architecture.md#command-line-workflow).
+How a configuration is proposed, checked and decided in the API, and how results are
+compared. Running an approved configuration is a separate step with its own decisions, in
+[Execution](execution.md).
 
 ## Proposal lifecycle
 
@@ -39,9 +39,11 @@ Returning to an earlier configuration reuses its revision but needs a new decisi
 ## What an approval means
 
 An approval has the scope `configuration`: a person accepted these parameters. It does
-**not** authorise a solver run. Solver runs still need the typed phrase in
-`scripts/run-case.sh`. A future worker will need its own scope, bound to an exact
-command, image and input manifest.
+**not** authorise a solver run. That takes an [execution authorisation](execution.md#approvals),
+bound to an exact plan, and then the typed phrase at the terminal.
+
+When a newer configuration of the case is approved, executions of the old one that no worker
+has claimed are cancelled.
 
 The reviewer is recorded as `local_development` with a name from `EC_REVIEWER`. That is
 a label, not a verified identity.
@@ -55,8 +57,8 @@ a label, not a verified identity.
 | `unsupported_configuration` | Possible, but outside the template | 7°, or 40 m/s |
 | `engineering_warning` | Allowed, with a known limitation | Suction peak in the low y+ region at 5° |
 
-A valid proposal is classified as `previously_demonstrated` when an imported run of the
-identical configuration completed and converged, and as `supported` otherwise.
+A valid proposal is classified as `previously_demonstrated` when a run of the identical
+configuration, imported or executed here, completed and converged, and as `supported` otherwise.
 
 "Unsupported" is a limit of this template, not a statement about physics. No engineering
 validity ranges have been assumed. The only numeric limits are that speed, density,
@@ -85,16 +87,16 @@ OpenFOAM v1912 reports pitching moment about −Z here, so nose up is positive. 
 
 | Question | Field | Values |
 |---|---|---|
-| Did the solver finish? | `status` | `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED`, `CANCELLED`, `INTERRUPTED` |
+| Did the solver finish? | `status` | `COMPLETED`, `FAILED`, `CANCELLED`, `INTERRUPTED` |
 | Did the iterations converge? | `numerical_convergence` | `converged`, `not_converged`, `not_assessable` |
 | Does it match reality? | `physical_validation_status` | `not_validated` only |
 
 No answer implies another. The database refuses any other value for physical validation
 until there is a method to support it.
 
-Transitions for live runs are defined for the future worker:
-`QUEUED → RUNNING → COMPLETED`, `FAILED`, `CANCELLED` or `INTERRUPTED`. In this version
-every run has the origin `archived`, and the database refuses any other.
+A run is recorded once, when its solver has ended, and never changes. Progress before that
+is the status of its [execution](execution.md#lifecycle). `origin` says where a run comes
+from: `archived`, `executed` or `synthetic`.
 
 ## Archived baseline
 
@@ -128,6 +130,7 @@ run events. They are not turned into approvals in this application.
 A comparison is calculated from stored records on request and is not saved. It is
 **withheld**, with every reason listed, unless both runs:
 
+- are `archived` or `executed`. Synthetic test data is never compared.
 - completed with exit code 0 and have a converged, complete assessment
 - have all required evidence, still matching its checksums at that moment
 - share the template, solver, settings, mesh files, boundary conditions, reference

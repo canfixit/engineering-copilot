@@ -16,12 +16,18 @@ person on one computer.
 | `POST`, `GET /api/v1/proposals`, `GET …/{id}` | Proposals. Filter by `case_id`, `status`. |
 | `POST /api/v1/proposals/{id}/validate` | Check a draft and submit it for review |
 | `POST /api/v1/proposals/{id}/approve`, `…/reject` | Record a decision |
+| `POST`, `GET /api/v1/executions`, `GET …/{id}` | Request one attempt. Filter by `case_id`, `proposal_id`, `status`. |
+| `GET /api/v1/executions/{id}/plan` | What an authorisation would cover |
+| `POST /api/v1/executions/{id}/authorise`, `…/reject` | Record a decision about the plan |
+| `POST /api/v1/executions/{id}/queue`, `…/cancel` | Offer it to the worker, or withdraw it |
+| `GET /api/v1/executions/{id}/events`, `/assessment`, `/artifacts` | Audit trail, assessment, evidence list |
 | `GET /api/v1/runs`, `…/{id}` | Runs. Filter by `case_id`, `status`. |
 | `GET /api/v1/runs/{id}/events`, `/assessment`, `/artifacts` | History, assessment, evidence list |
 | `GET /api/v1/artifacts/{id}/content` | Download an evidence file after checking its hash |
 | `POST /api/v1/comparisons` | Compare two runs, or explain why not |
 
 No endpoint starts a solver, and none accepts commands, file paths or OpenFOAM text.
+Queueing an execution offers it to `scripts/worker.sh`, which a person runs.
 
 ## Example
 
@@ -95,6 +101,31 @@ post comparisons '{"reference_run_id": "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd",
 
 Withheld is a normal answer with status 200, not an error. `reasons` says why.
 
+## Executions
+
+After approving a configuration, request an execution of it. The worker then prepares it:
+
+```bash
+post executions '{"proposal_id": "<proposal id>"}'
+scripts/worker.sh prepare <execution id>
+curl -sS $api/executions/<execution id>/plan
+```
+
+Read the plan. To authorise it, send back its hash. Then queue it and run the worker from a
+terminal, where it asks for the typed approval:
+
+```bash
+post executions/<execution id>/authorise '{"plan_sha256": "<plan_sha256>"}'
+post executions/<execution id>/queue '{}'
+scripts/worker.sh run <execution id>
+curl -sS $api/executions/<execution id>
+```
+
+`status` says how the attempt ended, `status_detail.code` why, and `run_id` links to the
+recorded run. The run works like an archived one in every other endpoint. The
+[demonstration](execution-demo.md) has the whole sequence with a stub solver, and
+[Execution](execution.md) explains each state.
+
 ## Repeated requests
 
 Any `POST` except comparisons accepts an `Idempotency-Key` header of 8 to 200 letters,
@@ -117,9 +148,9 @@ Errors raised by the API have one format:
 
 | Status | Codes |
 |---|---|
-| 404 | `not_found`, `not_assessed`, `evidence_unavailable`, `http_404` |
+| 404 | `not_found`, `not_assessed`, `plan_not_ready`, `evidence_unavailable`, `http_404` |
 | 405 | `http_405` |
-| 409 | `invalid_transition`, `configuration_hash_mismatch`, `configuration_outdated`, `configuration_damaged`, `duplicate_configuration`, `already_exists`, `idempotency_key_reused`, `evidence_integrity`, `conflict` |
+| 409 | `invalid_transition`, `configuration_hash_mismatch`, `configuration_outdated`, `configuration_damaged`, `duplicate_configuration`, `already_exists`, `idempotency_key_reused`, `configuration_not_approved`, `execution_exists`, `execution_in_progress`, `plan_hash_mismatch`, `plan_damaged`, `evidence_integrity`, `conflict` |
 | 413 | `body_too_large`, above 64 KiB |
 | 422 | `invalid_request`, `invalid_configuration`, `same_run` |
 | 500, 503 | `internal_error`, `database_unavailable` |

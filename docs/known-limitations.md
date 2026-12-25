@@ -54,17 +54,34 @@ proof of who decided. Do not publish the port on another address or put it behin
 **The importer shares the API's database role.** Both connect as `ec_app`, so that role
 can insert archived runs, assessments and evidence records. No endpoint does, but
 PostgreSQL would not stop a compromised API process from doing so. Such a run would be
-stored as `archived`, never as a new execution. Separate roles are left for a later version.
+stored as `archived`, never as the result of an execution. Separate roles are left for a later version.
 
-**Approval is not execution.** The API cannot run a solver, and its approvals do not
-replace the typed approval in `scripts/run-case.sh`.
+**The real solver has not been run through the application yet.** Automated tests use a
+stub. The [acceptance procedure](solver-acceptance.md) is manual and still to be done.
+
+**Execution authorisations are not authenticated either.** Any program on this computer
+could authorise and queue an execution. The solver still would not start, because a person
+has to type the approval at the worker's terminal.
+
+**Someone has to be present.** Each run needs a person at the terminal, and the terminal has
+to stay open. A run cannot be stopped through the API.
+
+**Recovery is manual.** After a crash, an execution stays in its last state until someone
+runs `scripts/worker.sh recover`. An outcome without an exit record is a failure, even if the
+solver had nearly finished.
+
+**"Executed" means the packaged solver, not a trusted computer.** The solver file is compared
+with the checksums of its OpenFOAM package, inside the same image. That catches a stub or a
+replaced file, not an image built to deceive.
 
 **Append-only is not tamper-proof.** Triggers stop accidental changes. Someone with the
 database administrator password can remove them.
 
 **Evidence is checked when it is read, not continuously.** Import, download and
-comparison verify checksums. Backups contain the records but not the evidence files.
+comparison verify checksums. Backups contain the records but not the evidence files, so
+`evidence/executions/` must be copied separately.
 
-**Archived results only.** New command-line runs cannot be imported yet.
+**Runs started directly with `scripts/run-case.sh` cannot be imported.** Only executions
+requested through the application are recorded.
 
 **One template.** The API supports exactly the two configurations already demonstrated.

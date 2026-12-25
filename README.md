@@ -7,8 +7,9 @@ generates the geometry and mesh, checks the inputs, asks a person before startin
 the solver, and refuses to compare results that have not converged.
 
 It is the engineering foundation for a planned AI-assisted simulation tool. A local API
-now adds reviewed configurations, recorded decisions and archived results in PostgreSQL.
-The AI part does not exist yet.
+adds reviewed configurations, recorded decisions and results in PostgreSQL, and controlled
+solver runs: each needs its own authorisation, and a person at the terminal who types the
+approval. The AI part does not exist yet.
 
 | Working now | Planned, not started |
 |---|---|
@@ -16,7 +17,8 @@ The AI part does not exist yet.
 | Hashed inputs and typed approval before solving | React interface |
 | Convergence, force and moment checks | Mesh independence study, comparison with experiment |
 | Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
-| [Local API](#application-api): proposals, decisions, evidence, comparison | Running the solver through the API |
+| [Local API](#application-api): proposals, decisions, evidence, comparison | Unattended solver runs |
+| [Controlled execution](docs/execution.md): plan, authorisation, worker, recorded outcome | |
 
 | Pressure, 5° | Speed, 5° |
 |---|---|
@@ -87,8 +89,8 @@ verified.
 ## Application API
 
 A FastAPI service with PostgreSQL, for one person on one computer. It checks proposed
-configurations, records approvals bound to the exact solver inputs, and serves the
-archived baseline. **It cannot start a solver, and it has no authentication.**
+configurations, records approvals bound to the exact solver inputs, and serves results
+with their evidence. **It cannot start a solver, and it has no authentication.**
 
 ```bash
 scripts/app.sh init              # create .env with random passwords
@@ -97,6 +99,19 @@ scripts/app.sh up                # http://127.0.0.1:8000/docs
 scripts/app.sh import-baseline   # verify and import the results above
 scripts/app.sh stop              # the data is kept
 ```
+
+An approved configuration can be run once it has been requested through the API:
+
+```bash
+scripts/worker.sh prepare        # mesh it and write an execution plan to review
+scripts/worker.sh run            # after authorising and queueing the plan in the API
+```
+
+The second command must be run from a terminal and asks for the same typed approval as
+`run-case.sh`. [Execution](docs/execution.md) explains the steps, the evidence and recovery
+after a failure. The [demonstration](docs/execution-demo.md) goes through all of it with a
+stub and no CFD. The real solver has [not yet been run](docs/solver-acceptance.md) through
+the application.
 
 [Development](docs/development.md) covers tests, backup and restore, and the
 [API guide](docs/api.md) has a worked example with curl. The [workflow](docs/workflow.md)
@@ -197,8 +212,8 @@ condition was corrected, and pre-launch verification now checks for it.
 
 ## Next steps
 
-A mesh-independence study and comparison with experiment, and controlled solver
-execution through the application. See the [roadmap](docs/roadmap.md).
+A mesh-independence study and comparison with experiment, and a web interface. See the
+[roadmap](docs/roadmap.md).
 
 ## Licence
 

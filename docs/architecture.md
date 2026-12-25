@@ -4,8 +4,11 @@ Two parts share one set of engineering rules:
 
 - The **command-line workflow** in `src/` and `scripts/` prepares cases, asks for typed
   approval, runs the solver and assesses results.
-- The **API** in `backend/` stores projects, configurations, decisions and archived
-  results in PostgreSQL. It cannot run a solver.
+- The **application** in `backend/` stores projects, configurations, decisions, executions
+  and results in PostgreSQL. Its API cannot run a solver.
+
+`scripts/worker.sh` joins them. It runs in the engineer's terminal, takes authorised
+executions from the database and passes them to the command-line workflow.
 
 ```mermaid
 flowchart LR
@@ -19,11 +22,15 @@ flowchart LR
     S --> E[(evidence/)]
     API -. imports as a library .-> SRC[src/ engineering rules]
     API -->|read-only| B[(results/baseline<br>evidence/examples)]
-    W[Execution worker] -. planned .-> DB
-    W -. planned .-> S
+    U -->|terminal, typed approval| W[scripts/worker.sh]
+    W -->|one-shot steps, ec_worker role| DB
+    W --> CLI
+    API -->|read-only| E
 ```
 
-The execution worker is planned and does not exist.
+[Execution](execution.md) describes the worker, its states, evidence and recovery.
+[ADR 0001](adr/0001-controlled-solver-execution.md) records why it is built this way and
+what was rejected.
 
 ## API
 
@@ -31,11 +38,12 @@ The execution worker is planned and does not exist.
 |---|---|
 | `api` | HTTP endpoints, error format, request limits, health |
 | `schemas` | Request and response models |
-| `services` | Transactions and use cases: workflow, results, import, templates |
-| `domain` | States, configuration rules, comparison rules. No database or HTTP |
+| `services` | Transactions and use cases: workflow, executions, worker, results, import, templates |
+| `domain` | States, configuration rules, execution plan, comparison rules. No database or HTTP |
 | `persistence` | SQLAlchemy models and sessions |
-| `adapters` | Evidence files and the v0.1.0 archive format |
+| `adapters` | Evidence files, the v0.1.0 archive format, execution evidence |
 | `core` | Settings and errors |
+| `worker` | The worker's database steps, as a command. Not reachable over HTTP |
 
 The [workflow](workflow.md), [database](database.md), [endpoints](api.md) and
 [development commands](development.md) have their own pages.
@@ -47,25 +55,11 @@ The [workflow](workflow.md), [database](database.md), [endpoints](api.md) and
 | Import `src/` as a library | One definition of supported cases, convergence and comparison. The API adds checks and never restates limits. |
 | Bind approval to rendered input hashes | The configuration contains the SHA-256 of every file the template generates, so an approval covers the exact solver input, not just the parameters. |
 | Validate and submit in one step | A separate `VALIDATED` state would never be visible. |
-| Put the invariants in PostgreSQL too | Append-only triggers and composite foreign keys hold for any client, including future workers. |
+| Put the invariants in PostgreSQL too | Append-only triggers and composite foreign keys hold for any client, including the worker. |
 | Services use SQLAlchemy sessions directly | A repository layer would only wrap single queries. |
 | Synchronous code | One local user and short queries. |
 | Do not store comparisons | They are cheap, deterministic and depend on evidence being intact now. |
-| Refuse non-archived runs in the database | Nothing can look like a new execution before execution exists. |
-| Separate database roles | The API cannot delete records or change the schema. |
-
-### Adding an execution worker
-
-Not implemented. The intended path is a separate process, with no solver or Docker
-access in the API:
-
-1. A new approval scope, `execution`, bound to the revision, input manifest, image and
-   exact command. Configuration approval is not enough.
-2. A migration that replaces the archived-only constraint with a required link to that
-   authorisation, and lets a run's status change while it is live.
-3. A worker that claims `QUEUED` rows with `FOR UPDATE SKIP LOCKED`, repeats the
-   pre-launch verification in `simulation.integrity`, and appends to `run_events`.
-4. The same rule as today for a run without an exit record: it is a failure.
+| Separate database roles | The API cannot delete records, change the schema, claim or launch. The worker cannot authorise. |
 
 ### Adding authentication
 
@@ -93,10 +87,12 @@ that start restricted containers.
 | `simulation.prepare` | Writes both cases, meshes once, checks and hashes |
 | `simulation.integrity` | Input manifests and pre-launch verification |
 | `simulation.run` | Approval, solver execution and run records |
+| `simulation.launch` | Solver and code identity, and the check of a case against its execution plan |
 | `validation.convergence` | History extraction and acceptance criteria |
 | `validation.pressure` | Independent pressure-force integration |
 | `validation.moment` | Pressure moment and its sign convention |
 | `validation.assess` | Assessment of a pair of runs, or a withheld comparison |
+| `validation.assess_run` | Assessment of one run by the same rules |
 | `validation.release` | Comparison of fresh runs with the archived baseline |
 | `postprocessing.plots` | SVG figures |
 | `postprocessing.mesh_view`, `field_view` | ParaView scripts |
@@ -114,6 +110,7 @@ Each command writes to a new directory. Nothing is overwritten.
 | `evidence/aoa0-*`, `aoa5-*` | `run-case.sh` | Verified case, `approval.json`, `simpleFoam.log`, `exit.json`, fields |
 | `evidence/review-*` | `assess.sh` | Histories, wall data, plots, `summary.json`, `moment.json` or `withheld.json` |
 | `evidence/release-*` | `verify-release.sh` | `release.json`, `release.md` |
+| `evidence/executions/<id>` | `worker.sh` | One execution: [contents](execution.md#evidence-and-provenance) |
 | `viewer-exports/*` | `view.sh` | PNG, velocity samples, `session.txt` |
 
 The container image ID is recorded each time. `manifest.json` exists only for a mesh
@@ -137,6 +134,9 @@ solver could not start, or with a null code and a reason if the run was interrup
 by a signal Python can handle. If the container itself is killed there is no record,
 and a missing record is treated as a failure.
 
+An execution from the application goes through the same steps and must also match its
+authorised plan. The typed approval is the same.
+
 This guards against mistakes and unnoticed changes. It does not authenticate the
 person typing, and it is not a security boundary against someone who controls the
 machine.
@@ -159,3 +159,5 @@ The API and PostgreSQL containers have the same restrictions, with these differe
 - The API is published on 127.0.0.1. Its network has no address translation, so it
   cannot open connections to the internet.
 - Each runs as its own unprivileged user instead of the caller.
+- The worker's database steps use the API image without a published port, on the database
+  network only. They are started one at a time by `scripts/worker.sh`.

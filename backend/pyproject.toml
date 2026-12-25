@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [project]
 name = "engineering-copilot-api"
-version = "0.2.0"
+version = "0.3.0"
 description = "Engineering workflow API for the Engineering Copilot CFD baseline"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
