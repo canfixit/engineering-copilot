@@ -65,6 +65,69 @@ roles.
 Backups contain every record in readable form. Git ignores `backups/`. Evidence files are
 not in the backup. The current ones are all in the repository.
 
+## Upgrading an earlier database
+
+A new installation does not need this. It applies to a data volume created from the
+development branch before v0.2.0. Such a volume differs in two ways:
+
+- It may lack migration `0003`, which makes PostgreSQL check that an approval and its
+  proposal agree. `scripts/app.sh up` applies it.
+- `ec_app` may still connect to the `postgres` and `template1` databases. The role script
+  runs only when a volume is created, so this needs one command by hand.
+
+Neither step changes or removes an engineering record.
+
+1. With the old version still running, make a backup and note the content of every table:
+
+   ```bash
+   scripts/db.sh backup
+   scripts/db.sh fingerprint > backups/before-upgrade.txt
+   ```
+
+2. Switch to the release, rebuild and start. This applies the migration:
+
+   ```bash
+   git fetch --tags && git checkout v0.2.0
+   scripts/app.sh build
+   scripts/app.sh up
+   ```
+
+3. Remove the extra access. Repeating the command is harmless:
+
+   ```bash
+   docker compose exec -T db psql -U postgres \
+     -c 'REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC'
+   ```
+
+4. Check the records. Only the `alembic_version` line may differ:
+
+   ```bash
+   diff backups/before-upgrade.txt <(scripts/db.sh fingerprint)
+   ```
+
+5. Check the access. `ec_app` must have `t` for the application database, and any you restored,
+   but not for `postgres` or `template1`:
+
+   ```bash
+   docker compose exec -T db psql -U postgres \
+     -c "SELECT datname, has_database_privilege('ec_app', datname, 'CONNECT')
+         FROM pg_database WHERE datallowconn"
+   ```
+
+6. Migration `0003` checks new decisions, not existing ones. The API always wrote matching
+   ones, so this should list nothing. Investigate any row before relying on that approval.
+   Use your own database name if you changed `POSTGRES_DB`:
+
+   ```bash
+   docker compose exec -T db psql -U postgres -d engineering_copilot \
+     -c "SELECT a.id, a.decision, p.status FROM approvals a JOIN proposals p ON p.id = a.proposal_id
+         WHERE p.status <> upper(a.decision) AND NOT
+               (a.decision = 'approved' AND p.status = 'SUPERSEDED' AND a.created_at <= p.updated_at)"
+   ```
+
+If something goes wrong, stop. Do not delete the volume. The backup restores into a new
+database, as described above.
+
 ## Tests
 
 | Layer | Command | Covers |

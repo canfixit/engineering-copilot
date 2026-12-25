@@ -29,6 +29,9 @@ PRIVATE = {
 }
 LINK = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)\)')
 EMPTY_SECRETS = re.compile(r'(?mi)^\w*(PASSWORD|SECRET|TOKEN|KEY)\w*=[^\S\n]*\S')
+VERSIONS = {'backend/app/core/config.py': re.compile(r'(?m)^VERSION = "([^"]+)"$'),
+            'backend/pyproject.toml': re.compile(r'(?m)^version = "([^"]+)"$'),
+            'CHANGELOG.md': re.compile(r'(?m)^## ([^\s,]+),')}
 CODE = re.compile(r'^(src|tests|scripts|docker|backend)/.*(\.py|\.sh|Dockerfile)$')
 
 
@@ -57,6 +60,10 @@ def problems(files):
             found.append(f'Example settings contain a secret: {path}')
         if CODE.match(path) and 'SPDX-License-Identifier: Apache-2.0' not in text[:300]:
             found.append(f'Missing SPDX header: {path}')
+    if 'backend/pyproject.toml' in texts:
+        stated = {p: m and m[1] for p, rule in VERSIONS.items() for m in [rule.search(texts.get(p, ''))]}
+        if None in stated.values() or len(set(stated.values())) > 1:
+            found.append('Versions disagree: '+', '.join(f'{p} {v}' for p, v in stated.items()))
     if sum(map(len, files.values())) > MAX_TOTAL:
         found.append(f'Repository larger than {MAX_TOTAL} bytes')
     for path in (p for p in texts if p.endswith('.md')):

@@ -38,6 +38,16 @@ class RepositoryCheckerTests(unittest.TestCase):
         self.assertEqual(self.found(files={'.env.example': b'DB_PASSWORD=x\n'}),
                          ['Example settings contain a secret: .env.example'])
 
+    def test_versions_agree(self):
+        def files(app, project, changelog):
+            return {'backend/app/core/config.py': b'# SPDX-License-Identifier: Apache-2.0\nVERSION = "%s"\n' % app,
+                    'backend/pyproject.toml': b'[project]\nversion = "%s"\n' % project,
+                    'CHANGELOG.md': b'# Changelog\n\n## %s, Name (date)\n\n## 0.0.1, Old\n' % changelog}
+        self.assertEqual(self.found(files=files(b'1.2.0', b'1.2.0', b'1.2.0')), [])
+        for wrong in ((b'1.2.0.dev0', b'1.2.0', b'1.2.0'), (b'1.2.0', b'1.1.0', b'1.2.0'), (b'1.2.0', b'1.2.0', b'1.3.0')):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(len(self.found(files=files(*wrong))), 1)
+
     def test_private_content(self):
         # Assembled here so this file does not trip the checker itself.
         for text in ('-----BEGIN RSA '+'PRIVATE KEY-----', 'ghp_'+'a'*36, '/home/'+'someone/x', 'C:'+'\\Users\\me'):

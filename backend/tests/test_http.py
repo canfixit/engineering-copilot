@@ -4,6 +4,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import VERSION
 from app.main import create_app
 from tests.conftest import settings_for
 from tests.helpers import error, new_case, ok, parameters
@@ -146,6 +147,7 @@ def test_errors_do_not_reveal_internals(env, monkeypatch):
 
 def test_openapi_describes_errors(client):
     schema = client.get("/openapi.json").json()
+    assert schema["info"]["version"] == VERSION
     operation = schema["paths"]["/api/v1/proposals/{proposal_id}/approve"]["post"]
     assert {"200", "404", "409", "422"} <= set(operation["responses"])
     names = {p["name"] for p in operation["parameters"]}

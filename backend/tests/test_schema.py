@@ -1,12 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 """Migrations, and the rules PostgreSQL enforces even if the application has a bug."""
 
+from types import SimpleNamespace
+
 import pytest
 from alembic import command
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from app import cli
+from app.main import create_app
 from app.persistence.database import alembic_config, current_revision, head_revision, make_engine
+from app.persistence.models import Base
+from app.services.templates import sync_templates
 from tests.conftest import migrate, settings_for
 from tests.helpers import awaiting, decide, draft, new_case, ok
 
@@ -42,6 +49,51 @@ def test_migrations_from_an_empty_database(empty_database, monkeypatch):
     monkeypatch.setenv("EC_DB_USER", settings.db_user)
     monkeypatch.setenv("EC_DB_PASSWORD", settings.db_password)
     command.check(alembic_config())
+
+
+def test_upgrade_keeps_the_records_of_an_earlier_database(empty_database, monkeypatch):
+    """From migration 0002, with imported results, decisions and an open proposal."""
+    owner = settings_for(empty_database, "owner")
+    monkeypatch.setenv("EC_DB_NAME", empty_database)
+    monkeypatch.setenv("EC_DB_USER", owner.db_user)
+    monkeypatch.setenv("EC_DB_PASSWORD", owner.db_password)
+    command.upgrade(alembic_config(), "0002")
+    with cli.open_session(owner) as session, session.begin():
+        sync_templates(session)
+    settings = settings_for(empty_database)
+    cli.run_import(settings)
+
+    def content():
+        engine = make_engine(settings)
+        with engine.connect() as connection:
+            rows = {
+                table: sorted(connection.scalars(text(f"SELECT t::text FROM {table} t")))
+                for table in Base.metadata.tables
+            }
+        engine.dispose()
+        return rows
+
+    with TestClient(create_app(settings), base_url="http://localhost") as client:
+        case = new_case(client)
+        ok(decide(client, awaiting(client, case, 0)))
+        ok(decide(client, awaiting(client, case, 5), "reject"))
+        waiting = awaiting(client, case, 5)
+        before = content()
+        assert (len(before["approvals"]), len(before["simulation_runs"])) == (2, 3)
+        assert client.get("/health/ready").json()["checks"]["migrations"] is False
+
+        migrate(empty_database)
+        assert content() == before
+        assert client.get("/health/ready").status_code == 200
+        # The new rule applies, and the open proposal can still be decided.
+        insert = (
+            "INSERT INTO approvals (id, proposal_id, revision_id, configuration_sha256, decision, "
+            "scope, reviewer, identity_kind) SELECT gen_random_uuid(), id, proposed_revision_id, "
+            f"'{waiting['proposed_revision']['configuration_sha256']}', 'approved', "
+            f"'configuration', 'x', 'local_development' FROM proposals WHERE id = '{waiting['id']}'"
+        )
+        refused(SimpleNamespace(name=empty_database), insert, match="does not match its proposal")
+        assert ok(decide(client, waiting))["status"] == "APPROVED"
 
 
 def test_append_only_tables(archive):

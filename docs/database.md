@@ -153,8 +153,13 @@ second one sees the new state and gets a 409.
 | `ec_app` | The API and importer | Read, insert, and update proposal status. No deletes, no schema changes, no other databases |
 
 The importer uses the API's role, so that role can insert archived runs and assessments.
-No endpoint does. PostgreSQL also does not recalculate configuration hashes. The API does
+No endpoint does. This is a
+[known limitation](known-limitations.md#application). PostgreSQL also does not recalculate configuration hashes. The API does
 so before every approval.
+
+The access rules for the `postgres` and `template1` databases are set only when the data
+volume is created. An older volume needs the
+[upgrade procedure](development.md#upgrading-an-earlier-database).
 
 Inside the database container, connections need no password. From any other container
 they do.

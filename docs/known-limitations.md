@@ -46,8 +46,15 @@ chosen for repeatable installation, not for currency.
 
 ## Application
 
-**No authentication.** Anyone who can reach the API on this computer can record a
-decision. The reviewer name is a configured label. Do not expose the port.
+**No authentication, localhost only.** The API is published on 127.0.0.1, which keeps
+other computers out. It does not separate users or programs on this computer: any of them
+can read the records and record a decision. The reviewer name is a configured label, not
+proof of who decided. Do not publish the port on another address or put it behind a proxy.
+
+**The importer shares the API's database role.** Both connect as `ec_app`, so that role
+can insert archived runs, assessments and evidence records. No endpoint does, but
+PostgreSQL would not stop a compromised API process from doing so. Such a run would be
+stored as `archived`, never as a new execution. Separate roles are left for a later version.
 
 **Approval is not execution.** The API cannot run a solver, and its approvals do not
 replace the typed approval in `scripts/run-case.sh`.
