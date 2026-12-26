@@ -143,6 +143,14 @@ export async function loadImage(artifactId: string, signal: AbortSignal): Promis
   return blob;
 }
 
+/** A CSV evidence file, after the same check. */
+export async function loadCsv(artifactId: string, signal: AbortSignal): Promise<string> {
+  const response = await get(contentUrl(artifactId), signal);
+  if (!response.ok) throw await failure(response);
+  if (!response.headers.get("Content-Type")?.startsWith("text/csv")) throw unexpected();
+  return response.text();
+}
+
 /** `/health/ready` describes itself with status 200 and 503 alike. */
 export async function loadReadiness(_: string, signal: AbortSignal): Promise<Readiness> {
   const response = await get("/health/ready", signal);

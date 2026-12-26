@@ -40,7 +40,7 @@ export function RunOverview({ view }: { view: RunView }) {
       <section aria-labelledby="figures">
         <h3 id="figures">Figures</h3>
         <Loaded of={artifacts} what="the list of figures">
-          {(value) => <Figures artifacts={value} run={run} />}
+          {(value) => <Figures artifacts={value} view={view} />}
         </Loaded>
       </section>
     </>

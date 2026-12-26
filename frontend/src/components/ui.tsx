@@ -2,7 +2,7 @@
 // Small building blocks shared by the panels.
 import { type KeyboardEvent, type ReactNode, useContext, useId, useRef } from "react";
 
-import type { Run } from "../api/client";
+import type { ApiError, Run } from "../api/client";
 import { exact, MISSING, rounded } from "../format";
 import { RefreshContext, type Resource } from "../useResource";
 
@@ -45,6 +45,17 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
 }
 
+export function Failure({ title, error, children }: { title: string; error: ApiError; children?: ReactNode }) {
+  return (
+    <div className="error" role="alert">
+      <strong>{title}</strong>
+      <p>{error.message}</p>
+      <p className="code">{error.code}</p>
+      {children}
+    </div>
+  );
+}
+
 /** Shows what is known about a resource. Nothing stands in for data that is missing. */
 export function Loaded<T>({ of, what, idle, children }: {
   of: Resource<T>;
@@ -60,12 +71,9 @@ export function Loaded<T>({ of, what, idle, children }: {
       return <p className="loading" role="status">Loading {what}…</p>;
     case "error":
       return (
-        <div className="error" role="alert">
-          <strong>Could not load {what}.</strong>
-          <p>{of.error.message}</p>
-          <p className="code">{of.error.code}</p>
+        <Failure title={`Could not load ${what}.`} error={of.error}>
           <button type="button" onClick={refresh}>Try again</button>
-        </div>
+        </Failure>
       );
     case "ready":
       return children(of.value);

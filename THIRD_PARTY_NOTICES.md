@@ -32,7 +32,8 @@ dependencies, are in `backend/requirements/`.
 | [HTTPX](https://www.python-httpx.org) | BSD-3-Clause | Tests only |
 | [PostgreSQL](https://www.postgresql.org) 17, official Docker image | PostgreSQL License | Database |
 
-The workbench image contains [React](https://react.dev) (MIT) in the built files and
+The workbench image contains [React](https://react.dev), [Chart.js](https://www.chartjs.org) and
+its dependency [@kurkle/color](https://github.com/kurkle/color) (all MIT) in the built files, and
 [nginx](https://nginx.org) (BSD-2-Clause) on Alpine Linux. Vite, Vitest, TypeScript,
 ESLint, Testing Library, jsdom, openapi-typescript (all MIT or Apache-2.0) and axe-core
 (MPL-2.0) are used for development only. Exact versions are in `frontend/package-lock.json`.
