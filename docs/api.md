@@ -4,7 +4,7 @@ Interactive documentation is at `http://127.0.0.1:8000/docs` once the
 [services are running](development.md#start). It lists every field.
 
 There is no authentication. The API listens on localhost only and is meant for one
-person on one computer.
+person on one computer. The [workbench](workbench.md) shows the same records in a browser.
 
 | Method and path | Purpose |
 |---|---|

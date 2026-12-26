@@ -32,6 +32,11 @@ Then open <http://127.0.0.1:8000/docs>, or follow the [API example](api.md#examp
 | `scripts/test-worker.sh killed` | Selected scenarios |
 | `scripts/test-app.sh` | Follow this page in a temporary project |
 | `scripts/lock-backend.sh` | Update the pinned dependencies |
+| `scripts/web.sh build`, `up`, `dev`, `stop` | [Workbench](workbench.md#start) |
+| `scripts/test-frontend.sh` | Workbench types, lint, tests and build, offline |
+| `scripts/test-web.sh` | The workbench containers with a temporary API |
+| `scripts/frontend-types.sh` | Regenerate the API types after an API change |
+| `scripts/lock-frontend.sh` | Update the workbench's pinned dependencies |
 
 `scripts/app.sh` is a thin layer over `docker compose`. For example, `import-baseline`
 is `docker compose exec -T api python -m app.cli import-baseline`.
@@ -156,6 +161,8 @@ database, as described above.
 | API | `scripts/test-backend.sh` | Domain rules, migrations, workflow, concurrency, import, HTTP |
 | Whole application | `scripts/test-app.sh` | Real containers, restart, backup, restore, network isolation |
 | Command-line approval | `scripts/test-approval.sh <mesh>` | The typed approval, with a stub solver |
+| Workbench | `scripts/test-frontend.sh` | API types, states, missing and failing data, synthetic runs, accessibility |
+| Workbench containers | `scripts/test-web.sh` | Proxy, refused methods and hosts, isolation, API outage |
 | Execution | `scripts/test-worker.sh` | Request to outcome, refusals, Ctrl-C, killed worker, outages, recovery, with a stub solver |
 
 API tests use a real PostgreSQL 17 in a separate Compose project with its data in

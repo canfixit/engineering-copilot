@@ -4,8 +4,9 @@ A small, reproducible OpenFOAM workflow for a mechanical engineer, built around 
 public NACA 0012 case. It is the engineering core for a planned AI-assisted
 simulation application. `backend/` holds its local API, which reviews configurations and
 executions and serves results but cannot run a solver. `scripts/worker.sh` launches
-authorised executions from a person's terminal. The AI and web interface are not started.
-See `docs/architecture.md`, `docs/execution.md` and `docs/roadmap.md`.
+authorised executions from a person's terminal. `frontend/` is a read-only web interface to
+the API. The AI is not started.
+See `docs/architecture.md`, `docs/execution.md`, `docs/workbench.md` and `docs/roadmap.md`.
 
 ## Approval
 
@@ -52,6 +53,15 @@ See `docs/architecture.md`, `docs/execution.md` and `docs/roadmap.md`.
   CAD integration until the basic workflow is validated.
 - Preserve existing installations and unrelated projects on the host.
 
+## Workbench
+
+- Keep `frontend/` read-only. Its proxies pass on `GET` and `HEAD` only. Any decision or
+  launch in the interface needs a new architecture decision.
+- Show only what the API returned. Never add sample values, restate engineering limits or
+  calculate results in the browser. Say when something is missing, and why.
+- Keep origin, execution, convergence and physical validation as separate statements.
+- `compose.yaml` is bound by execution plans. Workbench services stay in `compose.web.yaml`.
+
 ## Evidence
 
 - Save inputs, commands, solver version, image ID, logs, residuals and force histories
@@ -67,7 +77,8 @@ See `docs/architecture.md`, `docs/execution.md` and `docs/roadmap.md`.
 ## Before committing
 
 - Run `scripts/test.sh`, and for `backend/` changes `scripts/test-backend.sh` and
-  `scripts/test-app.sh`. For changes to execution, also run `scripts/test-worker.sh`. Generated inputs must match the hashes of the solved
+  `scripts/test-app.sh`. For `frontend/` changes run `scripts/test-frontend.sh` and
+  `scripts/test-web.sh`. After an API change also run `scripts/frontend-types.sh`. For changes to execution, also run `scripts/test-worker.sh`. Generated inputs must match the hashes of the solved
   baseline, so an intentional change to the case needs a new baseline and provenance.
 - Keep engineering limits in `src/`. The API imports them and must not restate them.
 - Never edit an applied migration. Add a new one.

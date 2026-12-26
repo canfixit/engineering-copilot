@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- [Workbench](docs/workbench.md), a read-only web interface to projects, cases, revisions, runs,
+  assessments, events and evidence, with the archived pressure and velocity images. It keeps
+  origin, execution, convergence and physical validation apart, and says what is missing.
+- Its proxy listens on localhost and refuses everything except reading.
+- No change to the API, the database, the execution workflow or any result.
+
 ## 0.3.0, Controlled Solver Execution (26 December 2026)
 
 Approved configurations can now be run through the application, one attempt at a time, with

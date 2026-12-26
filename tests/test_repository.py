@@ -14,7 +14,7 @@ class RepositoryCheckerTests(unittest.TestCase):
     def setUp(self):
         self.files = {path: b'# Title\n' for path in checker.REQUIRED}
         self.files['docker/openfoam/Dockerfile'] = self.files['docker/paraview/Dockerfile'] = \
-            self.files['backend/Dockerfile'] = b'# SPDX-License-Identifier: Apache-2.0\n'
+            self.files['backend/Dockerfile'] = self.files['frontend/Dockerfile'] = b'# SPDX-License-Identifier: Apache-2.0\n'
 
     def found(self, **extra):
         return checker.problems(self.files | {k: v for k, v in extra.get('files', {}).items()})

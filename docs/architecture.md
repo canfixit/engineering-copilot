@@ -1,11 +1,12 @@
 # Architecture
 
-Two parts share one set of engineering rules:
+Three parts share one set of engineering rules:
 
 - The **command-line workflow** in `src/` and `scripts/` prepares cases, asks for typed
   approval, runs the solver and assesses results.
 - The **application** in `backend/` stores projects, configurations, decisions, executions
   and results in PostgreSQL. Its API cannot run a solver.
+- The **workbench** in `frontend/` shows those records in a browser. It can only read.
 
 `scripts/worker.sh` joins them. It runs in the engineer's terminal, takes authorised
 executions from the database and passes them to the command-line workflow.
@@ -13,6 +14,8 @@ executions from the database and passes them to the command-line workflow.
 ```mermaid
 flowchart LR
     U[Engineer] -->|localhost| API
+    U -->|localhost, browser| WEB[Workbench, nginx]
+    WEB -->|GET only| API
     U -->|terminal, typed approval| CLI[scripts/ and src/]
     subgraph Compose
         API[FastAPI] -->|ec_app role| DB[(PostgreSQL)]
@@ -69,6 +72,22 @@ of identity. Authentication would replace it with a verified principal, add a ne
 `identity_kind`, and check permissions per endpoint. Existing decisions stay labelled
 `local_development`. TLS, rate limits and an audit of access would also be needed before
 the API could leave localhost.
+
+## Workbench
+
+A React application, built to static files. nginx serves them and passes `GET` and `HEAD`
+requests for `/api/v1/` and `/health/ready` on to the API. [Workbench](workbench.md)
+describes the interface.
+
+| Decision | Reason |
+|---|---|
+| A proxy instead of CORS | The browser sees one origin, and the API needs no change. |
+| The proxy refuses every other method | Read-only holds even if the interface has a defect. |
+| The proxy checks the host name | It replaces the `Host` header, so it has to repeat the API's protection against DNS rebinding. |
+| `compose.web.yaml`, separate from `compose.yaml` | Execution plans bind `compose.yaml`. A change to the interface must not end an authorisation. |
+| Types generated from the API's OpenAPI description | The client cannot drift from the API unnoticed. A test compares them. |
+| Each part loads and fails on its own | A missing assessment does not hide the evidence, and nothing takes its place. |
+| No router, state or component library | One view with a selection in the address. React is the only runtime dependency. |
 
 ## Command-line workflow
 
@@ -160,5 +179,8 @@ The API and PostgreSQL containers have the same restrictions, with these differe
 - The API is published on 127.0.0.1. Its network has no address translation, so it
   cannot open connections to the internet.
 - Each runs as its own unprivileged user instead of the caller.
+- The workbench joins the API's network and is also published on 127.0.0.1. It cannot reach
+  the internet or PostgreSQL, and mounts nothing. The development server mounts the source
+  read-only.
 - The worker's database steps use the API image without a published port, on the database
   network only. They are started one at a time by `scripts/worker.sh`.
