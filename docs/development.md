@@ -74,7 +74,7 @@ yourself, because the only copy of an execution's evidence is there.
 
 ```bash
 scripts/app.sh stop
-git checkout v0.3.0              # once released
+git fetch --tags && git checkout v0.3.0
 scripts/app.sh init              # adds EC_WORKER_PASSWORD, changes nothing else
 docker compose up --detach --wait db
 scripts/db.sh backup             # before anything is migrated

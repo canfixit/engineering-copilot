@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0, Controlled Solver Execution (unreleased)
+## 0.3.0, Controlled Solver Execution (26 December 2026)
 
 Approved configurations can now be run through the application, one attempt at a time, with
 a person at the terminal. The case files, acceptance criteria and v0.1.0 results are
