@@ -56,29 +56,127 @@ scripts/app.sh import-baseline
 
 ## 3. Define helpers
 
-They send requests and pick fields from the replies. None of them decides anything. `keep`
-remembers an ID in this terminal and in a file. If you open another terminal, go to the
-repository root and paste this block again.
+They send requests, read replies and compare values. None of them decides anything. IDs are
+kept in this terminal and in a file, so you never copy one. If a request fails, its ID is
+cleared along with every ID made from it, and commands that need them refuse to run.
+
+If you open another terminal, go to the repository root, repeat the `unset` line of step 1
+and paste this block again.
 
 ```bash
-api=http://$(docker compose port api 8000)/api/v1
+# Acceptance helpers
+unset api project template {case,proposal,config,execution,plan,run}{0,5}
 ids=$HOME/ec-acceptance.ids; touch "$ids"; . "$ids"
-get()  { curl -sS "$api/$1"; }
-post() { curl -sS -X POST "$api/$1" -H 'Content-Type: application/json' -d "$2"; }
-keep() { [ -n "$2" ] && printf -v "$1" %s "$2" && echo "$1=$2" | tee -a "$ids"; }
+api=$(docker compose port api 8000) && api=http://$api/api/v1
+
+# Print the reply only if the request succeeded. Otherwise print the error.
+request() {
+  local reply status
+  reply=$(curl -sS --max-time 60 -w '\n%{http_code}' "$@") ||
+    { echo 'FAILED: no answer from the API.' >&2; return 1; }
+  status=${reply##*$'\n'}; reply=${reply%$'\n'*}
+  case $status in
+    2??) printf '%s\n' "$reply";;
+    *) echo "FAILED: HTTP $status: $reply" >&2; return 1;;
+  esac
+}
+get()  { request "${api:?The API is not running}/${1:?}"; }
+post() { request -X POST "${api:?The API is not running}/${1:?}" -H 'Content-Type: application/json' -d "${2:?}"; }
+
+# Print the named fields of a JSON reply, or nothing if any of them is missing.
 pick() { docker compose exec -T api python -c '
 import json, sys
-reply = json.load(sys.stdin)
-if "error" in reply:
-    sys.exit(json.dumps(reply["error"], indent=2))
+text = sys.stdin.read()
+if not text.strip():
+    sys.exit("FAILED: there is no reply to read.")
+try:
+    reply = json.loads(text)
+except ValueError:
+    sys.exit("FAILED: the reply is not JSON: " + text[:300])
+found = []
 for path in sys.argv[1:]:
     value = reply
-    for key in path.split("."):
-        value = value[int(key)] if isinstance(value, list) else value[key]
-    print(value if isinstance(value, str) else json.dumps(value, indent=2))' "$@"; }
+    try:
+        for key in path.split("."):
+            value = value[int(key)] if isinstance(value, list) else value[key]
+    except (KeyError, IndexError, TypeError, ValueError):
+        sys.exit("FAILED: the reply has no " + path)
+    found.append(value if isinstance(value, str) else json.dumps(value, indent=2))
+print("\n".join(found))' "$@"; }
+
+# Set and save an ID or hash. Whatever was made from an earlier value is cleared, and
+# without a valid new value the earlier one is cleared too.
+keep() {
+  local name=${1:?} value=${2:-} kind=${1%[05]} item number clear=
+  local numbers=${name#"$kind"}
+  [[ $value =~ ^([0-9a-f]{64}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$ ]] || value=
+  if [[ -n $value && $value == "${!name:-}" ]]; then echo "$name=$value"; return; fi
+  [[ $kind == project || $kind == template ]] && clear=yes
+  for item in case proposal config execution plan run; do
+    if [[ -n $clear ]]; then
+      for number in ${numbers:-0 5}; do unset "$item$number"; echo "$item$number=" >> "$ids"; done
+    fi
+    [[ $item == "$kind" ]] && clear=yes
+  done
+  printf -v "$name" %s "$value"; echo "$name=$value" >> "$ids"
+  if [[ -z $value ]]; then
+    echo "FAILED: no value for $name. It is cleared, with everything made from it." >&2; return 1
+  fi
+  echo "$name=$value"
+}
+
+# check 0|5: is this the execution of the case, proposal, configuration and angle that you
+# approved? Only then is the hash of its plan kept for step 8. It authorises nothing.
+check() {
+  local names wanted found i wrong=
+  unset "plan${1:?}"; echo "plan$1=" >> "$ids"
+  case $1 in
+    0) set -- 0 "${case0:?}" "${proposal0:?}" "${config0:?}" "${execution0:?}";;
+    5) set -- 5 "${case5:?}" "${proposal5:?}" "${config5:?}" "${execution5:?}";;
+    *) echo 'Use check 0 or check 5.' >&2; return 1;;
+  esac
+  names=('proposal: case' 'proposal: status' 'proposal: approved configuration' 'proposal: angle'
+    'execution: ID' 'execution: proposal' 'execution: configuration' 'execution: status'
+    'plan: execution' 'plan: case' 'plan: proposal' 'plan: configuration' 'plan: angle')
+  wanted=("$2" APPROVED "$4" "$1.0" "$5" "$3" "$4" AWAITING_EXECUTION_APPROVAL "$5" "$2" "$3" "$4" "$1")
+  mapfile -t found < <(
+    get "proposals/$3" | pick case_id status decision.configuration_sha256 proposed_revision.angle_of_attack_deg &&
+    get "executions/$5" | pick id proposal_id configuration_sha256 status &&
+    get "executions/$5/plan" | pick plan.execution_id plan.case.id plan.configuration.proposal_id \
+      plan.configuration.sha256 plan.configuration.angle_of_attack_deg plan_sha256 &&
+    sha256sum "evidence/executions/$5/plan.json" | cut -d' ' -f1)
+  names+=('plan: hash of the file'); wanted+=("${found[13]:-a plan hash}")
+  found=("${found[@]:0:13}" "${found[14]:-}")
+  for i in "${!names[@]}"; do
+    if [[ ${found[i]:-} == "${wanted[i]}" ]]; then echo "ok     ${names[i]}: ${wanted[i]}"
+    else echo "WRONG  ${names[i]}: expected ${wanted[i]}, found ${found[i]:-nothing}" >&2; wrong=yes; fi
+  done
+  if [[ -n $wrong ]]; then echo "FAILED: do not authorise the $1 degree execution." >&2; return 1; fi
+  keep "plan$1" "${found[13]}"
+}
+
+# intact ID: does every recorded file of an execution still have its recorded hash?
+intact() {
+  local list
+  list=$({ get "executions/${1:?}/artifacts?limit=100" && get "executions/$1/artifacts?limit=100&offset=100"; } |
+    docker compose exec -T api python -c '
+import json, sys
+pages = [json.loads(line) for line in sys.stdin if line.strip()]
+items = [item for page in pages for item in page["items"]]
+if not items or len(items) != pages[0]["total"]:
+    sys.exit("FAILED: the list of files is incomplete.")
+print("\n".join(str(item["sha256"]) + "  " + item["name"] for item in items))') || return 1
+  (cd "evidence/executions/$1" && sha256sum --check --quiet --strict <<< "$list") || return 1
+  echo "intact: $1, $(wc -l <<< "$list") files"
+}
 ```
 
-To start over, delete `~/ec-acceptance.ids` and choose another project name.
+**Whenever you see `FAILED`, `WRONG` or `parameter null or not set`, stop.** Read the message,
+fix the cause and repeat only the lines that failed. Do not go on to the next block, and do
+not repeat a line that created something: its name is taken, and its ID would be cleared.
+
+To start over, delete `~/ec-acceptance.ids`, paste the helpers again and choose another
+project name.
 
 ## 4. Create the project and two cases
 
@@ -87,42 +185,45 @@ There is one case per angle, because a case has only one approved configuration 
 ```bash
 keep project "$(post projects '{"name": "v0.3.0 acceptance"}' | pick id)"
 keep template "$(get templates | pick items.0.id)"
-keep case0 "$(post cases "{\"project_id\": \"$project\", \"template_id\": \"$template\", \"name\": \"0 degrees\"}" | pick id)"
-keep case5 "$(post cases "{\"project_id\": \"$project\", \"template_id\": \"$template\", \"name\": \"5 degrees\"}" | pick id)"
+keep case0 "$(post cases "{\"project_id\": \"${project:?}\", \"template_id\": \"${template:?}\", \"name\": \"0 degrees\"}" | pick id)"
+keep case5 "$(post cases "{\"project_id\": \"${project:?}\", \"template_id\": \"${template:?}\", \"name\": \"5 degrees\"}" | pick id)"
 ```
 
 ## 5. Propose and review the configurations
 
 ```bash
-keep proposal0 "$(post proposals "{\"case_id\": \"$case0\", \"original_request\": \"Acceptance at 0 degrees\", \"parameters\": {\"angle_of_attack\": {\"value\": 0, \"unit\": \"deg\"}}}" | pick id)"
-keep proposal5 "$(post proposals "{\"case_id\": \"$case5\", \"original_request\": \"Acceptance at 5 degrees\", \"parameters\": {\"angle_of_attack\": {\"value\": 5, \"unit\": \"deg\"}}}" | pick id)"
-post proposals/$proposal0/validate '{}' | pick status
-post proposals/$proposal5/validate '{}' | pick status
+keep proposal0 "$(post proposals "{\"case_id\": \"${case0:?}\", \"original_request\": \"Acceptance at 0 degrees\", \"parameters\": {\"angle_of_attack\": {\"value\": 0, \"unit\": \"deg\"}}}" | pick id)"
+keep proposal5 "$(post proposals "{\"case_id\": \"${case5:?}\", \"original_request\": \"Acceptance at 5 degrees\", \"parameters\": {\"angle_of_attack\": {\"value\": 5, \"unit\": \"deg\"}}}" | pick id)"
+post "proposals/${proposal0:?}/validate" '{}' | pick status
+post "proposals/${proposal5:?}/validate" '{}' | pick status
 ```
 
 Both must be `AWAITING_APPROVAL`. Review each one:
 
 ```bash
-get proposals/$proposal0 | pick validation proposed_revision.configuration.physical proposed_revision.configuration.derived proposed_revision.configuration_sha256
+get "proposals/${proposal0:?}" | pick validation proposed_revision.configuration.physical proposed_revision.configuration.derived
+keep config0 "$(get "proposals/${proposal0:?}" | pick proposed_revision.configuration_sha256)"
 ```
 
 ```bash
-get proposals/$proposal5 | pick validation proposed_revision.configuration.physical proposed_revision.configuration.derived proposed_revision.configuration_sha256
+get "proposals/${proposal5:?}" | pick validation proposed_revision.configuration.physical proposed_revision.configuration.derived
+keep config5 "$(get "proposals/${proposal5:?}" | pick proposed_revision.configuration_sha256)"
 ```
 
 Check 30 m/s, Reynolds number 2,000,000, the angle, and lift and drag directions that are
-turned by that angle. The hash for 5° is `113885156bac…`.
+turned by that angle. The hash for 5° is `113885156bac…`. `keep` holds on to the hashes you
+have just seen, and the approvals below use exactly those.
 
 **Decision: approve the 0° configuration.** This does not permit a solver run.
 
 ```bash
-post proposals/$proposal0/approve "{\"configuration_sha256\": \"$(get proposals/$proposal0 | pick proposed_revision.configuration_sha256)\"}" | pick status
+post "proposals/${proposal0:?}/approve" "{\"configuration_sha256\": \"${config0:?}\"}" | pick status
 ```
 
 **Decision: approve the 5° configuration.**
 
 ```bash
-post proposals/$proposal5/approve "{\"configuration_sha256\": \"$(get proposals/$proposal5 | pick proposed_revision.configuration_sha256)\"}" | pick status
+post "proposals/${proposal5:?}/approve" "{\"configuration_sha256\": \"${config5:?}\"}" | pick status
 ```
 
 ## 6. Prepare the executions
@@ -130,10 +231,10 @@ post proposals/$proposal5/approve "{\"configuration_sha256\": \"$(get proposals/
 This generates and checks the meshes. No solver is involved.
 
 ```bash
-keep execution0 "$(post executions "{\"proposal_id\": \"$proposal0\"}" | pick id)"
-keep execution5 "$(post executions "{\"proposal_id\": \"$proposal5\"}" | pick id)"
-scripts/worker.sh prepare $execution0
-scripts/worker.sh prepare $execution5
+keep execution0 "$(post executions "{\"proposal_id\": \"${proposal0:?}\"}" | pick id)"
+keep execution5 "$(post executions "{\"proposal_id\": \"${proposal5:?}\"}" | pick id)"
+scripts/worker.sh prepare "${execution0:?}"
+scripts/worker.sh prepare "${execution5:?}"
 ```
 
 Do not change any project file or switch branches from here until both runs have ended.
@@ -143,41 +244,43 @@ Most changes would end the authorisations. See
 ## 7. Inspect the plans
 
 ```bash
-get executions/$execution0/plan | pick plan.result_origin plan.configuration plan.mesh.quality plan.solver plan.image plan.command plan.code plan_sha256
-sha256sum evidence/executions/$execution0/plan.json
+get "executions/${execution0:?}/plan" | pick plan.result_origin plan.configuration plan.mesh.quality plan.solver plan.image plan.command plan.code
+check 0
 ```
 
 ```bash
-get executions/$execution5/plan | pick plan.result_origin plan.configuration plan.mesh.quality plan.solver plan.image plan.command plan.code plan_sha256
-sha256sum evidence/executions/$execution5/plan.json
+get "executions/${execution5:?}/plan" | pick plan.result_origin plan.configuration plan.mesh.quality plan.solver plan.image plan.command plan.code
+check 5
 ```
 
-Authorise a plan only if:
+`check` compares the case, proposal, approved configuration, angle, execution and the hash of
+the plan file with what you created and approved above. Without its result, step 8 refuses to
+run. It cannot judge the rest of the plan for you. Authorise a plan only if:
 
+- `check` printed only `ok` lines and then the plan's hash
 - `result_origin` is `executed`. If it is `synthetic`, stop. The solver is not the packaged one.
 - the configuration has the right angle, 30 m/s and Reynolds number 2,000,000
 - the mesh passed with 80,640 cells
 - the solver package is `1912.200626-1+b1`, and the image is the one from step 1
 - `git_commit` is the commit from step 1 and `modified_files` is 0
-- `plan_sha256` equals the hash of the file
 
 ## 8. Authorise and queue
 
 **Decision: authorise one run at 0°.**
 
 ```bash
-post executions/$execution0/authorise "{\"plan_sha256\": \"$(get executions/$execution0/plan | pick plan_sha256)\", \"comment\": \"Acceptance\"}" | pick status
+post "executions/${execution0:?}/authorise" "{\"plan_sha256\": \"${plan0:?}\", \"comment\": \"Acceptance\"}" | pick status
 ```
 
 **Decision: authorise one run at 5°.**
 
 ```bash
-post executions/$execution5/authorise "{\"plan_sha256\": \"$(get executions/$execution5/plan | pick plan_sha256)\", \"comment\": \"Acceptance\"}" | pick status
+post "executions/${execution5:?}/authorise" "{\"plan_sha256\": \"${plan5:?}\", \"comment\": \"Acceptance\"}" | pick status
 ```
 
 ```bash
-post executions/$execution0/queue '{}' | pick status
-post executions/$execution5/queue '{}' | pick status
+post "executions/${execution0:?}/queue" '{}' | pick status
+post "executions/${execution5:?}/queue" '{}' | pick status
 ```
 
 Still nothing has started.
@@ -188,37 +291,38 @@ Still nothing has started.
 yourself only if you want the solver to start. Anything else cancels this execution.
 
 ```bash
-scripts/worker.sh run $execution0
+scripts/worker.sh run "${execution0:?}"
 ```
 
-It takes about 10 minutes. Leave the terminal open. To stop it, press Ctrl-C.
+The terminal must say `Claimed execution` with the ID of `execution0`. It takes about 10
+minutes. Leave the terminal open. To stop it, press Ctrl-C.
 
 To follow it, open a second terminal at the repository root, paste the helpers from step 3,
 and use:
 
 ```bash
-get executions/$execution0 | pick status heartbeat_at
-grep '^Time = ' evidence/executions/$execution0/run/simpleFoam.log | tail -n 1     # of 2000
+get "executions/${execution0:?}" | pick status heartbeat_at
+grep '^Time = ' "evidence/executions/${execution0:?}/run/simpleFoam.log" | tail -n 1     # of 2000
 ```
 
 ## 10. Launch 5°
 
-**Decision.** As above, about 12 minutes.
+**Decision.** As above, for `execution5`. It takes about 12 minutes.
 
 ```bash
-scripts/worker.sh run $execution5
+scripts/worker.sh run "${execution5:?}"
 ```
 
 ## 11. Inspect the assessments
 
 ```bash
-get executions/$execution0 | pick status result_origin status_detail
-get executions/$execution0/assessment | pick numerical_convergence physical_validation_status stable_from_iteration cl cd final_window yplus_min yplus_max warnings
+get "executions/${execution0:?}" | pick status result_origin status_detail
+get "executions/${execution0:?}/assessment" | pick numerical_convergence physical_validation_status stable_from_iteration cl cd final_window yplus_min yplus_max warnings
 ```
 
 ```bash
-get executions/$execution5 | pick status result_origin status_detail
-get executions/$execution5/assessment | pick numerical_convergence physical_validation_status stable_from_iteration cl cd final_window yplus_min yplus_max warnings
+get "executions/${execution5:?}" | pick status result_origin status_detail
+get "executions/${execution5:?}/assessment" | pick numerical_convergence physical_validation_status stable_from_iteration cl cd final_window yplus_min yplus_max warnings
 ```
 
 | Check | 0° | 5° |
@@ -232,9 +336,9 @@ get executions/$execution5/assessment | pick numerical_convergence physical_vali
 ## 12. Compare
 
 ```bash
-keep run0 "$(get executions/$execution0 | pick run_id)"
-keep run5 "$(get executions/$execution5 | pick run_id)"
-post comparisons "{\"reference_run_id\": \"$run0\", \"other_run_id\": \"$run5\"}" | pick status reasons differences
+keep run0 "$(get "executions/${execution0:?}" | pick run_id)"
+keep run5 "$(get "executions/${execution5:?}" | pick run_id)"
+post comparisons "{\"reference_run_id\": \"${run0:?}\", \"other_run_id\": \"${run5:?}\"}" | pick status reasons differences
 ```
 
 The status must be `compared` without reasons, with a Cl difference of about 0.5272 and a Cd
@@ -243,35 +347,27 @@ difference of about 0.00283.
 Then compare both runs with the published baseline in every quantity:
 
 ```bash
-scripts/assess.sh evidence/executions/$execution0/run evidence/executions/$execution5/run
-review=$(ls -dt evidence/review-* | head -n 1)
-scripts/verify-release.sh evidence/executions/$execution0/run evidence/executions/$execution5/run $review
+review=$(scripts/assess.sh "evidence/executions/${execution0:?}/run" "evidence/executions/${execution5:?}/run" |
+  tee /dev/stderr | sed -n 's/^Assessment: //p')
+scripts/verify-release.sh "evidence/executions/${execution0:?}/run" "evidence/executions/${execution5:?}/run" "${review:?}"
 ```
 
 It must end with `PASS: fresh runs reproduce the archived baseline`.
 
 ## 13. Verify the evidence
 
-Every recorded file must still have its recorded hash:
+Every recorded file must still have its recorded hash. Both must print `intact`:
 
 ```bash
-for execution in $execution0 $execution5; do
-  for offset in 0 100; do get "executions/$execution/artifacts?limit=100&offset=$offset"; echo; done |
-    docker compose exec -T api python -c '
-import json, sys
-for line in filter(str.strip, sys.stdin):
-    for item in json.loads(line)["items"]:
-        print(item["sha256"] + "  " + item["name"])' > /tmp/ec-acceptance.sha256
-  wc -l < /tmp/ec-acceptance.sha256
-  (cd evidence/executions/$execution && sha256sum --check --quiet /tmp/ec-acceptance.sha256) && echo "intact: $execution"
-done
+intact "${execution0:?}"
+intact "${execution5:?}"
 ```
 
 The audit trail must show each step once, with `ec_app` for your decisions and `ec_worker`
 for the worker:
 
 ```bash
-get executions/$execution0/events | pick items
+get "executions/${execution0:?}/events" | pick items
 ```
 
 The published baseline must be untouched. This must print nothing:
@@ -299,6 +395,9 @@ The database volume and evidence stay. `scripts/app.sh up` continues where you l
 
 - **A run fails.** Keep its directory. Look at `status_detail` and `run/console.log`. Do not
   edit the evidence.
+- **An ID was cleared, but the record exists.** For example, the reply to a request was lost.
+  Read the ID again: `keep execution0 "$(get "executions?proposal_id=${proposal0:?}" | pick items.-1.id)"`.
+  Then repeat step 7. The latest execution is the last one listed.
 - **The worker or computer stopped.** Wait two minutes, then `scripts/worker.sh recover`. It
   records what happened and launches nothing.
 - **You want to try again.** Request a new execution of the same proposal, from step 6. It

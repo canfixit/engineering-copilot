@@ -45,22 +45,22 @@ for path in sys.argv[1:]:
 ```bash
 project=$(post projects '{"name": "Demo"}' | pick id)
 template=$(get templates | pick items.0.id)
-case=$(post cases "{\"project_id\": \"$project\", \"template_id\": \"$template\", \"name\": \"5 degrees\"}" | pick id)
-proposal=$(post proposals "{\"case_id\": \"$case\", \"parameters\": {\"angle_of_attack\": {\"value\": 5, \"unit\": \"deg\"}}}" | pick id)
-post proposals/$proposal/validate '{}' | pick status
+case=$(post cases "{\"project_id\": \"${project:?}\", \"template_id\": \"${template:?}\", \"name\": \"5 degrees\"}" | pick id)
+proposal=$(post proposals "{\"case_id\": \"${case:?}\", \"parameters\": {\"angle_of_attack\": {\"value\": 5, \"unit\": \"deg\"}}}" | pick id)
+post "proposals/${proposal:?}/validate" '{}' | pick status
 ```
 
 ```bash
-configuration=$(get proposals/$proposal | pick proposed_revision.configuration_sha256)
-post proposals/$proposal/approve "{\"configuration_sha256\": \"$configuration\"}" | pick status
+configuration=$(get "proposals/${proposal:?}" | pick proposed_revision.configuration_sha256)
+post "proposals/${proposal:?}/approve" "{\"configuration_sha256\": \"${configuration:?}\"}" | pick status
 ```
 
 ## Prepare the execution and review its plan
 
 ```bash
-execution=$(post executions "{\"proposal_id\": \"$proposal\"}" | pick id)
-scripts/worker.sh prepare $execution
-get executions/$execution/plan | pick plan.result_origin plan.result_statement plan.image plan.command
+execution=$(post executions "{\"proposal_id\": \"${proposal:?}\"}" | pick id)
+scripts/worker.sh prepare "${execution:?}"
+get "executions/${execution:?}/plan" | pick plan.result_origin plan.result_statement plan.image plan.command
 ```
 
 The plan already says `synthetic`, because the solver in this image is not the packaged one.
@@ -68,9 +68,9 @@ The plan already says `synthetic`, because the solver in this image is not the p
 ## Authorise and queue
 
 ```bash
-plan=$(get executions/$execution/plan | pick plan_sha256)
-post executions/$execution/authorise "{\"plan_sha256\": \"$plan\", \"comment\": \"Demo\"}" | pick status
-post executions/$execution/queue '{}' | pick status
+plan=$(get "executions/${execution:?}/plan" | pick plan_sha256)
+post "executions/${execution:?}/authorise" "{\"plan_sha256\": \"${plan:?}\", \"comment\": \"Demo\"}" | pick status
+post "executions/${execution:?}/queue" '{}' | pick status
 ```
 
 Nothing has started. The worker has to be run from a terminal.
@@ -78,7 +78,7 @@ Nothing has started. The worker has to be run from a terminal.
 ## Run
 
 ```bash
-scripts/worker.sh run $execution
+scripts/worker.sh run "${execution:?}"
 ```
 
 Read the summary and type `RUN 5`. The output begins with `STUB SOLVER, not OpenFOAM`.
@@ -87,19 +87,19 @@ Anything else than the phrase cancels the execution.
 ## Look at the outcome
 
 ```bash
-get executions/$execution | pick status result_origin status_detail
-get executions/$execution/events | pick items
-get executions/$execution/assessment | pick numerical_convergence physical_validation_status cl cd
-get "executions/$execution/artifacts?limit=100" | pick total items.0
+get "executions/${execution:?}" | pick status result_origin status_detail
+get "executions/${execution:?}/events" | pick items
+get "executions/${execution:?}/assessment" | pick numerical_convergence physical_validation_status cl cd
+get "executions/${execution:?}/artifacts?limit=100" | pick total items.0
 ```
 
 The status is `COMPLETED` and the convergence `converged`, because the stub's numbers are
 made to pass the criteria. They still mean nothing. A comparison is refused:
 
 ```bash
-run=$(get executions/$execution | pick run_id)
+run=$(get "executions/${execution:?}" | pick run_id)
 scripts/app.sh import-baseline
-post comparisons "{\"reference_run_id\": \"35d712be-6eb8-5abb-ba9a-23f6bff55631\", \"other_run_id\": \"$run\"}" | pick status reasons
+post comparisons "{\"reference_run_id\": \"35d712be-6eb8-5abb-ba9a-23f6bff55631\", \"other_run_id\": \"${run:?}\"}" | pick status reasons
 ```
 
 ## Clean up

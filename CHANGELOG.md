@@ -25,6 +25,8 @@ use a stub, and the [manual acceptance](docs/solver-acceptance.md) is still to b
 - `verify-release.sh` and `assess.sh` accept the run directories of executions.
 - Limits on memory, CPU and processes for the solver container, also when `run-case.sh` is
   used directly.
+- The acceptance procedure refuses to act on a missing identifier, clears identifiers after a
+  failed request, and checks case, configuration, angle and plan before authorisation.
 - [Design decision](docs/adr/0001-controlled-solver-execution.md),
   [execution guide](docs/execution.md) and a [demonstration](docs/execution-demo.md)
   without CFD.
