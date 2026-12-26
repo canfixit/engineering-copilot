@@ -26,8 +26,8 @@ computer. So the question is which component holds it.
    reach PostgreSQL as `ec_worker` and nothing else. They have no Docker access, and mount
    the evidence read-only. The script passes only checked IDs, hashes and an angle.
 3. **The existing launcher stays the only way to start the solver.** `scripts/run-case.sh`
-   gains an `--execution` form that adds conditions: the case, command and code must match
-   the authorised plan. The typed phrase remains, in the same code as before.
+   gains an `--execution` form that adds conditions: the plan must be authorised, and the
+   case, command and code must match it. The typed phrase remains, in the same code as before.
 4. **An execution is one attempt**, with its own plan, authorisation and directory. A retry
    is a new execution.
 5. **PostgreSQL enforces the state machine by login role.** The API can request, decide,
@@ -58,8 +58,14 @@ computer. So the question is which component holds it.
   solver by `scripts/test-worker.sh`.
 - Each database step starts a container, about two seconds each. That is small next to
   a solver run of ten minutes.
-- Changing `src/`, `cases/`, the image or the limits invalidates plans that were authorised
-  earlier. They fail before launch, and a new execution is needed.
+- Changing the code, case files, launch scripts, `compose.yaml`, OpenFOAM image or limits
+  invalidates plans that were authorised earlier. They fail before launch, and a new
+  execution is needed. The [exact list](../execution.md#what-ends-an-authorisation) is part
+  of the design. Code is bound by content, because a commit says nothing about uncommitted
+  changes.
+- The images of the application and PostgreSQL are not bound. Their IDs change with every
+  rebuild, even of identical content. The worker takes its own code from the working tree,
+  which is bound.
 
 ## Not decided: unattended execution
 

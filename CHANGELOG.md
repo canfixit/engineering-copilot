@@ -12,12 +12,17 @@ use a stub, and the [manual acceptance](docs/solver-acceptance.md) is still to b
   commands and code. An authorisation covers one attempt with that exact plan.
 - `scripts/worker.sh` prepares and launches executions from the engineer's terminal. The
   typed approval of `scripts/run-case.sh` is unchanged and still required.
-- Everything is checked again before launch. Any difference stops the execution.
+- Inputs, configuration, OpenFOAM image, commands, launch scripts and code are checked again
+  before launch. The [exact list](docs/execution.md#what-ends-an-authorisation) says what is
+  bound and what is not.
 - Outcomes come from the evidence: logs, exit record, assessment, provenance and the hash of
   every file. Missing exit evidence is a failure.
 - Recovery after a crash, without ever launching anything again.
 - Results from anything but the packaged solver are labelled `synthetic` and never compared.
 - A separate database role for the worker. PostgreSQL enforces who may do what.
+- An output write error during a run is recorded as an interruption, no longer as a solver
+  that could not start.
+- `verify-release.sh` and `assess.sh` accept the run directories of executions.
 - Limits on memory, CPU and processes for the solver container, also when `run-case.sh` is
   used directly.
 - [Design decision](docs/adr/0001-controlled-solver-execution.md),

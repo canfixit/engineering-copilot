@@ -18,6 +18,8 @@ See `docs/architecture.md`, `docs/execution.md` and `docs/roadmap.md`.
   authorisation covers one attempt with one exact plan, and never replaces the typed phrase.
 - Never run `scripts/worker.sh run` with the real image on your own. Unattended execution is
   disabled, and enabling it needs a new architecture decision.
+- A plan binds the files in `BOUND` in `src/simulation/launch.py`. Add any new file that can
+  influence a launch or its record.
 - Never launch an execution again after an uncertain outcome. A retry is a new execution
   with a new authorisation.
 - A natural-language request may only become validated parameters for a known case

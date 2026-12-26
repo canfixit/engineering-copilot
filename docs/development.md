@@ -72,10 +72,11 @@ yourself, because the only copy of an execution's evidence is there.
 ## Upgrading from v0.2.0
 
 ```bash
-scripts/db.sh backup             # with v0.2.0 still running
 scripts/app.sh stop
 git checkout v0.3.0              # once released
 scripts/app.sh init              # adds EC_WORKER_PASSWORD, changes nothing else
+docker compose up --detach --wait db
+scripts/db.sh backup             # before anything is migrated
 scripts/app.sh build
 scripts/app.sh up                # adds the ec_worker role, applies migration 0004
 ```
@@ -154,13 +155,13 @@ database, as described above.
 | API | `scripts/test-backend.sh` | Domain rules, migrations, workflow, concurrency, import, HTTP |
 | Whole application | `scripts/test-app.sh` | Real containers, restart, backup, restore, network isolation |
 | Command-line approval | `scripts/test-approval.sh <mesh>` | The typed approval, with a stub solver |
-| Execution | `scripts/test-worker.sh` | Request to outcome, refusals, Ctrl-C, killed worker, recovery, with a stub solver |
+| Execution | `scripts/test-worker.sh` | Request to outcome, refusals, Ctrl-C, killed worker, outages, recovery, with a stub solver |
 
 API tests use a real PostgreSQL 17 in a separate Compose project with its data in
 memory. Each test gets its own database, and connects with the restricted role. None of
 the tests runs the solver.
 
-`test-worker.sh` generates eight real meshes, so it takes about three minutes. It replaces
+`test-worker.sh` generates nine real meshes, so it takes about four minutes. It replaces
 the solver with `tests/fixtures/stub-worker`, checks that before it starts, and removes the
 executions it created.
 

@@ -63,6 +63,11 @@ stub. The [acceptance procedure](solver-acceptance.md) is manual and still to be
 could authorise and queue an execution. The solver still would not start, because a person
 has to type the approval at the worker's terminal.
 
+**The binding has a boundary.** A plan binds the [listed files and the OpenFOAM
+image](execution.md#what-ends-an-authorisation), not the application image, its Python
+packages, PostgreSQL or Docker. It detects changes. It cannot stop someone who controls the
+computer. An authorisation does not expire with time.
+
 **Someone has to be present.** Each run needs a person at the terminal, and the terminal has
 to stay open. A run cannot be stopped through the API.
 

@@ -105,14 +105,46 @@ sequenceDiagram
 - the project, case, configuration revision and configuration approval
 - the hash of every input and mesh file, and the mesh quality
 - the solver package and binary, the image ID, the exact commands and resource limits
-- a hash of `src/` and `cases/`, and the Git commit
+- one hash over the code that prepares, launches and records the run
+- the Git commit, number of modified files and application image, as a record only
 - whether the result will be `executed` or `synthetic`
 
-Its SHA-256 is the plan's identity. A plan cannot change. If anything it lists is different
-when the worker runs, the execution fails before the launcher starts.
+Its SHA-256 is the plan's identity. A plan cannot change.
+
+### What ends an authorisation
+
+The worker compares the following just before the launcher starts. The OpenFOAM container
+compares the code, manifest, commands and authorisation again before it shows the prompt. It
+verifies the case files once more after the phrase is typed.
+
+| Changed after authorisation | Launch is refused |
+|---|---|
+| Any input or mesh file, `manifest.json` or `plan.json` | yes |
+| The configuration was superseded | yes, until the launcher starts |
+| OpenFOAM image, solver binary, commands or resource limits | yes |
+| Anything in `src/`, `cases/` or `backend/app/` | yes |
+| `compose.yaml`, or `common.sh`, `generate-mesh.sh`, `run-case.sh`, `worker.sh` in `scripts/` | yes |
+| Any other file, such as documentation, tests or other scripts | no |
+| A new commit, or the number of modified files, with the same content in the files above | no |
+| The application or PostgreSQL image, installed Python packages, database schema, Docker itself | **no** |
+| Time. An authorisation does not expire. | no |
+
+Code is compared by content and not by commit, so committing a documentation change does not
+cancel an execution, and an uncommitted change to a script does. The plan shows the commit
+and `modified_files`, so that a reviewer can refuse a plan made from an unclean checkout.
+
+This detects changes and mistakes. The code that compares is itself on this computer, so
+someone who can edit the files or control Docker can also remove the comparison.
+
+If a newer configuration is approved while the prompt is already waiting, the authorised run
+can still be started. It is recorded under its own configuration.
 
 The reviewer name comes from `EC_REVIEWER`. It is a label and not a verified identity.
 The typed phrase is the only step that needs a terminal.
+
+`run-case.sh --execution` cannot replace the worker. It needs `authorisation.json`, which the
+worker writes after its last checks, and the container verifies that the file approves this
+execution and this plan.
 
 ## Commands
 
@@ -145,7 +177,8 @@ Each execution has one directory, which is never reused:
 | `assessment/` | `assessment.json`, iteration and wall data, figures |
 | `provenance.json` | The outcome, what was not recorded, and the origin and hash of every file |
 
-Files that recovery adds have the suffix `-recovery-<time>`.
+Files that recovery adds have the suffix `-recovery-<time>`. If it finds that nothing was
+launched, it leaves `run/closed.txt`, which keeps a late launcher from starting a solver.
 
 When the solver has ended, one transaction records the run, its events, the assessment and
 the SHA-256 of every file. Downloads and comparisons check those hashes again.
@@ -178,6 +211,10 @@ converged, with intact evidence. A converged run is still `not_validated` physic
 | The container or computer stops, so there is no exit record | `FAILED`, `missing_exit_record`, after `recover` |
 | The worker is killed before the launcher starts | `FAILED`, `worker_lost`, after `recover` |
 | The database is unavailable at the end | The evidence stays. Run `recover` when the database is back. |
+| Docker does not answer | Nothing is recorded, because the solver may still be running. Run `recover` later. |
+| The disk is full while the solver writes | `FAILED`, `interrupted` or `missing_exit_record` |
+| The assessment or a figure fails | The run is kept as `COMPLETED` but `not_assessable`. A missing figure alone changes nothing. |
+| The computer sleeps | A worker whose claim was not taken over continues. If `recover` closed its execution, it can no longer launch or record anything. |
 
 After a crash, wait two minutes and run `scripts/worker.sh recover`. It leaves an execution
 alone while its solver container is still running. Otherwise it reads the evidence, records
