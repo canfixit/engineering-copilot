@@ -47,7 +47,9 @@ functions used. Read the [known limitations](docs/known-limitations.md) before
 using these numbers.
 
 For v0.1.0, both cases were solved again from a fresh clone and matched these results
-exactly. See the [release verification](docs/release-verification-v0.1.0.md).
+exactly. For v0.3.0 they were solved through the application, again with an exact match. See
+the release verification for [v0.1.0](docs/release-verification-v0.1.0.md) and
+[v0.3.0](docs/release-verification-v0.3.0.md).
 
 ![Residual and force histories](results/baseline/figures/convergence.svg)
 ![Surface pressure and wall y+](results/baseline/figures/surface.svg)
@@ -110,8 +112,7 @@ scripts/worker.sh run            # after authorising and queueing the plan in th
 The second command must be run from a terminal and asks for the same typed approval as
 `run-case.sh`. [Execution](docs/execution.md) explains the steps, the evidence and recovery
 after a failure. The [demonstration](docs/execution-demo.md) goes through all of it with a
-stub and no CFD. The real solver has [not yet been run](docs/solver-acceptance.md) through
-the application.
+stub and no CFD.
 
 [Development](docs/development.md) covers tests, backup and restore, and the
 [API guide](docs/api.md) has a worked example with curl. The [workflow](docs/workflow.md)

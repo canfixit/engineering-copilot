@@ -3,7 +3,7 @@
 ## Engineering
 
 **Convergence is not validation.** The runs meet strict iterative criteria and have
-been reproduced exactly from a fresh clone. That does not show that the coefficients
+been reproduced exactly, from a fresh clone and through the application. That does not show that the coefficients
 are physically accurate.
 
 **Low y+ near the leading edge.** The wall functions assume the first cell sits in
@@ -25,7 +25,7 @@ resolution, farfield distance and outlet position has not been measured.
 
 **Experimental validation is outstanding.** The reference case has Re = 6 million
 against 2 million here, so its data cannot be used directly. Finding suitable
-measurements is part of the next milestone.
+measurements is on the [roadmap](roadmap.md).
 
 **Fully turbulent flow is assumed.** Transition is not modelled. At Re = 2 million
 a smooth aerofoil may have substantial laminar flow, which would lower drag.
@@ -56,8 +56,9 @@ can insert archived runs, assessments and evidence records. No endpoint does, bu
 PostgreSQL would not stop a compromised API process from doing so. Such a run would be
 stored as `archived`, never as the result of an execution. Separate roles are left for a later version.
 
-**The real solver has not been run through the application yet.** Automated tests use a
-stub. The [acceptance procedure](solver-acceptance.md) is manual and still to be done.
+**The real solver has been run through the application twice**, once for each angle, in a
+[manual acceptance](release-verification-v0.3.0.md). Failures, interruption and recovery have
+been tested only with a stub.
 
 **Execution authorisations are not authenticated either.** Any program on this computer
 could authorise and queue an execution. The solver still would not start, because a person

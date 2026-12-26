@@ -4,8 +4,11 @@
 
 Approved configurations can now be run through the application, one attempt at a time, with
 a person at the terminal. The case files, acceptance criteria and v0.1.0 results are
-unchanged. **The real solver has not been run through the application yet.** Automated tests
-use a stub, and the [manual acceptance](docs/solver-acceptance.md) is still to be done.
+unchanged.
+
+On 26 December 2026 a person ran both cases with the real solver through the application. Both
+converged and [reproduce the baseline exactly](docs/release-verification-v0.3.0.md). That is
+not physical validation. Automated tests use a stub and never the real solver.
 
 - Executions: request, plan, authorise or reject, queue, cancel and follow through the API.
 - An execution plan with the hashes of the configuration, inputs, mesh, solver, image,
@@ -35,7 +38,8 @@ use a stub, and the [manual acceptance](docs/solver-acceptance.md) is still to b
 
 Upgrading from v0.2.0 needs one [extra command](docs/development.md#upgrading-from-v020).
 
-Not included: unattended execution, authentication, AI and a web interface.
+Not included: unattended execution, authentication, AI and a web interface. See the
+[known limitations](docs/known-limitations.md).
 
 ## 0.2.0, Engineering Workflow API (25 December 2026)
 

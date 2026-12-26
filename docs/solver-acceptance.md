@@ -7,7 +7,9 @@ needs your authorisation and your typed approval. **No script may do this for yo
 Allow about 40 minutes, two free processor cores, 4 GB of memory and 1 GB of disk. Plug the
 computer in and turn off sleep.
 
-**Status for v0.3.0: not yet performed.**
+**Status for v0.3.0: passed on 26 December 2026.** See the
+[record](release-verification-v0.3.0.md). Repeat it after a change to how the solver is
+launched, or on another computer.
 
 Run everything in one Bash terminal, from the repository root, one block at a time. Blocks
 marked **Decision** are yours to make. Read the output before them first. To see the steps

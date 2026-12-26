@@ -11,7 +11,7 @@ validation.
 | Did the iterations converge? | Checked, criteria below |
 | Are reported pressure forces consistent with the field? | Checked, within 1e-5 |
 | Are reported pressure moments consistent, sign included? | Checked, within 1e-5 |
-| Do new solver runs reproduce the baseline? | Checked, [exact match](release-verification-v0.1.0.md) on the same computer |
+| Do new solver runs reproduce the baseline? | Checked, exact match on the same computer, from the [command line](release-verification-v0.1.0.md) and through the [application](release-verification-v0.3.0.md) |
 | Does the answer depend on the mesh or domain size? | **Not tested** |
 | Does the answer agree with experiment? | **Not tested** |
 

@@ -87,8 +87,8 @@ differs because the table has a new, empty column, `execution_id`.
 
 ## Upgrading an earlier database
 
-A new installation does not need this, and neither does one made with v0.2.0. It applies to a data volume created from the
-development branch before v0.2.0. Such a volume differs in two ways:
+A new installation does not need this, and neither does one made with v0.2.0. It applies to a
+data volume created from the development branch before v0.2.0. Such a volume differs in two ways:
 
 - It may lack migration `0003`, which makes PostgreSQL check that an approval and its
   proposal agree. `scripts/app.sh up` applies it.

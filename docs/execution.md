@@ -4,7 +4,8 @@ How an approved configuration becomes one recorded solver run. The reasons for t
 are in [ADR 0001](adr/0001-controlled-solver-execution.md).
 
 To try it without a solver, follow the [demonstration](execution-demo.md). To run the real
-one, follow the [acceptance procedure](solver-acceptance.md).
+one, follow the [acceptance procedure](solver-acceptance.md). It was
+[passed](release-verification-v0.3.0.md) on 26 December 2026.
 
 ## Architecture
 

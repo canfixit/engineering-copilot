@@ -30,7 +30,8 @@ flowchart LR
 
 [Execution](execution.md) describes the worker, its states, evidence and recovery.
 [ADR 0001](adr/0001-controlled-solver-execution.md) records why it is built this way and
-what was rejected.
+what was rejected. The [v0.3.0 verification](release-verification-v0.3.0.md) covers this path
+with the real solver.
 
 ## API
 

@@ -38,7 +38,8 @@ This page covers the command-line CFD workflow. For the API see
 pushes to `main`. It lints the repository, builds both images, runs the tests, checks
 both mesh variants, redraws the published plots and exercises the approval paths with
 a stub solver. It also tests the API with a real PostgreSQL, including migrations,
-restart, backup and restore. It never runs the real solver, which needs a person's approval.
+restart, backup and restore, and the execution worker with a stub solver. It never runs
+the real solver, which needs a person's approval.
 
 ## What is pinned
 
@@ -67,10 +68,10 @@ On 24 December 2026, using newly built images:
 | Both cases solved again from a fresh clone | Final fields byte-identical to the original runs |
 
 The [v0.1.0 release verification](release-verification-v0.1.0.md) has the full
-comparison, environment and commands.
+comparison, environment and commands. On 26 December 2026 both cases were solved once more,
+through the application, with the [same result](release-verification-v0.3.0.md).
 
-**Not verified:** results on another computer. The original and repeated runs used the
-same one. Other processors may give small differences, so `verify-release.sh` compares
+**Not verified:** results on another computer. All runs used the same one. Other processors may give small differences, so `verify-release.sh` compares
 within fixed tolerances instead of requiring identical files.
 
 The 0° pressure and speed figures and the original mesh figure were rendered on
