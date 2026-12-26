@@ -44,6 +44,7 @@ KINDS = {
     "plan.json": ("execution_plan", "written by the application, authorised by its hash"),
     "authorisation.json": ("execution_authorisation", "exported from the database"),
     "run/approval.json": ("approval_record", "typed at the terminal, written by simulation.run"),
+    "run/closed.txt": ("recovery_note", "written by scripts/worker.sh recover"),
     "run/exit.json": ("exit_record", "written by simulation.run when the solver ended"),
     "run/simpleFoam.log": ("solver_log", "raw solver output"),
     "run/console.log": ("console_log", "terminal output of scripts/run-case.sh"),

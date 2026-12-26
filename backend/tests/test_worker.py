@@ -8,7 +8,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from simulation import launch
+from simulation import integrity, launch
 
 from app import worker as command
 from app.core.errors import Conflict
@@ -273,6 +273,31 @@ def test_changed_solver_command_or_code_is_not_launched(env, monkeypatch, name):
     with env.worker() as worker, pytest.raises(Conflict, match="differs from the authorised plan"):
         worker.launch(*held, HOST)
     assert get(env, execution)["status"] == "FAILED"
+
+
+def test_the_launcher_accepts_exactly_what_the_worker_hands_over(env):
+    """The solver container has only two files to go by: the plan and its authorisation."""
+    execution = queued(env)
+    held = claimed(env, execution)
+    with env.worker() as worker:
+        record = json.dumps(worker.launch(*held, HOST)).encode()
+    plan = (folder_of(env, execution) / "plan.json").read_bytes()
+    given = (5, execution["input_manifest_sha256"], launch.SOLVER)
+    assert launch.check_plan(plan, record, *given)["execution_id"] == execution["id"]
+    with pytest.raises(integrity.IntegrityError, match="not authorised for this plan"):
+        launch.check_plan(plan + b" ", record, *given)
+    another = json.dumps(json.loads(record) | {"execution_id": str(uuid.uuid4())}).encode()
+    with pytest.raises(integrity.IntegrityError, match="not authorised for this plan"):
+        launch.check_plan(plan, another, *given)
+
+
+def test_a_new_commit_alone_does_not_end_an_authorisation(env):
+    """The plan binds content. Commit and application image are only recorded."""
+    execution = queued(env)
+    held = claimed(env, execution)
+    with env.worker() as worker:
+        worker.launch(*held, Host(IMAGE, LIMITS, "d" * 40, 3, "sha256:" + "e" * 64))
+    assert get(env, execution)["status"] == "LAUNCHING"
 
 
 def test_superseded_after_the_claim_is_not_launched(env):

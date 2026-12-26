@@ -3,7 +3,8 @@
 # Verify one prepared case and run simpleFoam after typed approval.
 # Usage: scripts/run-case.sh evidence/mesh-... 0|5
 #        scripts/run-case.sh --execution <id> 0|5   (used by scripts/worker.sh)
-# With --execution, the case must also match the plan authorised in the application.
+# With --execution, the case and all code must also match the plan, and the plan its
+# authorisation. The worker writes authorisation.json after its last checks.
 # Both forms ask for the same typed approval.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 usage='Usage: scripts/run-case.sh evidence/mesh-... 0|5'
@@ -12,10 +13,18 @@ if [[ "${1:-}" == --execution ]]; then
     [[ $# == 3 && "$3" =~ ^[05]$ ]] || die "$usage"
     execution=$(execution_dir "$2"); angle=$3
     mesh=$(existing_dir "$execution/prepared"); out=$execution/run
-    [[ -f "$execution/plan.json" && ! -L "$execution/plan.json" ]] || die 'No execution plan.'
+    for file in plan authorisation; do
+        [[ -f "$execution/$file.json" && ! -L "$execution/$file.json" ]] ||
+            die "No $file.json. This execution was not authorised and released by the worker."
+        options+=(--mount "type=bind,src=$execution/$file.json,dst=/$file.json,readonly")
+    done
+    # The container compares everything that the plan binds, including this script.
+    for file in scripts compose.yaml backend/app; do
+        options+=(--mount "type=bind,src=$root/$file,dst=/app/$file,readonly")
+    done
     # The name stops a second container for the same execution, and lets the worker find it.
-    options=(--name "ec-solver-$2" --mount "type=bind,src=$execution/plan.json,dst=/plan.json,readonly")
-    command+=("$angle" --plan /plan.json)
+    options+=(--name "ec-solver-$2")
+    command+=("$angle" --plan /plan.json --authorisation /authorisation.json)
 else
     [[ $# == 2 && "$2" =~ ^[05]$ ]] || die "$usage"
     mesh=$(existing_dir "$1"); angle=$2; out=

@@ -41,9 +41,13 @@ read_claim() {
     held=(--id "$id" --token "$token")
 }
 
-# Facts for the plan. The plan stores them, and launch compares them again.
+# Facts for the plan. Launch compares the image and limits again. The rest is a record: the
+# plan binds code by content, so a new commit alone changes nothing.
 host_facts() {
-    facts=(--image "$1" --limits="${SOLVER_LIMITS[*]}"
+    local application
+    application=$(docker compose --profile worker config --images worker)
+    application=$(docker image inspect --format '{{.Id}}' "$application" 2>/dev/null || echo unknown)
+    facts=(--image "$1" --application-image "$application" --limits="${SOLVER_LIMITS[*]}"
            --commit "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
            --modified-files "$(git status --porcelain 2>/dev/null | wc -l)")
 }
@@ -57,13 +61,19 @@ stop_monitor() { exec 9>&-; }
 # save FILE COMMAND...: write a new file completely or not at all, never over another. The
 # incomplete file stays outside the evidence, which provenance lists while it is written.
 save() {
-    local file=$1 partial="$root/evidence/executions/.$id.partial"; shift
+    local file=$1 partial="$root/evidence/executions/.$id.$worker.partial"; shift
     [[ ! -e "$file" ]] || die "$file already exists."
     "$@" > "$partial" || { rm -f -- "$partial"; return 1; }
     mv -n -- "$partial" "$file"
 }
 
-container_running() { [[ -n "$(docker ps --quiet --filter "name=^ec-solver-$id\$")" ]]; }
+# If Docker does not answer, nothing is known, and nothing may be recorded.
+container_running() {
+    local found
+    found=$(docker ps --quiet --filter "name=^ec-solver-$id\$") ||
+        die "Docker does not answer. Nothing was recorded for $id. Run scripts/worker.sh recover later."
+    [[ -n "$found" ]]
+}
 
 # Assess and record whatever the launcher left behind. Never starts a solver.
 record() { # record SUFFIX [finish arguments]
@@ -128,6 +138,7 @@ run() {
     if container_running; then
         echo 'The solver container did not stop. Stopping it.' >&2
         docker stop "ec-solver-$id" >/dev/null || true
+        if container_running; then die 'It still runs. Stop it, then run scripts/worker.sh recover.'; fi
     fi
     record '' --launcher-exit "$launcher"
     stop_monitor
@@ -149,9 +160,17 @@ recover() {
             echo "Execution $id: FAILED. The worker stopped before the launcher started."
             continue
         fi
-        # If the old worker only slept, its launcher now fails on this directory, as it does
-        # for any second launch.
+        # If the old worker only slept, it may still start its launcher. That fails if the run
+        # directory exists. A launcher that is already past this point finds the note, and
+        # starts no solver.
         mkdir "$dir/run" 2>/dev/null || true
+        if [[ ! -e "$dir/run/approval.json" ]]; then
+            echo "Closed by recovery, $worker. No solver may start here." > "$dir/run/closed.txt"
+        fi
+        if container_running; then
+            echo "Execution $id: its launcher has just started. Left alone. Run recover again later."
+            continue
+        fi
         start_monitor
         suffix=-recovery-$(date -u +%Y%m%dT%H%M%SZ)
         record "$suffix"

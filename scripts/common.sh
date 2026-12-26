@@ -27,6 +27,11 @@ existing_dir() {
     (cd -- "$1" && pwd -P)
 }
 
+# A run's name for records: its directory, or the execution's ID for evidence/executions/<id>/run.
+run_name() {
+    if [[ "$(basename "$1")" == run ]]; then basename "$(dirname "$1")"; else basename "$1"; fi
+}
+
 # Create a uniquely named directory for one invocation.
 new_dir() {
     local path

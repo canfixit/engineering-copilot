@@ -30,12 +30,17 @@ class Host:
     limits: str
     commit: str = "unknown"
     modified_files: int = 0
+    application_image: str = "unknown"
 
     def __post_init__(self) -> None:
         if not (
             launch.IMAGE_ID.fullmatch(self.image)
             and LIMITS.fullmatch(self.limits)
             and COMMIT.fullmatch(self.commit)
+            and (
+                self.application_image == "unknown"
+                or launch.IMAGE_ID.fullmatch(self.application_image)
+            )
         ):
             raise ValueError("The coordinator reported unusable host facts")
 
@@ -84,6 +89,9 @@ def build_plan(
         },
         "code": {
             "sha256": code_sha256,
+            "covers": list(launch.BOUND),
+            # A record only. Launch does not compare the rest.
+            "application_image": host.application_image,
             "git_commit": host.commit,
             "modified_files": host.modified_files,
         },

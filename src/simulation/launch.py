@@ -18,6 +18,12 @@ PACKAGE = 'openfoam'
 DPKG = Path('/var/lib/dpkg/info')
 APP = Path(__file__).resolve().parents[2]
 IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}')
+# The files that decide what is prepared, launched and recorded. Any change to one of them
+# ends the validity of plans made before. The images are identified separately.
+BOUND = ('src', 'cases', 'backend/app', 'compose.yaml', 'scripts/common.sh',
+         'scripts/generate-mesh.sh', 'scripts/run-case.sh', 'scripts/worker.sh')
+# Left in the run directory by recovery, so that a launcher which comes late does nothing.
+CLOSED = 'closed.txt'
 # Everything that scripts/generate-mesh.sh and the worker write next to the two cases.
 PREPARED = {'aoa0', 'aoa5', 'manifest.json', 'mesh-quality.json', 'versions.log', 'prepare.log',
             'image.txt', 'solver.json'}
@@ -29,16 +35,20 @@ def tree_sha256(hashes):
 
 
 def code_sha256(app=APP):
-    """Identity of the code and case files that prepare, launch and judge a run."""
-    files = [p for folder in ('src', 'cases') for p in (app/folder).rglob('*')
-             if p.is_file() and '__pycache__' not in p.parts]
-    require(bool(files), 'No source files found')
+    """Identity of everything in BOUND, by content. Neither Git nor file dates matter."""
+    files = []
+    for name in BOUND:
+        found = [app/name] if (app/name).is_file() else [
+            p for p in (app/name).rglob('*') if p.is_file() and '__pycache__' not in p.parts]
+        require(bool(found), f'Cannot identify the code: {name} is missing')
+        files += found
     return tree_sha256({p.relative_to(app).as_posix(): integrity.digest(p) for p in files})
 
 
 def container_command(angle):
     """The only command that scripts/run-case.sh starts for a planned execution."""
-    return ['python', '-m', 'simulation.run', str(angle), '--plan', '/plan.json']
+    return ['python', '-m', 'simulation.run', str(angle),
+            '--plan', '/plan.json', '--authorisation', '/authorisation.json']
 
 
 def solver_identity(solver=Path(SOLVER[0]), info=DPKG):
@@ -70,15 +80,19 @@ def inspect_prepared(root, angle):
                 solver=json.loads((root/'solver.json').read_text()))
 
 
-def check_plan(data, angle, fingerprint, command, code=None):
-    """Refuse unless this case, command and code are the ones in the plan. Returns the plan."""
-    plan = json.loads(data)
+def check_plan(data, authorisation, angle, fingerprint, command):
+    """Refuse unless a person authorised exactly this plan, and this case, command and code
+    are the ones in it. Returns the plan."""
+    plan, decision = json.loads(data), json.loads(authorisation)
+    require((decision['decision'], decision['scope'], decision['execution_id'], decision['plan_sha256'])
+            == ('approved', 'execution', plan['execution_id'], hashlib.sha256(data).hexdigest()),
+            'The execution is not authorised for this plan. Nothing was launched.')
     for name, planned, actual in (
             ('angle of attack', plan['configuration']['angle_of_attack_deg'], angle),
             ('input manifest', plan['inputs']['manifest_sha256'], fingerprint),
             ('solver command', plan['command']['solver'], list(command)),
             ('container command', plan['command']['container'], container_command(angle)),
-            ('code', plan['code']['sha256'], code or code_sha256())):
+            ('code', plan['code']['sha256'], code_sha256())):
         require(planned == actual, f'The {name} differs from the execution plan. '
                                    'Nothing was launched. Request a new execution.')
     return plan

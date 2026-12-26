@@ -243,6 +243,16 @@ class ExecutionTests(LaunchTestCase):
         self.assertEqual((record['returncode'], record['error']), (None, 'Interrupted: KeyboardInterrupt'))
         self.assertRaises(Withheld, read_run, self.work)
 
+    def test_output_that_cannot_be_written_is_not_a_success(self):
+        def full(text='', *more, **options):
+            if text == 'line\n':
+                raise OSError('No space left on device')
+        with mock.patch('builtins.print', full), self.assertRaises(OSError):
+            self.launch(self.stub('echo line\nexec sleep 30\n'))
+        record = self.record('exit.json')
+        self.assertEqual((record['returncode'], record['error']), (None, 'Interrupted: OSError'))
+        self.assertRaises(Withheld, read_run, self.work)
+
 
 if __name__ == '__main__':
     unittest.main()

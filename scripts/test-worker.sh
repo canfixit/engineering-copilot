@@ -5,7 +5,7 @@
 # the images used here. Uses a Compose project, database and executions of its own.
 # Usage: scripts/test-worker.sh [scenario...]   default: all of them
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-all=(killed converged unconverged failed refused tampered interrupted slept)  # Longest first.
+all=(killed converged unconverged failed refused tampered interrupted slept outage)  # Longest first.
 scenarios=("${@:-${all[@]}}")
 for scenario in "${scenarios[@]}"; do
     [[ " ${all[*]} " == *" $scenario "* ]] || die "Unknown scenario $scenario. Known: ${all[*]}"
@@ -77,6 +77,14 @@ terminal() {
         sleep 1
     } | script -qfec "echo \$\$ > '$log.pid'; exec scripts/worker.sh run $id" /dev/null >>"$log" 2>&1 || true
 }
+# late_launcher NAME MESSAGE: start run-case.sh by hand, which must refuse with MESSAGE.
+late_launcher() {
+    log="$work/$scenario.$1.log"
+    if { echo 'RUN 5'; sleep 3; } | script -qfec "scripts/run-case.sh --execution $id 5" /dev/null > "$log" 2>&1; then
+        fail 'the launcher ran'
+    fi
+    grep -q "$2" "$log" || fail 'refused for another reason'
+}
 evidence_kept() {
     api artifacts "$id" | (cd "$dir" && sha256sum --check --quiet --strict) || fail 'recorded hashes differ'
     ok 'every recorded file is kept, with its hash'
@@ -128,6 +136,9 @@ scenario_refused() {
     if worker run "$id" </dev/null >"$log" 2>&1; then fail 'ran without a terminal'; fi
     grep -q 'Interactive approval required' "$log" || fail 'no terminal'
     is 'without a terminal it stays queued' "$(api state "$id")" 'QUEUED - synthetic no-run'
+    late_launcher direct 'No authorisation.json'
+    [[ ! -e "$dir/run" ]] || fail 'a run directory was made'
+    ok 'run-case.sh alone cannot launch it'
     terminal run 'yes'
     is 'wrong phrase' "$(api state "$id")" 'CANCELLED typed_approval_not_given synthetic no-run'
     [[ ! -e "$dir/run/approval.json" && ! -e "$dir/run/simpleFoam.log" ]] || fail 'something was launched'
@@ -159,12 +170,17 @@ scenario_slept() {
     database launch --id "$id" --token "$token" --image "$(image_id "$OPENFOAM_IMAGE")" \
         --limits="${SOLVER_LIMITS[*]}" > "$dir/authorisation.json" || fail 'launch checks'
     expire
+    # Docker answers everything except the question whether the solver still runs.
+    mkdir "$work/shim"
+    printf '#!/bin/sh\n[ "$1 $2" = "ps --quiet" ] && exit 1\nexec %s "$@"\n' "$(command -v docker)" > "$work/shim/docker"
+    chmod +x "$work/shim/docker"
+    log="$work/$scenario.recover.log"
+    if PATH="$work/shim:$PATH" worker recover > "$log" 2>&1; then fail 'recovered without knowing'; fi
+    grep -q 'Docker does not answer' "$log" || fail 'Docker outage'
+    is 'nothing is recorded while Docker is unavailable' "$(api state "$id")" 'LAUNCHING - synthetic no-run'
     recovering
     is 'closed by recovery' "$(api state "$id")" 'FAILED refused_before_launch synthetic no-run'
-    log="$work/$scenario.launcher.log"
-    if { echo 'RUN 5'; sleep 3; } | script -qfec "scripts/run-case.sh --execution $id 5" /dev/null > "$log" 2>&1; then
-        fail 'the launcher still ran'
-    fi
+    late_launcher late 'File exists'
     [[ ! -e "$dir/run/approval.json" && ! -e "$dir/run/simpleFoam.log" ]] || fail 'something was launched'
     ok 'the late launcher refuses'
 }
@@ -232,7 +248,9 @@ scripts/app.sh up >/dev/null 2>&1
 # processor busy, so more than half of them would only slow each other down.
 limit=$(( $(nproc) / 2 )); (( limit >= 2 )) || limit=2
 pids=()
-for scenario in "${scenarios[@]}"; do
+together=()
+for scenario in "${scenarios[@]}"; do [[ "$scenario" == outage ]] || together+=("$scenario"); done
+for scenario in "${together[@]}"; do
     while (( $(jobs -rp | wc -l) >= limit )); do sleep .3; done
     ("scenario_$scenario") > "$work/$scenario.out" 2>&1 &
     pids+=($!)
@@ -240,9 +258,34 @@ done
 status=0
 for i in "${!pids[@]}"; do
     wait "${pids[$i]}" || status=1
-    cat "$work/${scenarios[$i]}.out"
+    cat "$work/${together[$i]}.out"
 done
 [[ $status == 0 ]] || die 'FAILED'
+
+# On its own, because it stops the database that all scenarios share. The solver finishes,
+# but nothing can be recorded until PostgreSQL is back.
+scenario_outage() {
+    export OPENFOAM_IMAGE=engineering-copilot/stub-worker:converged
+    ready 5
+    log="$work/$scenario.run.log"; : > "$log"
+    {
+        until_true 60 grep -q 'to approve this case only' "$log" || true
+        docker compose stop db >/dev/null 2>&1
+        echo 'RUN 5'
+        sleep 1
+    } | script -qfec "scripts/worker.sh run $id" /dev/null >> "$log" 2>&1 || true
+    grep -q 'Provenance was not written' "$log" || fail 'the outage was not noticed'
+    local before; before=$(cd "$dir" && find run assessment -type f -exec sha256sum {} +)
+    docker compose up --detach --wait db >/dev/null 2>&1
+    expire
+    recovering
+    is 'finished run recovered, not repeated' "$(api state "$id")" 'COMPLETED solver_exited synthetic run converged'
+    (cd "$dir" && sha256sum --check --quiet --strict <<< "$before") || fail 'recovery changed evidence'
+    evidence_kept
+}
+if [[ " ${scenarios[*]} " == *' outage '* ]]; then
+    scenario=outage; (scenario_outage) || die 'FAILED'
+fi
 
 if [[ -f "$work/unconverged.id" && -f "$work/converged.id" ]]; then
     scenario=comparison; log=

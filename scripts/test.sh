@@ -7,4 +7,6 @@ sandbox --tmpfs /tmp:rw,nosuid,nodev,size=256m --workdir /app \
     --mount "type=bind,src=$root/tests,dst=/app/tests,readonly" \
     --mount "type=bind,src=$root/results,dst=/app/results,readonly" \
     --mount "type=bind,src=$root/scripts,dst=/app/scripts,readonly" \
+    --mount "type=bind,src=$root/backend/app,dst=/app/backend/app,readonly" \
+    --mount "type=bind,src=$root/compose.yaml,dst=/app/compose.yaml,readonly" \
     "$image" python -m unittest discover -s tests "$@"

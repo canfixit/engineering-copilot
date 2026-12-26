@@ -30,10 +30,15 @@ class PlannedRunTests(LaunchTestCase):
                     code=dict(sha256=launch.code_sha256()))
         return json.dumps(plan | changes).encode()
 
-    def launch(self, command, plan, answer='RUN 5', angle=5):
+    def decision(self, plan, **changes):
+        return json.dumps(dict(decision='approved', scope='execution', execution_id='e1',
+                               plan_sha256=hashlib.sha256(plan).hexdigest()) | changes).encode()
+
+    def launch(self, command, plan, answer='RUN 5', angle=5, decision=None):
         self.assertNotIn(run.SOLVER[0], command)
         with contextlib.redirect_stdout(io.StringIO()) as shown:
-            status = run.review_and_run(self.root, self.work, angle, command, lambda _: answer, plan)
+            status = run.review_and_run(self.root, self.work, angle, command, answer if callable(answer) else lambda _: answer,
+                                        plan, decision or self.decision(plan))
         return status, shown.getvalue()
 
     def test_matching_plan_is_recorded_with_the_typed_approval(self):
@@ -73,6 +78,34 @@ class PlannedRunTests(LaunchTestCase):
             shutil.rmtree(self.work)
             self.work.mkdir()
 
+    def test_plan_needs_its_own_authorisation(self):
+        command = self.stub('echo launched\n')
+        plan = self.plan(command)
+        for changes in (dict(decision='rejected'), dict(scope='configuration'),
+                        dict(execution_id='e2'), dict(plan_sha256='0'*64)):
+            with self.subTest(changes=changes), \
+                    self.assertRaisesRegex(integrity.IntegrityError, 'not authorised for this plan'):
+                self.launch(command, plan, lambda _: self.fail('prompted'),
+                            decision=self.decision(plan, **changes))
+            self.assert_not_launched()
+            shutil.rmtree(self.work)
+            self.work.mkdir()
+        for option in ('--plan', '--authorisation'):
+            with mock.patch.object(sys, 'argv', ['run', '5', option, 'x']), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                run.main()
+
+    def test_closed_by_recovery_before_or_during_the_prompt(self):
+        command = self.stub('echo launched\n')
+
+        def ask(_):
+            (self.work/launch.CLOSED).write_text('closed')
+            return 'RUN 5'
+        with self.assertRaisesRegex(integrity.IntegrityError, 'Recovery has closed'):
+            self.launch(command, self.plan(command), ask)
+        self.assertFalse((self.work/'approval.json').exists())
+        self.assert_not_launched()
+
     def test_exit_status_separates_no_approval_from_refusal(self):
         for error, status in ((run.NotApproved('no'), run.NOT_APPROVED), (EOFError(), run.NOT_APPROVED),
                               (integrity.IntegrityError('changed'), 'changed')):
@@ -106,15 +139,26 @@ class SolverIdentityTests(unittest.TestCase):
         self.assertTrue(launch.solver_identity()['matches_package'])
 
     def test_code_identity_follows_every_source_file(self):
-        for name in ('src/a.py', 'cases/b'):
-            (self.root/name).parent.mkdir()
+        files = ['src/a.py', 'cases/b', 'backend/app/worker.py', 'compose.yaml', 'scripts/common.sh',
+                 'scripts/generate-mesh.sh', 'scripts/run-case.sh', 'scripts/worker.sh']
+        for name in files:
+            (self.root/name).parent.mkdir(parents=True, exist_ok=True)
             (self.root/name).write_text('1')
         before = launch.code_sha256(self.root)
         (self.root/'src/__pycache__').mkdir()
         (self.root/'src/__pycache__/a.pyc').write_text('x')
         self.assertEqual(launch.code_sha256(self.root), before)
-        (self.root/'cases/b').write_text('2')
-        self.assertNotEqual(launch.code_sha256(self.root), before)
+        (self.root/'scripts/test.sh').write_text('starts nothing')
+        self.assertEqual(launch.code_sha256(self.root), before)
+        for name in files:
+            with self.subTest(name=name):
+                (self.root/name).write_text('2')
+                self.assertNotEqual(launch.code_sha256(self.root), before)
+                (self.root/name).unlink()
+                with self.assertRaisesRegex(integrity.IntegrityError, 'Cannot identify the code'):
+                    launch.code_sha256(self.root)
+                (self.root/name).write_text('1')
+        self.assertEqual(launch.code_sha256(self.root), before)
 
 
 class SingleAssessmentTests(unittest.TestCase):

@@ -54,7 +54,8 @@ def test_steps_before_launch(env):
     assert plan["result_origin"] == "executed"
     assert plan["command"] == {
         "launcher": "scripts/run-case.sh",
-        "container": ["python", "-m", "simulation.run", "5", "--plan", "/plan.json"],
+        "container": ["python", "-m", "simulation.run", "5"]
+        + ["--plan", "/plan.json", "--authorisation", "/authorisation.json"],
         "solver": ["/usr/bin/simpleFoam"],
         "limits": LIMITS,
     }
@@ -250,6 +251,7 @@ def test_stub_solver_is_labelled_before_anyone_decides(env):
         {"limits": "--privileged"},
         {"limits": "--memory=4g; rm -rf /"},
         {"commit": "HEAD"},
+        {"application_image": "api:dev"},
     ],
 )
 def test_host_facts_are_checked(facts):

@@ -71,7 +71,9 @@ def monitor(worker: Worker, args: argparse.Namespace) -> None:
 def run(args: argparse.Namespace, worker: Worker) -> None:
     host = None
     if "image" in args:
-        host = Host(args.image, args.limits, args.commit, args.modified_files)
+        host = Host(
+            args.image, args.limits, args.commit, args.modified_files, args.application_image
+        )
     match args.step:
         case "claim-preparation":
             _print_claim(worker.claim_preparation(args.worker, args.only))
@@ -124,6 +126,7 @@ def parser() -> argparse.ArgumentParser:
         held[name].add_argument("--limits", required=True)
         held[name].add_argument("--commit", default="unknown")
         held[name].add_argument("--modified-files", type=int, default=0)
+        held[name].add_argument("--application-image", default="unknown")
     for name in ("provenance", "finish"):
         held[name].add_argument("--suffix", type=_suffix, default="")
     held["finish"].add_argument("--launcher-exit", type=int)

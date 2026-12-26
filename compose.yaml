@@ -89,8 +89,8 @@ services:
 
   # The database side of the execution worker. scripts/worker.sh runs it for single
   # steps. It has no Docker access, cannot start a solver and writes only to the
-  # database. Code and cases come from the working tree, as they do for the solver
-  # container, so that a plan covers what will really run.
+  # database. All code comes from the working tree, as it does for the solver container, so
+  # that a plan covers what will really run. simulation.launch lists what a plan binds.
   worker:
     <<: *api
     profiles: [worker]
@@ -104,6 +104,9 @@ services:
     volumes:
       - ./src:/app/src:ro
       - ./cases:/app/cases:ro
+      - ./backend/app:/app/backend/app:ro
+      - ./scripts:/app/scripts:ro
+      - ./compose.yaml:/app/compose.yaml:ro
       - ./evidence/executions:/evidence/executions:ro
     networks: [database]
 
