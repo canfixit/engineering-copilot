@@ -13,7 +13,7 @@ Nothing on this page is implemented. Work already done is in the
 
 ## Application
 
-1. Reviewing proposals and plans, comparing runs and interactive charts in the
+1. Reviewing proposals and plans, and comparing runs in the
    [workbench](workbench.md), which so far only shows recorded runs.
 2. AI-assisted translation of plain-language requests into validated case
    parameters. Human approval stays mandatory before any solver run.

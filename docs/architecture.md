@@ -87,7 +87,8 @@ describes the interface.
 | `compose.web.yaml`, separate from `compose.yaml` | Execution plans bind `compose.yaml`. A change to the interface must not end an authorisation. |
 | Types generated from the API's OpenAPI description | The client cannot drift from the API unnoticed. A test compares them. |
 | Each part loads and fails on its own | A missing assessment does not hide the evidence, and nothing takes its place. |
-| No router, state or component library | One view with a selection in the address. React is the only runtime dependency. |
+| No router, state or component library | One view with a selection in the address. React and Chart.js are the only runtime dependencies. |
+| [Chart.js](https://www.chartjs.org) for charts | Maintained, MIT, has logarithmic and reversed axes, and runs under the strict content security policy. One file uses it, so it can be replaced. |
 
 ## Command-line workflow
 

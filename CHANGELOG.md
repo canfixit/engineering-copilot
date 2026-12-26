@@ -5,6 +5,8 @@
 - [Workbench](docs/workbench.md), a read-only web interface to projects, cases, revisions, runs,
   assessments, events and evidence, with the archived pressure and velocity images. It keeps
   origin, execution, convergence and physical validation apart, and says what is missing.
+- Interactive charts of each run's residuals, Cl, Cd, surface Cp and wall y+, drawn from its CSV
+  evidence, with the recorded suction-peak warning marked. Figures expand to the full screen.
 - Its proxy listens on localhost and refuses everything except reading.
 - No change to the API, the database, the execution workflow or any result.
 

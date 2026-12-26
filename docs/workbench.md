@@ -43,6 +43,35 @@ These are separate facts, and none is derived from another:
 
 A synthetic run has a banner, a dashed frame around its figures and a label in the explorer.
 
+### Figures
+
+**Charts** are drawn in the browser from the CSV evidence of the selected run, and of no other:
+
+| Chart | Source |
+|---|---|
+| Initial residuals, logarithmic scale | `history-<angle>.csv` |
+| Cl and Cd, one chart each | `history-<angle>.csv` |
+| Surface Cp against x/c, suction upwards | `wall-<angle>.csv` |
+| Wall y+ against x/c | `wall-<angle>.csv` |
+
+Point at a chart, or focus it and use the arrow keys, to read the recorded values. Drag to zoom
+into a box, or choose **Pan**. **Final window** shows the iterations the convergence criteria
+were applied to. Click a name in the legend to hide its curve. **Reset** or a double-click shows
+everything again.
+
+The surface charts mark the suction peak if the assessment recorded a warning about it, at the
+recorded position. The dashed line at y+ 30 is the limit the assessment counts faces against.
+
+**Recorded figures** are the images stored with the run. The baseline's convergence and surface
+figures draw both 0° and 5°. Their names and a note say so, whichever run is selected.
+
+**Expand** opens a chart or an image in a large view, which can fill the screen. Images zoom and
+pan there without changing their proportions. A field image shows a copy of its own colour scale
+while zoomed in. The file, its origin and its hash stay visible.
+
+A CSV is drawn whole or not at all. If a line is malformed, the workbench names the line and
+draws nothing. A zero cannot appear on a logarithmic scale, so the chart says how many there are.
+
 ### Missing data
 
 Nothing stands in for data that is missing. The workbench says `Not recorded` for a value that
@@ -66,6 +95,10 @@ in a temporary installation.
 
 | | |
 |---|---|
+| [Pressure, expanded](images/workbench/field-expanded.png) | [Pressure, zoomed in](images/workbench/field-zoomed.png) |
+| [Residuals](images/workbench/residuals.png) | [Wall y+](images/workbench/wall-yplus.png) |
+| [Cl, start-up cut off](images/workbench/cl-history.png) | [Cd over the final window](images/workbench/cd-history.png) |
+| [Surface Cp with the suction-peak warning](images/workbench/surface-cp.png) | [Archived figure with both angles](images/workbench/archived-both-angles.png) |
 | [Pressure, bottom panel hidden](images/workbench/archived-pressure.png) | [Speed and evidence](images/workbench/archived-evidence.png) |
 | [Archived failed run](images/workbench/archived-failed.png) | [Run executed by the application](images/workbench/executed.png) |
 | [Synthetic failed run](images/workbench/synthetic-failed.png) | [Synthetic converged run](images/workbench/synthetic-converged.png) |
@@ -89,6 +122,9 @@ in the working tree.
 | `src/api/client.ts` | The only code that sends requests |
 | `src/useResource.ts` | Loading and error states |
 | `src/format.ts` | How values are written |
+| `src/evidence.ts` | Reads the CSV files and refuses malformed ones |
+| `src/plots.ts`, `src/view.ts` | What a chart shows, and zooming |
+| `src/chartjs.ts` | The only file that uses the chart library |
 | `src/components/` | The panels |
 | `nginx.conf` | Files, proxy rules and security headers |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
