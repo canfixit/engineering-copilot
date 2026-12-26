@@ -11,6 +11,10 @@ __pycache__/
 .venv/
 venv/
 
+# Frontend
+node_modules/
+dist/
+
 # Local configuration and secrets
 .env
 .env.*

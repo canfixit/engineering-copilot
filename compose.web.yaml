@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+# The read-only workbench, for one person on one computer. Use scripts/web.sh, which sets
+# the project name and the network.
+#
+# This file is separate from compose.yaml on purpose. An execution plan binds compose.yaml,
+# so a change to the interface there would end every authorisation that is still waiting.
+
+x-web: &web
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  networks: [api]
+
+services:
+  # The built interface. nginx serves the files and passes read requests on to the API.
+  web:
+    <<: *web
+    image: engineering-copilot/web:${WEB_IMAGE_TAG:-dev}
+    build: {context: ./frontend, target: runtime}
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=64m,uid=101,gid=101"]
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    healthcheck:
+      # The interface itself. It has to load even when the API is down, to say so.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+      start_interval: 500ms
+    restart: unless-stopped
+
+  # Development server with live reload. The source is mounted read-only.
+  dev:
+    <<: *web
+    profiles: [dev]
+    image: engineering-copilot/web-dev:${WEB_IMAGE_TAG:-dev}
+    build: {context: ./frontend, target: dev}
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=256m,uid=10001,gid=10001"]
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+      - ./frontend/index.html:/app/index.html:ro
+      - ./frontend/package.json:/app/package.json:ro
+      - ./frontend/tsconfig.json:/app/tsconfig.json:ro
+      - ./frontend/vite.config.ts:/app/vite.config.ts:ro
+    ports: ["127.0.0.1:${WEB_DEV_PORT:-5173}:5173"]
+
+networks:
+  # Created by compose.yaml. It has no route to the internet, and PostgreSQL is not on it.
+  api:
+    external: true
+    name: ${EC_API_NETWORK:?Use scripts/web.sh}

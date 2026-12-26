@@ -1,0 +1,10 @@
+# Only these paths can enter the image.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!index.html
+!nginx.conf
+!src
+!public
