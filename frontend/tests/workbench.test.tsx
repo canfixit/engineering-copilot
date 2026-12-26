@@ -21,7 +21,12 @@ import {
   syntheticFailed,
   syntheticUnconverged,
 } from "./api";
+import { csv, HISTORY } from "./csv";
 
+// jsdom has no canvas. The charts have their own tests.
+vi.mock("../src/chartjs", () => ({
+  draw: () => ({ area: () => null, show: () => {}, overlay: () => {}, destroy: () => {} }),
+}));
 afterEach(() => { vi.useRealTimers(); });
 
 function open(search = "", overrides: Record<string, Override> = {}) {
@@ -92,7 +97,7 @@ test("a failed archived run shows its failure and no values", async () => {
 });
 
 test("a converged synthetic run is marked as test data wherever it has values", async () => {
-  open(synthetic.search);
+  open(synthetic.search, { [imageOf(synthetic, "history-5.csv")]: csv(HISTORY) });
   expect(await main().findByText("Synthetic test data, not CFD.")).toBeTruthy();
   expect(await (await state("Numerical convergence")).findByText("Converged")).toBeTruthy();
   expect((await state("Physical validation")).getByText("Not validated")).toBeTruthy();

@@ -8,3 +8,7 @@ itself contains none of it.
 |---|---|
 | `v0.1.0/aoa0`, `aoa5`, `aoa0-failed` | The archived results of this repository |
 | Projects `converged`, `unconverged`, `failed` | **Synthetic.** Written by the stub in `tests/fixtures/stub-worker`. No flow was computed. |
+
+`history-5.csv` and `wall-5.csv` are rows copied unchanged from the files of the same name in
+`results/baseline/data/`: the first and last 100 iterations, and the first 20 faces of each
+surface followed by every tenth.
