@@ -8,7 +8,7 @@ zero=$(existing_dir "$1"); five=$(existing_dir "$2")
 image=$(image_id "$OPENFOAM_IMAGE")
 out=$(new_dir evidence/review)
 echo "Assessment: ${out#"$root"/}"
-printf '%s\n' "$(basename "$zero")" "$(basename "$five")" > "$out/runs.txt"
+printf '%s\n' "$(run_name "$zero")" "$(run_name "$five")" > "$out/runs.txt"
 sandbox --mount "type=bind,src=$zero,dst=/zero,readonly" --mount "type=bind,src=$five,dst=/five,readonly" \
     --mount "type=bind,src=$out,dst=/work" "$image" \
     python -m validation.assess /zero /five 2>&1 | tee "$out/review.log"

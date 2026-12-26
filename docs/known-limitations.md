@@ -3,7 +3,7 @@
 ## Engineering
 
 **Convergence is not validation.** The runs meet strict iterative criteria and have
-been reproduced exactly from a fresh clone. That does not show that the coefficients
+been reproduced exactly, from a fresh clone and through the application. That does not show that the coefficients
 are physically accurate.
 
 **Low y+ near the leading edge.** The wall functions assume the first cell sits in
@@ -25,7 +25,7 @@ resolution, farfield distance and outlet position has not been measured.
 
 **Experimental validation is outstanding.** The reference case has Re = 6 million
 against 2 million here, so its data cannot be used directly. Finding suitable
-measurements is part of the next milestone.
+measurements is on the [roadmap](roadmap.md).
 
 **Fully turbulent flow is assumed.** Transition is not modelled. At Re = 2 million
 a smooth aerofoil may have substantial laminar flow, which would lower drag.
@@ -54,17 +54,40 @@ proof of who decided. Do not publish the port on another address or put it behin
 **The importer shares the API's database role.** Both connect as `ec_app`, so that role
 can insert archived runs, assessments and evidence records. No endpoint does, but
 PostgreSQL would not stop a compromised API process from doing so. Such a run would be
-stored as `archived`, never as a new execution. Separate roles are left for a later version.
+stored as `archived`, never as the result of an execution. Separate roles are left for a later version.
 
-**Approval is not execution.** The API cannot run a solver, and its approvals do not
-replace the typed approval in `scripts/run-case.sh`.
+**The real solver has been run through the application twice**, once for each angle, in a
+[manual acceptance](release-verification-v0.3.0.md). Failures, interruption and recovery have
+been tested only with a stub.
+
+**Execution authorisations are not authenticated either.** Any program on this computer
+could authorise and queue an execution. The solver still would not start, because a person
+has to type the approval at the worker's terminal.
+
+**The binding has a boundary.** A plan binds the [listed files and the OpenFOAM
+image](execution.md#what-ends-an-authorisation), not the application image, its Python
+packages, PostgreSQL or Docker. It detects changes. It cannot stop someone who controls the
+computer. An authorisation does not expire with time.
+
+**Someone has to be present.** Each run needs a person at the terminal, and the terminal has
+to stay open. A run cannot be stopped through the API.
+
+**Recovery is manual.** After a crash, an execution stays in its last state until someone
+runs `scripts/worker.sh recover`. An outcome without an exit record is a failure, even if the
+solver had nearly finished.
+
+**"Executed" means the packaged solver, not a trusted computer.** The solver file is compared
+with the checksums of its OpenFOAM package, inside the same image. That catches a stub or a
+replaced file, not an image built to deceive.
 
 **Append-only is not tamper-proof.** Triggers stop accidental changes. Someone with the
 database administrator password can remove them.
 
 **Evidence is checked when it is read, not continuously.** Import, download and
-comparison verify checksums. Backups contain the records but not the evidence files.
+comparison verify checksums. Backups contain the records but not the evidence files, so
+`evidence/executions/` must be copied separately.
 
-**Archived results only.** New command-line runs cannot be imported yet.
+**Runs started directly with `scripts/run-case.sh` cannot be imported.** Only executions
+requested through the application are recorded.
 
 **One template.** The API supports exactly the two configurations already demonstrated.

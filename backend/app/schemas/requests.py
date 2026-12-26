@@ -126,6 +126,21 @@ class DecisionCreate(Request):
     comment: FreeText | None = None
 
 
+class ExecutionCreate(Request):
+    proposal_id: uuid.UUID = Field(description="An approved proposal.")
+
+
+class ExecutionDecisionCreate(Request):
+    plan_sha256: Sha256 = Field(
+        description="The hash of the plan you reviewed. A different one is refused."
+    )
+    comment: FreeText | None = None
+
+
+class ExecutionCancel(Request):
+    comment: FreeText | None = None
+
+
 class ComparisonCreate(Request):
     reference_run_id: uuid.UUID
     other_run_id: uuid.UUID

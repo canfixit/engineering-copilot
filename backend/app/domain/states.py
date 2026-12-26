@@ -29,6 +29,26 @@ class RunStatus(StrEnum):
 class RunOrigin(StrEnum):
     ARCHIVED = "archived"
     EXECUTED = "executed"
+    # Produced by something other than the packaged solver, such as a test stub.
+    SYNTHETIC = "synthetic"
+
+
+class ExecutionStatus(StrEnum):
+    """Progress of one attempt to run a solver. Says nothing about convergence."""
+
+    PREPARING = "PREPARING"
+    AWAITING_EXECUTION_APPROVAL = "AWAITING_EXECUTION_APPROVAL"
+    AUTHORISED = "AUTHORISED"
+    REJECTED = "REJECTED"
+    QUEUED = "QUEUED"
+    CLAIMED = "CLAIMED"
+    # The launcher has started and asks for the typed approval. From here on, only
+    # evidence can show whether a solver ran.
+    LAUNCHING = "LAUNCHING"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
 
 
 class Decision(StrEnum):
@@ -51,9 +71,10 @@ class Availability(StrEnum):
     UNAVAILABLE = "unavailable"
 
 
-# Approving a configuration is not permission to start a solver. A later milestone
-# adds a separate scope for that.
+# Approving a configuration is not permission to start a solver. An execution needs its
+# own decision, and that decision still does not replace the typed approval at launch.
 CONFIGURATION_SCOPE = "configuration"
+EXECUTION_SCOPE = "execution"
 LOCAL_DEVELOPMENT_IDENTITY = "local_development"
 
 PROPOSAL_TRANSITIONS: dict[ProposalStatus, frozenset[ProposalStatus]] = {
@@ -67,18 +88,26 @@ PROPOSAL_TRANSITIONS: dict[ProposalStatus, frozenset[ProposalStatus]] = {
     ProposalStatus.SUPERSEDED: frozenset(),
 }
 
-# For the future worker. Nothing in this version creates or advances a live run.
-RUN_TRANSITIONS: dict[RunStatus, frozenset[RunStatus]] = {
-    RunStatus.QUEUED: frozenset({RunStatus.RUNNING, RunStatus.CANCELLED}),
-    RunStatus.RUNNING: frozenset(
-        {RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED, RunStatus.INTERRUPTED}
-    ),
-    RunStatus.COMPLETED: frozenset(),
-    RunStatus.FAILED: frozenset(),
-    RunStatus.CANCELLED: frozenset(),
-    RunStatus.INTERRUPTED: frozenset(),
+# Which side may make each change. PostgreSQL enforces the same table, by database role.
+_S = ExecutionStatus
+API_TRANSITIONS: dict[ExecutionStatus, frozenset[ExecutionStatus]] = {
+    _S.PREPARING: frozenset({_S.CANCELLED}),
+    _S.AWAITING_EXECUTION_APPROVAL: frozenset({_S.AUTHORISED, _S.REJECTED, _S.CANCELLED}),
+    _S.AUTHORISED: frozenset({_S.QUEUED, _S.CANCELLED}),
+    _S.QUEUED: frozenset({_S.CANCELLED}),
 }
+WORKER_TRANSITIONS: dict[ExecutionStatus, frozenset[ExecutionStatus]] = {
+    _S.PREPARING: frozenset({_S.AWAITING_EXECUTION_APPROVAL, _S.FAILED}),
+    _S.QUEUED: frozenset({_S.CLAIMED, _S.FAILED}),
+    _S.CLAIMED: frozenset({_S.LAUNCHING, _S.FAILED}),
+    _S.LAUNCHING: frozenset({_S.RUNNING, _S.CANCELLED, _S.FAILED}),
+    _S.RUNNING: frozenset({_S.COMPLETED, _S.FAILED}),
+}
+FINISHED = frozenset({_S.COMPLETED, _S.FAILED, _S.CANCELLED, _S.REJECTED})
+# A worker holds these. The API cannot cancel them.
+HELD = frozenset({_S.CLAIMED, _S.LAUNCHING, _S.RUNNING})
+CANCELLABLE = frozenset(s for s, targets in API_TRANSITIONS.items() if _S.CANCELLED in targets)
 
 
 def can_transition[S: StrEnum](table: dict[S, frozenset[S]], current: S, target: S) -> bool:
-    return target in table[current]
+    return target in table.get(current, frozenset())

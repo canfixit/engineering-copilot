@@ -3,8 +3,10 @@
 
 import itertools
 import os
+import tempfile
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -18,6 +20,7 @@ from app.adapters.storage import EvidenceStore
 from app.core.config import Settings
 from app.main import create_app
 from app.persistence.database import make_engine, session_factory
+from app.services.worker import Worker
 
 HOST = os.environ["EC_DB_HOST"]
 EVIDENCE = {"baseline": Path("/evidence/baseline"), "examples": Path("/evidence/examples")}
@@ -63,7 +66,7 @@ def create_database(name: str, template: str = "template1") -> None:
     """With the same access rules as docker/postgres/10-roles.sh."""
     admin(f"CREATE DATABASE {name} TEMPLATE {template} OWNER ec_owner")
     admin(f"REVOKE ALL ON DATABASE {name} FROM PUBLIC")
-    admin(f"GRANT CONNECT ON DATABASE {name} TO ec_app")
+    admin(f"GRANT CONNECT ON DATABASE {name} TO ec_app, ec_worker")
 
 
 @pytest.fixture
@@ -91,11 +94,24 @@ def imported(migrated: str) -> str:
 
 
 def environment(template: str) -> Iterator[SimpleNamespace]:
+    with tempfile.TemporaryDirectory() as executions:
+        yield from _environment(template, Path(executions))
+
+
+def _environment(template: str, executions: Path) -> Iterator[SimpleNamespace]:
     name = f"{PREFIX}_{next(counter)}"
     create_database(name, template)
-    settings = settings_for(name)
+    settings = settings_for(name, evidence=EVIDENCE | {"executions": executions})
     engine = make_engine(settings)
     app = create_app(settings)
+    worker_engine = make_engine(settings_for(name, "worker"))
+
+    @contextmanager
+    def worker() -> Iterator[Worker]:
+        """Every step uses its own session, as each container does."""
+        with session_factory(worker_engine)() as session:
+            yield Worker(session, executions)
+
     with TestClient(app, base_url="http://localhost", raise_server_exceptions=False) as client:
         yield SimpleNamespace(
             name=name,
@@ -104,8 +120,11 @@ def environment(template: str) -> Iterator[SimpleNamespace]:
             store=EvidenceStore(settings.evidence_roots),
             app=app,
             client=client,
+            executions=executions,
+            worker=worker,
         )
     engine.dispose()
+    worker_engine.dispose()
     admin(f"DROP DATABASE {name} WITH (FORCE)")
 
 

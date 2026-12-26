@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.3.0, Controlled Solver Execution (26 December 2026)
+
+Approved configurations can now be run through the application, one attempt at a time, with
+a person at the terminal. The case files, acceptance criteria and v0.1.0 results are
+unchanged.
+
+On 26 December 2026 a person ran both cases with the real solver through the application. Both
+converged and [reproduce the baseline exactly](docs/release-verification-v0.3.0.md). That is
+not physical validation. Automated tests use a stub and never the real solver.
+
+- Executions: request, plan, authorise or reject, queue, cancel and follow through the API.
+- An execution plan with the hashes of the configuration, inputs, mesh, solver, image,
+  commands and code. An authorisation covers one attempt with that exact plan.
+- `scripts/worker.sh` prepares and launches executions from the engineer's terminal. The
+  typed approval of `scripts/run-case.sh` is unchanged and still required.
+- Inputs, configuration, OpenFOAM image, commands, launch scripts and code are checked again
+  before launch. The [exact list](docs/execution.md#what-ends-an-authorisation) says what is
+  bound and what is not.
+- Outcomes come from the evidence: logs, exit record, assessment, provenance and the hash of
+  every file. Missing exit evidence is a failure.
+- Recovery after a crash, without ever launching anything again.
+- Results from anything but the packaged solver are labelled `synthetic` and never compared.
+- A separate database role for the worker. PostgreSQL enforces who may do what.
+- An output write error during a run is recorded as an interruption, no longer as a solver
+  that could not start.
+- `verify-release.sh` and `assess.sh` accept the run directories of executions.
+- Limits on memory, CPU and processes for the solver container, also when `run-case.sh` is
+  used directly.
+- The acceptance procedure refuses to act on a missing identifier, clears identifiers after a
+  failed request, and checks case, configuration, angle and plan before authorisation.
+- `scripts/compare-executions.sh` shows two executions and compares them once both are finished,
+  or waits for that with `--wait`.
+- [Design decision](docs/adr/0001-controlled-solver-execution.md),
+  [execution guide](docs/execution.md) and a [demonstration](docs/execution-demo.md)
+  without CFD.
+
+Upgrading from v0.2.0 needs one [extra command](docs/development.md#upgrading-from-v020).
+
+Not included: unattended execution, authentication, AI and a web interface. See the
+[known limitations](docs/known-limitations.md).
+
 ## 0.2.0, Engineering Workflow API (25 December 2026)
 
 A local, single-user API over the existing engineering rules. The command-line workflow

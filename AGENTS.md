@@ -3,8 +3,9 @@
 A small, reproducible OpenFOAM workflow for a mechanical engineer, built around a
 public NACA 0012 case. It is the engineering core for a planned AI-assisted
 simulation application. `backend/` holds its local API, which reviews configurations and
-serves archived results but cannot run a solver. The AI and web interface are not
-started. See `docs/architecture.md` and `docs/roadmap.md`.
+executions and serves results but cannot run a solver. `scripts/worker.sh` launches
+authorised executions from a person's terminal. The AI and web interface are not started.
+See `docs/architecture.md`, `docs/execution.md` and `docs/roadmap.md`.
 
 ## Approval
 
@@ -13,7 +14,14 @@ started. See `docs/architecture.md` and `docs/roadmap.md`.
 - `scripts/run-case.sh` enforces this with a typed phrase bound to the input hashes.
   Do not bypass, automate or pre-answer the prompt. Tests use a stub, never the
   real solver.
-- An approval in the API covers a configuration only. It never authorises a solver run.
+- A configuration approval in the API never authorises a solver run. An execution
+  authorisation covers one attempt with one exact plan, and never replaces the typed phrase.
+- Never run `scripts/worker.sh run` with the real image on your own. Unattended execution is
+  disabled, and enabling it needs a new architecture decision.
+- A plan binds the files in `BOUND` in `src/simulation/launch.py`. Add any new file that can
+  influence a launch or its record.
+- Never launch an execution again after an uncertain outcome. A retry is a new execution
+  with a new authorisation.
 - A natural-language request may only become validated parameters for a known case
   template. It never becomes free-form solver input or commands.
 
@@ -37,8 +45,9 @@ started. See `docs/architecture.md` and `docs/roadmap.md`.
 - Use Docker Engine in WSL or Linux. Do not require Docker Desktop.
 - Keep containers offline, unprivileged, without capabilities, on a read-only root,
   with inputs read-only and one writable output directory.
-- The API and PostgreSQL are the exception to offline containers: the API is published
-  on localhost only and PostgreSQL is never published. Never mount the Docker socket.
+- The API, PostgreSQL and the worker's database steps are the exception to offline
+  containers: the API is published on localhost only, the others never. Never mount the
+  Docker socket. Only scripts on the host start containers.
 - Keep the CPU workflow independent of GPU hardware. Defer GPU acceleration and wider
   CAD integration until the basic workflow is validated.
 - Preserve existing installations and unrelated projects on the host.
@@ -50,14 +59,15 @@ started. See `docs/architecture.md` and `docs/roadmap.md`.
 - Never edit, regenerate or overwrite files under `results/baseline/` or an existing
   `evidence/` run. New work goes to a new directory, and derived files are added
   with their origin in `provenance.json`.
-- Label synthetic or stub data clearly and keep it apart from solver output.
+- Label synthetic or stub data clearly and keep it apart from solver output. It must never
+  be recorded as `executed` or become eligible for comparison.
 - Use public or synthetic data only. Keep credentials, personal paths and personal
   material out.
 
 ## Before committing
 
 - Run `scripts/test.sh`, and for `backend/` changes `scripts/test-backend.sh` and
-  `scripts/test-app.sh`. Generated inputs must match the hashes of the solved
+  `scripts/test-app.sh`. For changes to execution, also run `scripts/test-worker.sh`. Generated inputs must match the hashes of the solved
   baseline, so an intentional change to the case needs a new baseline and provenance.
 - Keep engineering limits in `src/`. The API imports them and must not restate them.
 - Never edit an applied migration. Add a new one.

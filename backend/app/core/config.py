@@ -7,7 +7,7 @@ from pathlib import Path
 
 from sqlalchemy import URL
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,7 @@ class Settings:
             evidence_roots={
                 "baseline": Path(env.get("EC_EVIDENCE_BASELINE", "/evidence/baseline")),
                 "examples": Path(env.get("EC_EVIDENCE_EXAMPLES", "/evidence/examples")),
+                "executions": Path(env.get("EC_EVIDENCE_EXECUTIONS", "/evidence/executions")),
             },
             reviewer=env.get("EC_REVIEWER") or cls.reviewer,
         )

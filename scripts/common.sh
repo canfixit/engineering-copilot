@@ -27,6 +27,11 @@ existing_dir() {
     (cd -- "$1" && pwd -P)
 }
 
+# A run's name for records: its directory, or the execution's ID for evidence/executions/<id>/run.
+run_name() {
+    if [[ "$(basename "$1")" == run ]]; then basename "$(dirname "$1")"; else basename "$1"; fi
+}
+
 # Create a uniquely named directory for one invocation.
 new_dir() {
     local path
@@ -34,4 +39,15 @@ new_dir() {
     mkdir -p "$(dirname -- "$path")"
     mkdir "$path"
     echo "$path"
+}
+
+# Resource limits for the solver container. An execution plan records them, so changing
+# this line means that plans made earlier can no longer be launched.
+# shellcheck disable=SC2034
+SOLVER_LIMITS=(--memory=4g --memory-swap=4g --cpus=2 --pids-limit=256)
+
+# Everything one execution produces stays in this directory, named by its ID only.
+execution_dir() {
+    [[ "$1" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || die "Not an execution ID: $1"
+    echo "$root/evidence/executions/$1"
 }

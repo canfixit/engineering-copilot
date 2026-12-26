@@ -14,10 +14,13 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, NotFound, Unprocessable
 from app.domain import configuration
 from app.domain.states import (
+    CANCELLABLE,
     PROPOSAL_TRANSITIONS,
     Convergence,
     Decision,
+    ExecutionStatus,
     ProposalStatus,
+    RunOrigin,
     RunStatus,
     can_transition,
 )
@@ -26,6 +29,7 @@ from app.persistence.models import (
     Assessment,
     CaseRevision,
     CaseTemplate,
+    Execution,
     Project,
     Proposal,
     SimulationCase,
@@ -114,7 +118,7 @@ def create_proposal(
 
 def validate_proposal(session: Session, proposal_id: uuid.UUID) -> Proposal:
     """Check a draft. A valid one gets a fixed revision and waits for a decision."""
-    proposal = _lock_proposal(session, proposal_id)
+    proposal = lock_proposal(session, proposal_id)
     _require_transition(proposal, ProposalStatus.AWAITING_APPROVAL)
     result = configuration.validate(requested(proposal.requested_parameters))
     proposal.validation = {
@@ -164,7 +168,7 @@ def decide(
 ) -> Proposal:
     """Record one human decision about the exact configuration the reviewer saw."""
     target = ProposalStatus.APPROVED if decision is Decision.APPROVED else ProposalStatus.REJECTED
-    proposal = _lock_proposal(session, proposal_id)
+    proposal = lock_proposal(session, proposal_id)
     _require_transition(proposal, target)
     revision = session.get_one(CaseRevision, proposal.proposed_revision_id)
     if configuration_sha256 != revision.configuration_sha256:
@@ -173,7 +177,8 @@ def decide(
             code="configuration_hash_mismatch",
         )
     if decision is Decision.APPROVED:
-        _require_current(proposal, revision)
+        require_current(proposal, revision)
+        _cancel_executions(session, proposal.case_id)
         _supersede(session, proposal.case_id, ProposalStatus.APPROVED)
     session.add(
         Approval(
@@ -192,7 +197,7 @@ def decide(
     return proposal
 
 
-def _require_current(proposal: Proposal, revision: CaseRevision) -> None:
+def require_current(proposal: Proposal, revision: CaseRevision) -> None:
     """The stored snapshot is intact and the code would still produce the same inputs."""
     if configuration.sha256_json(revision.configuration) != revision.configuration_sha256:
         raise Conflict("The stored configuration is damaged.", code="configuration_damaged")
@@ -221,6 +226,7 @@ def _demonstrated_by(session: Session, digest: str) -> list[str]:
         .where(
             CaseRevision.configuration_sha256 == digest,
             SimulationRun.status == RunStatus.COMPLETED,
+            SimulationRun.origin != RunOrigin.SYNTHETIC,  # A stub demonstrates nothing.
             Assessment.numerical_convergence == Convergence.CONVERGED,
         )
         .distinct()
@@ -240,7 +246,7 @@ def _lock_case(session: Session, case_id: uuid.UUID) -> SimulationCase:
     return case
 
 
-def _lock_proposal(session: Session, proposal_id: uuid.UUID) -> Proposal:
+def lock_proposal(session: Session, proposal_id: uuid.UUID) -> Proposal:
     proposal = get_or_404(session, Proposal, proposal_id, "Proposal")
     _lock_case(session, proposal.case_id)
     session.refresh(proposal)  # Another request may have changed it while we waited.
@@ -290,6 +296,27 @@ def _base_revision(session: Session, case_id: uuid.UUID) -> CaseRevision | None:
         .order_by(CaseRevision.revision_number.desc())
         .limit(1)
     )
+
+
+def _cancel_executions(session: Session, case_id: uuid.UUID) -> None:
+    """Attempts that no worker holds yet end with the approval they rely on.
+
+    Runs before the proposals change, because the worker also locks an execution first. If
+    a worker has just claimed one, the database refuses to launch it.
+    """
+    for execution in session.scalars(
+        select(Execution)
+        .join(Proposal, Execution.proposal_id == Proposal.id)
+        .where(Proposal.case_id == case_id, Execution.status.in_(CANCELLABLE))
+        .order_by(Execution.id)
+        .with_for_update(of=Execution)
+    ):
+        execution.status_detail = {
+            "code": "configuration_superseded",
+            "message": "Another configuration was approved for this case.",
+        }
+        execution.status = ExecutionStatus.CANCELLED.value
+    session.flush()
 
 
 def _supersede(session: Session, case_id: uuid.UUID, status: ProposalStatus) -> None:

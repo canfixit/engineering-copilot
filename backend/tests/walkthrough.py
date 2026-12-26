@@ -65,6 +65,15 @@ def main():
     assert propose(case, 7)["status"] == "INVALID"
     step("unsupported angle refused with reasons")
 
+    asked = v1("POST", "/executions", {"proposal_id": first["id"]}, 201)
+    assert (asked["status"], asked["authorisation"]) == ("PREPARING", None)
+    path = f"/executions/{asked['id']}"
+    early = v1("POST", path + "/authorise", {"plan_sha256": "0" * 64}, 409)
+    step("execution requested, cannot be authorised without a plan: " + early["error"]["code"])
+    assert v1("POST", path + "/cancel", {})["status"] == "CANCELLED"
+    assert v1("GET", path + "/artifacts")["total"] == 0
+    step("execution cancelled, nothing was run")
+
     runs = {r["archive_reference"]: r for r in v1("GET", "/runs")["items"]}
     assert {r["origin"] for r in runs.values()} == {"archived"}
     zero, five, failed = (runs[f"v0.1.0/{n}"]["id"] for n in ("aoa0", "aoa5", "aoa0-failed"))

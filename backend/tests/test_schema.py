@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Migrations, and the rules PostgreSQL enforces even if the application has a bug."""
 
-from types import SimpleNamespace
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -12,9 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from app import cli
 from app.main import create_app
 from app.persistence.database import alembic_config, current_revision, head_revision, make_engine
-from app.persistence.models import Base
-from app.services.templates import sync_templates
-from tests.conftest import migrate, settings_for
+from tests.conftest import RUNS, admin, migrate, settings_for
 from tests.helpers import awaiting, decide, draft, new_case, ok
 
 APPEND_ONLY = (
@@ -51,49 +49,64 @@ def test_migrations_from_an_empty_database(empty_database, monkeypatch):
     command.check(alembic_config())
 
 
-def test_upgrade_keeps_the_records_of_an_earlier_database(empty_database, monkeypatch):
-    """From migration 0002, with imported results, decisions and an open proposal."""
-    owner = settings_for(empty_database, "owner")
-    monkeypatch.setenv("EC_DB_NAME", empty_database)
-    monkeypatch.setenv("EC_DB_USER", owner.db_user)
-    monkeypatch.setenv("EC_DB_PASSWORD", owner.db_password)
-    command.upgrade(alembic_config(), "0002")
-    with cli.open_session(owner) as session, session.begin():
-        sync_templates(session)
-    settings = settings_for(empty_database)
-    cli.run_import(settings)
+def existing_columns(settings):
+    """The tables and columns there are now, so that later ones can be ignored."""
+    engine = make_engine(settings)
+    with engine.connect() as connection:
+        found = connection.execute(
+            text(
+                "SELECT table_name, string_agg(quote_ident(column_name), ', ' ORDER BY "
+                "ordinal_position) FROM information_schema.columns WHERE table_schema = 'public' "
+                "AND table_name <> 'alembic_version' GROUP BY table_name"
+            )
+        ).all()
+    engine.dispose()
+    return dict(map(tuple, found))
 
-    def content():
-        engine = make_engine(settings)
-        with engine.connect() as connection:
-            rows = {
-                table: sorted(connection.scalars(text(f"SELECT t::text FROM {table} t")))
-                for table in Base.metadata.tables
-            }
-        engine.dispose()
-        return rows
+
+def rows_of(settings, columns):
+    engine = make_engine(settings)
+    with engine.connect() as connection:
+        rows = {
+            table: sorted(connection.scalars(text(f"SELECT (ROW({names}))::text FROM {table}")))
+            for table, names in columns.items()
+        }
+    engine.dispose()
+    return rows
+
+
+def test_upgrade_from_the_v0_2_0_release(empty_database):
+    """A database written by that release, with imported results and an open proposal."""
+    admin((Path(__file__).parent / "data/v0.2.0.sql").read_text(), empty_database)
+    settings = settings_for(empty_database)
+    columns = existing_columns(settings)
+    before = rows_of(settings, columns)
+    assert (len(before["approvals"]), len(before["simulation_runs"])) == (2, 3)
 
     with TestClient(create_app(settings), base_url="http://localhost") as client:
-        case = new_case(client)
-        ok(decide(client, awaiting(client, case, 0)))
-        ok(decide(client, awaiting(client, case, 5), "reject"))
-        waiting = awaiting(client, case, 5)
-        before = content()
-        assert (len(before["approvals"]), len(before["simulation_runs"])) == (2, 3)
         assert client.get("/health/ready").json()["checks"]["migrations"] is False
-
         migrate(empty_database)
-        assert content() == before
-        assert client.get("/health/ready").status_code == 200
-        # The new rule applies, and the open proposal can still be decided.
-        insert = (
-            "INSERT INTO approvals (id, proposal_id, revision_id, configuration_sha256, decision, "
-            "scope, reviewer, identity_kind) SELECT gen_random_uuid(), id, proposed_revision_id, "
-            f"'{waiting['proposed_revision']['configuration_sha256']}', 'approved', "
-            f"'configuration', 'x', 'local_development' FROM proposals WHERE id = '{waiting['id']}'"
-        )
-        refused(SimpleNamespace(name=empty_database), insert, match="does not match its proposal")
-        assert ok(decide(client, waiting))["status"] == "APPROVED"
+        assert rows_of(settings, columns) == before
+        assert client.get("/health/ready").json()["checks"]["migrations"] is True
+
+        # The archive is still what this version would import, record for record.
+        cli.run_import(settings)
+        assert rows_of(settings, columns) == before
+        runs = ok(client.get("/api/v1/runs"))["items"]
+        assert {(r["origin"], r["execution_id"]) for r in runs} == {("archived", None)}
+        zero, five = (RUNS[name] for name in ("aoa0", "aoa5"))
+        pair = {"reference_run_id": zero, "other_run_id": five}
+        assert ok(client.post("/api/v1/comparisons", json=pair))["status"] == "compared"
+
+        # An approval from before the upgrade can be used, and the open proposal decided.
+        proposals = ok(client.get("/api/v1/proposals"))["items"]
+        by_status = {p["status"]: p for p in proposals}
+        data = {"proposal_id": by_status["APPROVED"]["id"]}
+        execution = ok(client.post("/api/v1/executions", json=data), 201)
+        assert execution["status"] == "PREPARING"
+        assert ok(decide(client, by_status["AWAITING_APPROVAL"]))["status"] == "APPROVED"
+        after = ok(client.get(f"/api/v1/executions/{execution['id']}"))
+        assert after["status_detail"]["code"] == "configuration_superseded"
 
 
 def test_append_only_tables(archive):
@@ -160,7 +173,7 @@ def test_proposals_are_guarded(env):
     draft(env.client, case)
 
 
-def test_a_new_execution_cannot_be_recorded(archive):
+def test_a_new_execution_cannot_be_recorded_by_the_api(archive):
     """Archived results cannot be passed off as executed ones, or the other way round."""
     copy = (
         "INSERT INTO simulation_runs (id, revision_id, origin, archive_reference, status, "
@@ -169,9 +182,14 @@ def test_a_new_execution_cannot_be_recorded(archive):
         "FROM simulation_runs LIMIT 1"
     )
     values = {"origin": "archived", "reference": "x", "status": "COMPLETED"}
-    refused(archive, copy, match="archived_only", **values | {"origin": "executed"})
-    refused(archive, copy, match="archived_is_finished", **values | {"reference": None})
-    refused(archive, copy, match="archived_is_finished", **values | {"status": "RUNNING"})
+    for origin in ("executed", "synthetic"):
+        refused(archive, copy, match="cannot record a run", **values | {"origin": origin})
+        # Nor by the worker, without an execution that it is running.
+        new = values | {"origin": origin}
+        refused(archive, copy, "worker", "does not match a running execution", **new)
+    refused(archive, copy, "worker", "cannot record a run", **values)
+    refused(archive, copy, match="origin_link", **values | {"reference": None})
+    refused(archive, copy, match="is_finished", **values | {"status": "RUNNING"})
     refused(archive, copy, match="failed_has_reason", **values | {"status": "FAILED"})
 
 

@@ -26,6 +26,10 @@ Then open <http://127.0.0.1:8000/docs>, or follow the [API example](api.md#examp
 | `scripts/test-backend.sh` | Lint and all API tests |
 | `scripts/test-backend.sh tests/test_http.py -k health` | Selected tests |
 | `scripts/test-backend.sh lint`, `format` | Lint only, or fix and format |
+| `scripts/worker.sh prepare`, `run`, `recover` | [Execution worker](execution.md#commands) |
+| `scripts/compare-executions.sh <id> <id>` | [Compare two executions](execution.md) once both are finished |
+| `scripts/test-worker.sh` | The whole execution workflow, with a stub solver |
+| `scripts/test-worker.sh killed` | Selected scenarios |
 | `scripts/test-app.sh` | Follow this page in a temporary project |
 | `scripts/lock-backend.sh` | Update the pinned dependencies |
 
@@ -42,7 +46,7 @@ PostgreSQL reads the passwords only when it creates its data volume. If `.env` i
 or changed afterwards, set the role passwords again:
 
 ```bash
-docker compose exec db psql -U postgres -c '\password ec_app' -c '\password ec_owner'
+docker compose exec db psql -U postgres -c '\password ec_app' -c '\password ec_owner' -c '\password ec_worker'
 ```
 
 ## Backup and restore
@@ -63,12 +67,28 @@ On another computer, run `init` and `up` first, because a backup does not contai
 roles.
 
 Backups contain every record in readable form. Git ignores `backups/`. Evidence files are
-not in the backup. The current ones are all in the repository.
+not in the backup. Those of the baseline are in the repository. Copy `evidence/executions/`
+yourself, because the only copy of an execution's evidence is there.
+
+## Upgrading from v0.2.0
+
+```bash
+scripts/app.sh stop
+git fetch --tags && git checkout v0.3.0
+scripts/app.sh init              # adds EC_WORKER_PASSWORD, changes nothing else
+docker compose up --detach --wait db
+scripts/db.sh backup             # before anything is migrated
+scripts/app.sh build
+scripts/app.sh up                # adds the ec_worker role, applies migration 0004
+```
+
+No existing record changes. In `scripts/db.sh fingerprint`, the line for `simulation_runs`
+differs because the table has a new, empty column, `execution_id`.
 
 ## Upgrading an earlier database
 
-A new installation does not need this. It applies to a data volume created from the
-development branch before v0.2.0. Such a volume differs in two ways:
+A new installation does not need this, and neither does one made with v0.2.0. It applies to a
+data volume created from the development branch before v0.2.0. Such a volume differs in two ways:
 
 - It may lack migration `0003`, which makes PostgreSQL check that an approval and its
   proposal agree. `scripts/app.sh up` applies it.
@@ -135,16 +155,22 @@ database, as described above.
 | Engineering | `scripts/test.sh` | The command-line workflow in `src/` |
 | API | `scripts/test-backend.sh` | Domain rules, migrations, workflow, concurrency, import, HTTP |
 | Whole application | `scripts/test-app.sh` | Real containers, restart, backup, restore, network isolation |
+| Command-line approval | `scripts/test-approval.sh <mesh>` | The typed approval, with a stub solver |
+| Execution | `scripts/test-worker.sh` | Request to outcome, refusals, Ctrl-C, killed worker, outages, recovery, with a stub solver |
 
 API tests use a real PostgreSQL 17 in a separate Compose project with its data in
 memory. Each test gets its own database, and connects with the restricted role. None of
 the tests runs the solver.
 
+`test-worker.sh` generates nine real meshes, so it takes four to five minutes. It replaces
+the solver with `tests/fixtures/stub-worker`, checks that before it starts, and removes the
+executions it created.
+
 ## Changing the schema
 
 Edit `backend/app/persistence/models.py`, then add a numbered file in
 `backend/migrations/versions`. `alembic revision --autogenerate` gives a starting point,
-but triggers and grants must be written by hand. New tables need a grant for `ec_app`.
+but triggers and grants must be written by hand. New tables need grants for `ec_app` and `ec_worker`.
 `test_migrations_from_an_empty_database` fails if the models and migrations disagree.
 
 ## Troubleshooting
@@ -154,5 +180,11 @@ but triggers and grants must be written by hand. New tables need a grant for `ec
   `umask 022`.
 - **`password authentication failed`.** `.env` no longer matches the volume. See
   [Settings](#settings).
+- **`EC_WORKER_PASSWORD is missing`.** The settings come from v0.2.0. Run
+  `scripts/app.sh init`.
+- **`Interactive approval required`.** Run the worker from a terminal, without redirecting
+  its input.
+- **An execution stays `RUNNING` after a crash.** Wait two minutes, then run
+  `scripts/worker.sh recover`.
 - **`/health/ready` returns 503.** The response says which of the database, migrations
   or evidence is missing.

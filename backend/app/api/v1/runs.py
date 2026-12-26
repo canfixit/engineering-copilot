@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Historical runs, their evidence, and comparisons. Nothing here starts a solver."""
+"""Runs, their evidence, and comparisons. Read-only."""
 
 import uuid
 

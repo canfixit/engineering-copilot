@@ -39,7 +39,9 @@ def test_not_ready_without_a_database_or_evidence(tmp_path):
     assert settings.db_password not in str(found) + repr(settings)
 
 
-@pytest.mark.parametrize("kind", ["projects", "templates", "cases", "proposals", "runs"])
+@pytest.mark.parametrize(
+    "kind", ["projects", "templates", "cases", "proposals", "executions", "runs"]
+)
 def test_unknown_records(client, kind):
     error(client.get(f"/api/v1/{kind}/{MISSING}"), 404, "not_found")
     error(client.get(f"/api/v1/{kind}/not-a-uuid"), 422, "invalid_request")
@@ -113,7 +115,16 @@ def test_solver_input_and_commands_are_not_accepted(client):
         error(client.post("/api/v1/proposals", json=data), 422, "invalid_request")
     paths = client.get("/openapi.json").json()["paths"]
     posts = {path for path, item in paths.items() if "post" in item}
-    assert not [p for p in posts if "run" in p or "exec" in p or "launch" in p]
+    # Executions are requested and decided here. Nothing here can prepare or launch one.
+    assert {p.removeprefix("/api/v1/") for p in posts if "run" in p or "exec" in p} == {
+        "executions",
+        *(f"executions/{{execution_id}}/{a}" for a in ("authorise", "reject", "queue", "cancel")),
+    }
+    assert not [p for p in posts if "launch" in p or "claim" in p or "prepare" in p]
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    bodies = ("ExecutionCreate", "ExecutionDecisionCreate", "ExecutionCancel")
+    accepted = {field for name in bodies for field in schemas[name]["properties"]}
+    assert accepted == {"proposal_id", "plan_sha256", "comment"}
 
 
 def test_body_limit_and_malformed_json(client):

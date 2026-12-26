@@ -16,6 +16,7 @@ services:
       POSTGRES_PASSWORD: test-admin
       EC_OWNER_PASSWORD: test-owner
       EC_APP_PASSWORD: test-app
+      EC_WORKER_PASSWORD: test-worker
     volumes:
       - ./docker/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     networks: [test]
@@ -46,6 +47,8 @@ services:
       - ./backend:/app/backend:ro
       - ./src:/app/src:ro
       - ./cases:/app/cases:ro
+      - ./scripts:/app/scripts:ro
+      - ./compose.yaml:/app/compose.yaml:ro
       - ./results/baseline:/evidence/baseline:ro
       - ./evidence/examples:/evidence/examples:ro
     networks: [test]

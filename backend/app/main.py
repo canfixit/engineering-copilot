@@ -14,10 +14,13 @@ from app.core.config import VERSION, Settings
 from app.persistence.database import make_engine, session_factory
 
 DESCRIPTION = """
-Review NACA 0012 simulation configurations and inspect archived results.
+Review NACA 0012 simulation configurations, authorise single executions and inspect results.
 
 For local, single-user development. There is no authentication: decisions are recorded
-under a configured local label. This API cannot start a solver.
+under a configured local label.
+
+This API cannot start a solver. An authorised, queued execution waits for
+`scripts/worker.sh run`, which still requires a person to type the approval at a terminal.
 
 Numerical convergence is not physical validation. No result here has been compared with
 experiment.

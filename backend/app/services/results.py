@@ -109,6 +109,7 @@ def compare_runs(
                 configuration=run.revision.configuration,
                 input_manifest=run.input_manifest,
                 evidence_problems=_evidence_problems(store, artifacts),
+                origin=run.origin,
             )
         )
         for warning in assessment.warnings if assessment else []:
