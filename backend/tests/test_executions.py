@@ -54,8 +54,10 @@ def test_steps_before_launch(env):
     assert plan["result_origin"] == "executed"
     assert plan["command"] == {
         "launcher": "scripts/run-case.sh",
-        "container": ["python", "-m", "simulation.run", "5"]
-        + ["--plan", "/plan.json", "--authorisation", "/authorisation.json"],
+        "container": [
+            *("python", "-m", "simulation.run", "5"),
+            *("--plan", "/plan.json", "--authorisation", "/authorisation.json"),
+        ],
         "solver": ["/usr/bin/simpleFoam"],
         "limits": LIMITS,
     }
