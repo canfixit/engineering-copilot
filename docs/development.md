@@ -27,6 +27,7 @@ Then open <http://127.0.0.1:8000/docs>, or follow the [API example](api.md#examp
 | `scripts/test-backend.sh tests/test_http.py -k health` | Selected tests |
 | `scripts/test-backend.sh lint`, `format` | Lint only, or fix and format |
 | `scripts/worker.sh prepare`, `run`, `recover` | [Execution worker](execution.md#commands) |
+| `scripts/compare-executions.sh <id> <id>` | [Compare two executions](execution.md) once both are finished |
 | `scripts/test-worker.sh` | The whole execution workflow, with a stub solver |
 | `scripts/test-worker.sh killed` | Selected scenarios |
 | `scripts/test-app.sh` | Follow this page in a temporary project |

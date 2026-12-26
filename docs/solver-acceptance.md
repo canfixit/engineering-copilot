@@ -65,7 +65,7 @@ and paste this block again.
 
 ```bash
 # Acceptance helpers
-unset api project template {case,proposal,config,execution,plan,run}{0,5}
+unset api project template {case,proposal,config,execution,plan}{0,5}
 ids=$HOME/ec-acceptance.ids; touch "$ids"; . "$ids"
 api=$(docker compose port api 8000) && api=http://$api/api/v1
 
@@ -112,7 +112,7 @@ keep() {
   [[ $value =~ ^([0-9a-f]{64}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$ ]] || value=
   if [[ -n $value && $value == "${!name:-}" ]]; then echo "$name=$value"; return; fi
   [[ $kind == project || $kind == template ]] && clear=yes
-  for item in case proposal config execution plan run; do
+  for item in case proposal config execution plan; do
     if [[ -n $clear ]]; then
       for number in ${numbers:-0 5}; do unset "$item$number"; echo "$item$number=" >> "$ids"; done
     fi
@@ -335,14 +335,27 @@ get "executions/${execution5:?}/assessment" | pick numerical_convergence physica
 
 ## 12. Compare
 
+Both executions must be `COMPLETED` first. This shows their status, and compares the runs only
+if both are:
+
 ```bash
-keep run0 "$(get "executions/${execution0:?}" | pick run_id)"
-keep run5 "$(get "executions/${execution5:?}" | pick run_id)"
-post comparisons "{\"reference_run_id\": \"${run0:?}\", \"other_run_id\": \"${run5:?}\"}" | pick status reasons differences
+scripts/compare-executions.sh "${execution0:?}" "${execution5:?}"
 ```
 
-The status must be `compared` without reasons, with a Cl difference of about 0.5272 and a Cd
-difference of about 0.00283.
+If one is unfinished, it says so and stops. Run it again later, or let it wait. It then looks
+every five seconds, for up to an hour unless you add `--timeout` and a number of seconds:
+
+```bash
+scripts/compare-executions.sh --wait "${execution0:?}" "${execution5:?}"
+```
+
+It only reads. Ctrl-C stops the waiting and never the solver, so you can also use it in a
+second terminal during step 10. It stops by itself if an execution fails, is cancelled or is
+rejected.
+
+It must print `Comparison: compared`, with a Cl difference of about 0.5272 and a Cd
+difference of about 0.00283. If it prints `withheld`, it lists the reasons and no values. Do
+not go on in that case.
 
 Then compare both runs with the published baseline in every quantity:
 

@@ -94,20 +94,46 @@ get "executions/${execution:?}/artifacts?limit=100" | pick total items.0
 ```
 
 The status is `COMPLETED` and the convergence `converged`, because the stub's numbers are
-made to pass the criteria. They still mean nothing. A comparison is refused:
+made to pass the criteria. They still mean nothing.
+
+## Try to compare
+
+A comparison needs two finished executions. Request a second one of the same configuration
+and ask for the comparison too early:
 
 ```bash
-run=$(get "executions/${execution:?}" | pick run_id)
-scripts/app.sh import-baseline
-post comparisons "{\"reference_run_id\": \"35d712be-6eb8-5abb-ba9a-23f6bff55631\", \"other_run_id\": \"${run:?}\"}" | pick status reasons
+second=$(post executions "{\"proposal_id\": \"${proposal:?}\"}" | pick id)
+scripts/compare-executions.sh "${execution:?}" "${second:?}"
 ```
+
+It shows `COMPLETED` and `PREPARING`, and stops without comparing. Now finish the second one.
+It needs its own plan, authorisation and typed approval:
+
+```bash
+scripts/worker.sh prepare "${second:?}"
+plan=$(get "executions/${second:?}/plan" | pick plan_sha256)
+post "executions/${second:?}/authorise" "{\"plan_sha256\": \"${plan:?}\", \"comment\": \"Demo\"}" | pick status
+post "executions/${second:?}/queue" '{}' | pick status
+```
+
+```bash
+scripts/worker.sh run "${second:?}"
+```
+
+```bash
+scripts/compare-executions.sh "${execution:?}" "${second:?}"
+```
+
+Both are `COMPLETED`, and the comparison is still `withheld`, because the results are
+synthetic. No lift or drag is shown. With `--wait`, the command looks every five seconds until
+both have finished. Ctrl-C stops only the waiting.
 
 ## Clean up
 
-This removes the demonstration's own database and execution, and nothing else:
+This removes the demonstration's own database and executions, and nothing else:
 
 ```bash
 docker compose --profile worker down --volumes
-rm -r "evidence/executions/${execution:?}" /tmp/ec-demo.env
+rm -r "evidence/executions/${execution:?}" "evidence/executions/${second:?}" /tmp/ec-demo.env
 unset COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT OPENFOAM_IMAGE
 ```

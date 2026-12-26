@@ -196,6 +196,16 @@ that fails in any way, the run is `not_assessable`.
 A [comparison](workflow.md#comparison) needs two eligible runs that both completed and
 converged, with intact evidence. A converged run is still `not_validated` physically.
 
+```bash
+scripts/compare-executions.sh [--wait [--timeout SECONDS]] <reference id> <other id>
+```
+
+This shows the status of both executions and requests the comparison only once both are
+`COMPLETED` with a recorded run. Without `--wait` it returns at once. With it, it looks every
+5 seconds until both are done, one ends in any other way, or the time is up, by default after
+an hour. It stops at the first API error. The API still decides whether to compare. The
+command only reads, so stopping it with Ctrl-C does not touch the solver.
+
 ## Failure and recovery
 
 | What happens | Result |

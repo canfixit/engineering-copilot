@@ -167,16 +167,16 @@ class Procedure(unittest.TestCase):
             "no reply to read": ("", 200),
             "no value for execution0": ({"id": None}, 200),
         }
-        old = f"keep proposal0 {uid(2)}\nkeep execution0 {uid(3)}\nkeep plan0 {'a' * 64}\nkeep run0 {uid(4)}\n"
+        old = f"keep proposal0 {uid(2)}\nkeep execution0 {uid(3)}\nkeep plan0 {'a' * 64}\n"
         request = step("keep execution0").splitlines()[0]
         run = step('worker.sh run "${execution0')
         for message, (body, status) in failures.items():
             with self.subTest(message):
                 self.reply("POST executions", body, status)
-                shown, calls = self.paste(old, request, run, step("${plan0"), 'echo "run0=<$run0>"')
+                shown, calls = self.paste(old, request, run, step("${plan0"), 'echo "plan0=<$plan0>"')
                 self.assertIn(message, shown)
                 self.assertIn("FAILED: no value for execution0", shown)
-                self.assertIn("run0=<>", shown)
+                self.assertIn("plan0=<>", shown)
                 self.assertNotIn("worker", calls)
                 self.assertNotIn("authorise", calls)
                 # Another terminal reads the file, and must not find the old one either.
@@ -197,11 +197,11 @@ class Procedure(unittest.TestCase):
 
     def test_new_value_clears_only_what_was_made_from_the_old_one(self):
         shown, _ = self.paste(
-            f"keep execution0 {uid(1)}\nkeep run0 {uid(2)}\nkeep execution5 {uid(3)}\n"
-            f"keep execution0 {uid(1)}\n" + 'echo "same=<$run0>"\n'
-            f"keep execution0 {uid(4)}\n" + 'echo "new=<$run0> other=<$execution5>"'
+            f"keep execution0 {uid(1)}\nkeep plan0 {'a' * 64}\nkeep execution5 {uid(3)}\n"
+            f"keep execution0 {uid(1)}\n" + 'echo "same=<$plan0>"\n'
+            f"keep execution0 {uid(4)}\n" + 'echo "new=<$plan0> other=<$execution5>"'
         )
-        self.assertIn(f"same=<{uid(2)}>", shown)
+        self.assertIn(f"same=<{'a' * 64}>", shown)
         self.assertIn(f"new=<> other=<{uid(3)}>", shown)
 
     def test_check_accepts_the_intended_execution(self):

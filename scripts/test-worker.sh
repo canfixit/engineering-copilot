@@ -292,5 +292,19 @@ if [[ -f "$work/unconverged.id" && -f "$work/converged.id" ]]; then
     compared=$(api compare "$(cat "$work/unconverged.id")" "$(cat "$work/converged.id")")
     [[ "$compared" == withheld*'not CFD'* ]] || fail "$compared"
     ok 'stub results are never compared'
+    # compare_exit CODE TEXT EXECUTION EXECUTION: the helper must agree, and show no values.
+    compare_exit() {
+        local code=0
+        log="$work/comparison.log"
+        scripts/compare-executions.sh --wait --timeout 1 "$3" "$4" > "$log" 2>&1 || code=$?
+        [[ $code == "$1" ]] && grep -q "$2" "$log" && ! grep -qE 'C[ld]:' "$log" || fail "helper: exit $code"
+        ok "helper: $2"
+    }
+    first=$(cat "$work/unconverged.id"); second=$(cat "$work/converged.id")
+    compare_exit 5 'Comparison: withheld' "$first" "$second"
+    id=$(api again "$first"); echo "$id" >> "$work/ids"
+    compare_exit 3 'Not finished after 1 seconds' "$second" "$id"
+    api cancel "$id" >/dev/null
+    compare_exit 4 'CANCELLED' "$second" "$id"
 fi
 echo 'PASS: execution workflow behaves as documented. The real solver was not used.'

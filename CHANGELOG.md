@@ -27,6 +27,8 @@ use a stub, and the [manual acceptance](docs/solver-acceptance.md) is still to b
   used directly.
 - The acceptance procedure refuses to act on a missing identifier, clears identifiers after a
   failed request, and checks case, configuration, angle and plan before authorisation.
+- `scripts/compare-executions.sh` shows two executions and compares them once both are finished,
+  or waits for that with `--wait`.
 - [Design decision](docs/adr/0001-controlled-solver-execution.md),
   [execution guide](docs/execution.md) and a [demonstration](docs/execution-demo.md)
   without CFD.

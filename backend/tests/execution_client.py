@@ -47,6 +47,10 @@ def authorise(execution):
     return api("POST", f"/executions/{execution}/queue")["status"]
 
 
+def cancel(execution):
+    return api("POST", f"/executions/{execution}/cancel", {})["status"]
+
+
 def state(execution):
     """One line: status, reason, origin, whether a run is recorded, convergence."""
     found = api("GET", f"/executions/{execution}")
@@ -81,5 +85,5 @@ def compare(reference, other):
 
 
 if __name__ == "__main__":
-    ACTIONS = (new, again, authorise, state, artifacts, events, compare)
+    ACTIONS = (new, again, authorise, cancel, state, artifacts, events, compare)
     print({a.__name__: a for a in ACTIONS}[sys.argv[1]](*sys.argv[2:]))
