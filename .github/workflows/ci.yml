@@ -139,6 +139,34 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
 
+  workbench:
+    name: Workbench checks and containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: API types, type checking, lint, tests and build
+        run: |
+          mkdir -p ci-logs
+          scripts/test-frontend.sh 2>&1 | tee ci-logs/frontend.log
+      - name: Proxy, isolation and API outage
+        run: |
+          scripts/test-web.sh 2>&1 | tee ci-logs/web.log
+      - name: Confirm that no tracked file changed
+        run: git diff --exit-code
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Workbench'
+            echo
+            echo '```text'
+            grep -hE '^(ok|FAILED|PASS)|Tests  ' ci-logs/frontend.log ci-logs/web.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+
   execution:
     name: Execution worker, with a stub solver
     runs-on: ubuntu-24.04
