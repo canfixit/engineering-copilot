@@ -66,13 +66,25 @@ claims the execution. The worker can record `FAILED` from any state it holds, an
 
 ## Approvals
 
-Three separate human actions come before a solver starts. None implies the next.
+Three separate human decisions come before a solver starts. None implies the next, and each can be
+refused without undoing the one before.
 
-| | Where | Covers |
-|---|---|---|
-| Configuration approval | API | The parameters, bound to `configuration_sha256` |
-| Execution authorisation | API | One attempt with one exact plan, bound to `plan_sha256` |
-| Typed approval | Terminal | Starting this case now, bound to the manifest and the plan |
+| | 1. Configuration approval | 2. Execution authorisation | 3. Typed approval |
+|---|---|---|---|
+| The question | Is this what should be simulated? | May this one attempt run, prepared exactly like this? | Start the solver now? |
+| Where | [Workbench](workbench.md#review--execute) or API | Workbench or API | Only the terminal, in `run-case.sh` |
+| What you review | Parameters, units, reference values, assumptions, warnings, differences | Solver, image, mesh, inputs, commands, limits, code | The case summary that the launcher prints |
+| Bound to | `configuration_sha256` | `plan_sha256` | The input manifest and the plan |
+| Covers | Every later attempt with this configuration | One attempt | One launch |
+| Ends when | Another configuration of the case is approved | [Anything it binds changes](#what-ends-an-authorisation), or the attempt ends | The solver ends |
+| It does not | Permit a run | Start or queue anything, or answer the third | Say anything about convergence or accuracy |
+| If refused | The proposal is closed | The attempt is `REJECTED`. Request another one. | The attempt is `CANCELLED`. Request another one. |
+
+They are separate because they are answered at different times, from different facts. The first
+is about engineering and needs no files. The mesh and the hashes exist only after preparation, so the second
+cannot be part of the first. Hours can pass before a worker runs, so the third asks someone who is there.
+
+Requesting, preparing and queueing are not decisions. They ask for work or offer it, and permit nothing.
 
 ```mermaid
 sequenceDiagram
@@ -82,7 +94,7 @@ sequenceDiagram
     participant D as Worker step and database
     participant L as run-case.sh
     E->>A: request an execution
-    E->>W: prepare
+    E->>W: prepare, from a terminal
     W->>D: claim the preparation
     W->>W: generate and check the mesh, offline
     W->>D: write the plan
@@ -146,6 +158,12 @@ The typed phrase is the only step that needs a terminal.
 `run-case.sh --execution` cannot replace the worker. It needs `authorisation.json`, which the
 worker writes after its last checks, and the container verifies that the file approves this
 execution and this plan.
+
+### In the workbench
+
+[Review & Execute](workbench.md#attempts) covers the first two decisions, and requesting, queueing and
+cancelling. It shows the commands below with the ID of the attempt, as text. It cannot run them, and the
+third decision is not in it: no page or API request can give, prepare or replace the typed phrase.
 
 ## Commands
 

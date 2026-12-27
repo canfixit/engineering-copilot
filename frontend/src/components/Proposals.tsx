@@ -2,12 +2,13 @@
 // The proposals of one case: a new draft, all that were made before, and one of them in full.
 import type { ReactNode } from "react";
 
-import { type Case, type CaseRecords, createProposal, loadProposals, type Proposal, type Template } from "../api/client";
+import { type Case, type CaseRecords, createProposal, type Execution, loadProposals, type Proposal, type Template } from "../api/client";
 import { at, entriesAt, numberAt, textAt, time, words } from "../format";
 import { chosenIn, type Choice, parametersOf, templateOf, type Understood, written } from "../template";
 import { type Intent, useIntent } from "../useIntent";
 import { type Resource, useCurrent } from "../useResource";
-import { IntentForm, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
+import { IntentForm, isOpen, NOT_CURRENT, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
+import { actOnAttempt, type AttemptAct, AttemptActed, Attempts } from "./Attempts";
 import { act, type Act, Acted, Approved, CheckDraft, ConfigurationReview, Decide, Issues } from "./Review";
 import { Badge, Empty, Field, Fields, Hash, Loaded, LOCAL, Table, type Tone } from "./ui";
 
@@ -34,21 +35,23 @@ function isSent(proposal: Proposal, { parameters, original_request }: Body): boo
     entriesAt(proposal.requested_parameters).every(([name]) => name === "mesh" || at(parameters, name) !== undefined);
 }
 
-export function Proposals({ item, templates, listsCurrent, records, recordsCurrent, chosen, onChoose }: {
+export function Proposals({ item, templates, listsCurrent, records, recordsCurrent, chosen: { proposalId: chosen, executionId }, onChoose }: {
   item: Case;
   templates: Resource<Template[]>;
   /** Of the projects, cases and templates. */
   listsCurrent: boolean;
   records: Resource<CaseRecords>;
   recordsCurrent: boolean;
-  chosen: string | null;
-  onChoose: (proposalId: string | null) => void;
+  chosen: { proposalId: string | null; executionId: string | null };
+  onChoose: (proposalId: string, executionId?: string | null) => void;
 }) {
   const { resource: proposals, current } = useCurrent(loadProposals, item.id);
   const { intent, completed, submit, repeat, dismiss } =
     useIntent<Body, Proposal>(`proposal:${item.id}`, (proposal) => { onChoose(proposal.id); });
   // One for the whole case: a check or an approval also changes other proposals of it.
   const decision = useIntent<Act, Proposal>(`configuration:${item.id}`, () => {});
+  // Likewise. An approval cancels attempts, so while one of these two is open the other has to wait.
+  const attempt = useIntent<AttemptAct, Execution>(`execution:${item.id}`, (e) => { onChoose(e.proposal_id, e.id); });
   const all = proposals.state === "ready" ? proposals.value : [];
   const matches = intent.state === "unknown"
     ? all.filter((p) => !intent.request.known.includes(p.id) && isSent(p, intent.request.body)) : [];
@@ -99,11 +102,25 @@ export function Proposals({ item, templates, listsCurrent, records, recordsCurre
         of={decision.intent} all={all} current={current} chosen={chosen}
         onRepeat={decision.repeat} onDismiss={decision.dismiss} onOpen={onChoose}
       />
+      <AttemptActed
+        of={attempt.intent} chosen={{ proposalId: chosen, executionId }}
+        onRepeat={attempt.repeat} onDismiss={attempt.dismiss} onOpen={onChoose}
+      />
       {selected && (
         <Selected
           key={selected.id} of={selected} choices={understood?.choices ?? []} all={all} records={records}
           intent={decision.intent} current={current && recordsCurrent}
+          busy={isOpen(attempt.intent) ? "The outcome of a request about an attempt of this case is still open. It is shown above." : undefined}
           onSubmit={(of) => { decision.submit(act, of); }}
+        />
+      )}
+      {selected?.decision?.decision === "approved" && (
+        <Attempts
+          key={`attempts ${selected.id}`} proposal={selected} records={records} intent={attempt.intent}
+          current={current && recordsCurrent}
+          busy={isOpen(decision.intent) ? "The outcome of a check or a decision about a configuration of this case is still open. It is shown above." : undefined}
+          chosen={executionId} onChoose={(id) => { onChoose(selected.id, id); }}
+          onSubmit={(of, known) => { attempt.submit(actOnAttempt, of, known); }}
         />
       )}
     </>
@@ -131,7 +148,7 @@ function NewProposal({ caseId, template: { template, choices }, sent, state, cur
   return (
     <IntentForm
       label="New proposal" action="Save as draft" intent={state}
-      blocked={current ? undefined : "The records are being read. Nothing can be sent until they have been."}
+      blocked={current ? undefined : NOT_CURRENT}
       onSubmit={() => {
         if (ready()) onSubmit({
           case_id: caseId,
@@ -219,17 +236,18 @@ function History({ of, choices, chosen, onChoose }: {
   );
 }
 
-function Selected({ of, choices, all, records, intent, current, onSubmit }: {
+function Selected({ of, choices, all, records, intent, current, busy, onSubmit }: {
   of: Proposal;
   choices: Choice[];
   all: Proposal[];
   records: Resource<CaseRecords>;
   intent: Intent<Act, Proposal>;
   current: boolean;
+  busy: string | undefined;
   onSubmit: (of: Act) => void;
 }) {
   const revision = of.proposed_revision;
-  const action = { proposal: of, all, intent, current, onSubmit };
+  const action = { proposal: of, all, intent, current, busy, onSubmit };
   return (
     <>
       <Request of={of} choices={choices}>

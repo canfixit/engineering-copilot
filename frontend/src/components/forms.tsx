@@ -136,7 +136,7 @@ export function IntentForm({ label, action, intent, blocked, onSubmit, children 
   useEffect(() => {
     if (attempts > 0) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
   }, [attempts]);
-  const open = intent === "pending" || intent === "unknown";
+  const open = isOpen({ state: intent });
   return (
     <form
       ref={form}
@@ -160,6 +160,11 @@ export function IntentForm({ label, action, intent, blocked, onSubmit, children 
     </form>
   );
 }
+
+/** Said by every form whose records were not read since the last outcome. */
+export const NOT_CURRENT = "The records are being read. Nothing can be sent until they have been.";
+/** Whether it may still be recorded, so that nothing that depends on it can follow yet. */
+export const isOpen = ({ state }: { state: Intent<never, unknown>["state"] }) => state === "pending" || state === "unknown";
 
 /** A record that was not there before and has exactly what was sent. */
 export type Match = { id: string; label: string; open: () => void };

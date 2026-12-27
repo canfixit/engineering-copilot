@@ -30,3 +30,15 @@ prepared, and no worker or solver ran. `withWorkflow`, `answered` and `bodyOf` i
 `results/baseline/data/`, because a history with missing iterations is refused. `wall-0.csv` and
 `wall-5.csv` have rows copied unchanged from the files there: the first 20 faces of each surface
 followed by every tenth.
+
+`executions.json` holds attempts to run one approved configuration, recorded on 27 December 2026 at commit
+`097cb6a` in a temporary installation that was deleted afterwards. `states` has the execution and its events after
+each step, `plans` the plans by execution, `mutations` the requests, and `answers` the lists. The
+image had the stub of `tests/fixtures/stub-worker`, so every plan says `synthetic`. `scripts/worker.sh prepare` made
+the meshes and plans. **Nothing was launched and no approval was typed.** `claimed`, `launching`,
+`revalidationFailed` and `notTyped` come from the database steps of `app.worker`, called without the launcher: for
+`revalidationFailed` an input file had been changed, and for `notTyped` the step was told that the launcher had
+ended without an approval. `preparationFailed` failed because its directory already existed.
+
+What follows a typed approval is made up in `ended` in `tests/attempts.ts`, from the attempt that was `launching`
+and the synthetic runs of `recorded.json`.

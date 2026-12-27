@@ -9,10 +9,11 @@ import { at, entriesAt, MISSING, textAt, time, vectorAt, words } from "../format
 import { type Reviewed, reviewOf } from "../review";
 import type { Intent } from "../useIntent";
 import type { Resource } from "../useResource";
-import { CheckField, IntentForm, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
+import { DecisionForm } from "./Decision";
+import { IntentForm, isOpen, NOT_CURRENT, Outcome } from "./forms";
 import { Warning } from "./Inspector";
 import { Settings } from "./Settings";
-import { Empty, Field, Fields, Loaded, LOCAL, Stated } from "./ui";
+import { Empty, Field, Fields, Loaded, Stated } from "./ui";
 
 type DecisionBody = Parameters<typeof approveProposal>[1];
 type Decided = "approve" | "reject";
@@ -24,7 +25,6 @@ export function act(of: Act, sending: Sending): Promise<Answered<Proposal>> {
   return (of.action === "approve" ? approveProposal : rejectProposal)(of.proposalId, of.decision, sending);
 }
 
-const isOpen = (intent: Intent<Act, Proposal>) => intent.state === "pending" || intent.state === "unknown";
 const WHAT: Record<Act["action"], string> = { validate: "The check", approve: "The approval", reject: "The rejection" };
 const RESULT: Record<Decided, string> = { approve: "approved", reject: "rejected" };
 
@@ -102,9 +102,9 @@ function Done({ action, proposal: { id, status, decision } }: { action: Act["act
   );
 }
 
-const NOT_CURRENT = "The records are being read. Nothing can be sent until they have been.";
 /** Why nothing can be sent for this proposal now. An open request of its own disables the form itself. */
-function blockedBy(intent: Intent<Act, Proposal>, proposal: Proposal, current: boolean): string | undefined {
+function blockedBy({ intent, proposal, current, busy }: ActionProps): string | undefined {
+  if (busy !== undefined) return busy;
   if (isOpen(intent) && !isOwn(intent, proposal))
     return "The outcome of a request about another proposal of this case is still open. It is shown above.";
   return current ? undefined : NOT_CURRENT;
@@ -118,16 +118,19 @@ type ActionProps = {
   intent: Intent<Act, Proposal>;
   /** Whether everything that is in view was read since the last outcome. */
   current: boolean;
+  /** Why nothing can be sent now because of something else in this case. */
+  busy: string | undefined;
   onSubmit: (of: Act) => void;
 };
 
-export function CheckDraft({ proposal, all, intent, current, onSubmit }: ActionProps) {
+export function CheckDraft(props: ActionProps) {
+  const { proposal, all, intent, onSubmit } = props;
   const waiting = all.find((p) => p.status === "AWAITING_APPROVAL");
   return (
     <IntentForm
       label="Check this draft" action="Check this draft"
       intent={isOwn(intent, proposal) ? intent.state : "idle"}
-      blocked={blockedBy(intent, proposal, current)}
+      blocked={blockedBy(props)}
       onSubmit={() => { onSubmit({ proposalId: proposal.id, action: "validate" }); }}
     >
       <p>
@@ -258,83 +261,47 @@ function Complete({ of, reviewed: { base, proposed, changed, same, files } }: { 
   );
 }
 
-const DECISIONS: Record<Decided, string> = { approve: "Approve", reject: "Reject" };
-/**
- * Asks for a decision, and for a confirmation that names the decision, the proposal and the
- * digest. The confirmation is that text, so it is gone as soon as one of the three changes.
- */
-export function Decide({ proposal, digest, all, intent, current, onSubmit }: ActionProps & { digest: string }) {
+/** Asks for a decision about exactly the configuration that is in view. */
+export function Decide({ digest, ...props }: ActionProps & { digest: string }) {
+  const { proposal, all, intent, onSubmit } = props;
   const own = isOwn(intent, proposal) && intent.state !== "idle" ? intent.request.body : undefined;
-  const sent = own && own.action !== "validate" ? own : undefined;
-  const confirmation = (decision: string) => `${decision} ${proposal.id} ${digest}`;
-  const open = isOpen(intent);
-  const { values, field, ready } = useFields(
-    {
-      // After a refusal the decision has to be made again. Only the words are kept.
-      decision: open && sent ? sent.action : "",
-      confirmed: open && sent ? confirmation(sent.action) : "",
-      comment: sent?.decision.comment ?? "",
-    },
-    ({ decision, comment, confirmed }) => ({
-      decision: decision ? undefined : "Choose a decision.",
-      comment: textProblem(comment, "text"),
-      confirmed: decision && confirmed !== confirmation(decision) ? "Confirm what you reviewed." : undefined,
-    }),
-  );
-  const { decision } = values;
-  const chosen = decision === "approve" || decision === "reject" ? decision : undefined;
   const approved = all.find((p) => p.status === "APPROVED");
   return (
-    <IntentForm
-      label="Decision about the configuration"
-      action={chosen ? `${DECISIONS[chosen]} this configuration` : "Record the decision"}
-      intent={isOwn(intent, proposal) ? intent.state : "idle"}
-      blocked={blockedBy(intent, proposal, current)}
-      onSubmit={() => {
-        if (ready() && chosen) onSubmit({
-          proposalId: proposal.id,
-          action: chosen,
-          decision: { configuration_sha256: digest, ...(values.comment.trim() && { comment: values.comment }) },
-        });
+    <DecisionForm<Decided>
+      about="configuration"
+      record={{ label: "Proposal", id: proposal.id }}
+      digest={digest}
+      choices={{
+        approve: {
+          label: "Approve",
+          effect: (
+            <div className="withheld">
+              <p>
+                An approval covers only this configuration. It does not permit a solver run: each attempt needs its own
+                plan, its own authorisation and the approval typed at the terminal.
+              </p>
+              <p>
+                It cancels every attempt of this case that no worker holds yet. {approved
+                  ? <>It also ends the approval of proposal <code>{approved.id}</code>.</>
+                  : "No other configuration of this case is approved now."}
+              </p>
+            </div>
+          ),
+        },
+        reject: { label: "Reject", effect: <p>A rejection closes this proposal. What is approved already stays approved.</p> },
       }}
-    >
-      <h4>Decision about the configuration</h4>
-      <p className="local">
-        <strong>{LOCAL}.</strong> The API records the decision under its own local label. Nobody signs in, and nobody
-        is verified.
-      </p>
-      <SelectField
-        label="Decision" of={field("decision")} unset="Choose a decision"
-        options={Object.entries(DECISIONS).map(([value, label]) => ({ value, label }))}
-      />
-      {chosen === "approve" && (
-        <div className="withheld">
-          <p>
-            An approval covers only this configuration. It does not permit a solver run: each attempt needs its own
-            plan, its own authorisation and the approval typed at the terminal.
-          </p>
-          <p>
-            It cancels every attempt of this case that no worker holds yet. {approved
-              ? <>It also ends the approval of proposal <code>{approved.id}</code>.</>
-              : "No other configuration of this case is approved now."}
-          </p>
-        </div>
-      )}
-      {chosen === "reject" && <p>A rejection closes this proposal. What is approved already stays approved.</p>}
-      <TextField label="Comment" of={field("comment")} optional lines={2} hint="Kept word for word with the decision." />
-      {chosen && (
-        <CheckField of={field("confirmed")} value={confirmation(chosen)}>
-          I reviewed this configuration and want to <strong>{chosen}</strong> it.<br />
-          Proposal <code>{proposal.id}</code><br />
-          Configuration SHA-256 <code>{digest}</code>
-        </CheckField>
-      )}
-      <p className="hint">A decision is final. For another one, write a new proposal.</p>
-    </IntentForm>
+      sent={own && own.action !== "validate" ? { decision: own.action, comment: own.decision.comment } : undefined}
+      intent={own ? intent.state : "idle"}
+      blocked={blockedBy(props)}
+      last="A decision is final. For another one, write a new proposal."
+      onSubmit={(action, comment) => {
+        onSubmit({ proposalId: proposal.id, action, decision: { configuration_sha256: digest, ...comment } });
+      }}
+    />
   );
 }
 
-/** Where an execution of the selected, approved proposal is asked for. */
+/** What the approval covers. The attempts with it come below. */
 export function Approved({ proposal, current }: { proposal: Proposal; current: boolean }) {
   const digest = at(proposal.proposed_revision, "configuration_sha256");
   return (
@@ -342,8 +309,8 @@ export function Approved({ proposal, current }: { proposal: Proposal; current: b
       <h3>Approved configuration</h3>
       <p>
         {current ? "This is the one approved configuration of the case. " : "The records are being read again. "}
-        The approval does not permit a solver run. An attempt has to be requested, planned and authorised separately, and
-        approved once more at the terminal. That is not in this view yet. Until then use the API.
+        The approval does not permit a solver run. Each attempt below is requested, planned and authorised separately, and
+        approved once more at the terminal.
       </p>
       <p>Configuration SHA-256 <code>{String(digest)}</code></p>
     </section>

@@ -249,6 +249,7 @@ figcaption button { margin-left: auto; }
 .reviewing th .link { white-space: nowrap; }
 .excerpt { min-width: 160px; max-width: 340px; overflow-wrap: anywhere; }
 .excerpt > div { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: pre-line; } /* All of it is below, once selected. */
+.command { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: #f7f9fb; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .verbatim { margin: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 4px; background: #f7f9fb; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Right */

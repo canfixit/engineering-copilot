@@ -47,7 +47,7 @@ export function RunOverview({ view }: { view: RunView }) {
   );
 }
 
-function Origin({ run }: { run: Run }) {
+export function Origin({ run }: { run: Run }) {
   switch (run.origin) {
     case "synthetic":
       return (
@@ -84,7 +84,7 @@ function convergenceNote(value: Assessment): string {
 }
 
 /** Three separate facts. None is derived from another, here or in the API. */
-function States({ run, assessment }: { run: Run; assessment: Resource<Assessment | null> }) {
+export function States({ run, assessment }: { run: Run; assessment: Resource<Assessment | null> }) {
   const value = assessment.state === "ready" ? assessment.value : null;
   const unknown = assessment.state === "ready" ? "Not assessed"
     : assessment.state === "error" ? "Unavailable" : "Loading";

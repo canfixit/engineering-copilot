@@ -1,0 +1,3685 @@
+{
+ "answers": {
+  "/projects?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "fc27da95-0914-4184-b444-1d512d5ce753",
+      "name": "Attempts at one section",
+      "description": "Recorded for the interface tests, with the stub",
+      "origin": "user",
+      "created_at": "2026-12-27T13:42:15.175994Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/cases?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+      "project_id": "fc27da95-0914-4184-b444-1d512d5ce753",
+      "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+      "name": "Section at 5 degrees",
+      "description": null,
+      "created_at": "2026-12-27T13:42:16.240662Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/templates?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+      "key": "naca0012",
+      "version": "1.0.0",
+      "name": "NACA 0012 aerofoil, steady incompressible flow",
+      "solver": "simpleFoam",
+      "parameters": {
+       "mesh": {
+        "default": "revised",
+        "required": false,
+        "supported": [
+         "revised"
+        ]
+       },
+       "span": {
+        "unit": "m",
+        "default": 1.0,
+        "required": false,
+        "supported": [
+         1.0
+        ]
+       },
+       "chord": {
+        "unit": "m",
+        "default": 1.0,
+        "required": false,
+        "supported": [
+         1.0
+        ]
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "default": 1.225,
+        "required": false,
+        "supported": [
+         1.225
+        ]
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "required": true,
+        "supported": [
+         0.0,
+         5.0
+        ]
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "default": 30.0,
+        "required": false,
+        "supported": [
+         30.0
+        ]
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "default": 1.5e-05,
+        "required": false,
+        "supported": [
+         1.5e-05
+        ]
+       }
+      },
+      "capabilities": {
+       "comparison": true,
+       "archived_results": true,
+       "configuration_review": true,
+       "execution_through_api": false
+      },
+      "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef",
+      "created_at": "2026-12-27T13:42:05.282607Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/proposals?case_id=ff5354fd-812c-4da9-8f7c-6907b2987919&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+      "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+      "status": "APPROVED",
+      "original_request": "5 degrees, please.",
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       }
+      },
+      "base_revision_id": null,
+      "proposed_revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+      "proposed_revision": {
+       "id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+       "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+       "revision_number": 1,
+       "origin": "user",
+       "angle_of_attack_deg": 5.0,
+       "freestream_velocity_m_s": 30.0,
+       "density_kg_m3": 1.225,
+       "kinematic_viscosity_m2_s": 1.5e-05,
+       "chord_m": 1.0,
+       "span_m": 1.0,
+       "reference_area_m2": 1.0,
+       "reynolds_number": 2000000.0,
+       "mesh_cells": 80640,
+       "configuration": {
+        "mesh": {
+         "cells": 80640,
+         "variant": "revised",
+         "radial_layers": 112,
+         "wake_intervals_per_side": 200,
+         "surface_intervals_per_side": 160
+        },
+        "schema": 1,
+        "solver": {
+         "algorithm": "steady SIMPLE",
+         "iterations": 2000,
+         "application": "simpleFoam",
+         "openfoam_version": "v1912",
+         "turbulence_model": "kOmegaSST"
+        },
+        "derived": {
+         "drag_direction": [
+          0.9961946980917455,
+          0.08715574274765817,
+          0.0
+         ],
+         "lift_direction": [
+          -0.08715574274765817,
+          0.9961946980917455,
+          0.0
+         ],
+         "reference_area": 1.0,
+         "reynolds_number": 2000000.0,
+         "dynamic_pressure": 551.25,
+         "velocity_components": [
+          29.885840942752367,
+          2.614672282429745,
+          0.0
+         ],
+         "kinematic_dynamic_pressure": 450.0
+        },
+        "physical": {
+         "span": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "chord": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "density": {
+          "unit": "kg/m^3",
+          "value": 1.225
+         },
+         "angle_of_attack": {
+          "unit": "deg",
+          "value": 5.0
+         },
+         "freestream_velocity": {
+          "unit": "m/s",
+          "value": 30.0
+         },
+         "kinematic_viscosity": {
+          "unit": "m^2/s",
+          "value": 1.5e-05
+         }
+        },
+        "template": {
+         "key": "naca0012",
+         "version": "1.0.0",
+         "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+        },
+        "assumptions": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ],
+        "conventions": {
+         "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+         "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+        },
+        "input_sha256": {
+         "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+         "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+         "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+         "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+         "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+         "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+         "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+         "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+         "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+         "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+         "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+         "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+        },
+        "boundary_conditions": {
+         "outlet": "zero gradient, fixed pressure of 0",
+         "airfoil": "no slip, wall functions for k, omega and nut",
+         "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+         "frontAndBack": "empty, two-dimensional"
+        }
+       },
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "created_at": "2026-12-27T13:42:17.877708Z"
+      },
+      "differences": [
+       {
+        "field": "assumptions",
+        "previous": null,
+        "proposed": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ]
+       },
+       {
+        "field": "boundary_conditions/airfoil",
+        "previous": null,
+        "proposed": "no slip, wall functions for k, omega and nut"
+       },
+       {
+        "field": "boundary_conditions/farfield",
+        "previous": null,
+        "proposed": "freestream velocity and turbulence, freestreamPressure of 0"
+       },
+       {
+        "field": "boundary_conditions/frontAndBack",
+        "previous": null,
+        "proposed": "empty, two-dimensional"
+       },
+       {
+        "field": "boundary_conditions/outlet",
+        "previous": null,
+        "proposed": "zero gradient, fixed pressure of 0"
+       },
+       {
+        "field": "conventions/aerofoil",
+        "previous": null,
+        "proposed": "fixed; the freestream, lift and drag axes rotate together"
+       },
+       {
+        "field": "conventions/pitching_moment",
+        "previous": null,
+        "proposed": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       {
+        "field": "derived/drag_direction",
+        "previous": null,
+        "proposed": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/dynamic_pressure",
+        "previous": null,
+        "proposed": 551.25
+       },
+       {
+        "field": "derived/kinematic_dynamic_pressure",
+        "previous": null,
+        "proposed": 450.0
+       },
+       {
+        "field": "derived/lift_direction",
+        "previous": null,
+        "proposed": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/reference_area",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "derived/reynolds_number",
+        "previous": null,
+        "proposed": 2000000.0
+       },
+       {
+        "field": "derived/velocity_components",
+        "previous": null,
+        "proposed": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ]
+       },
+       {
+        "field": "input_sha256/0/U",
+        "previous": null,
+        "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+       },
+       {
+        "field": "input_sha256/0/k",
+        "previous": null,
+        "proposed": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e"
+       },
+       {
+        "field": "input_sha256/0/nut",
+        "previous": null,
+        "proposed": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65"
+       },
+       {
+        "field": "input_sha256/0/omega",
+        "previous": null,
+        "proposed": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00"
+       },
+       {
+        "field": "input_sha256/0/p",
+        "previous": null,
+        "proposed": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4"
+       },
+       {
+        "field": "input_sha256/constant/transportProperties",
+        "previous": null,
+        "proposed": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979"
+       },
+       {
+        "field": "input_sha256/constant/turbulenceProperties",
+        "previous": null,
+        "proposed": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       {
+        "field": "input_sha256/proposal.json",
+        "previous": null,
+        "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+       },
+       {
+        "field": "input_sha256/system/blockMeshDict",
+        "previous": null,
+        "proposed": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2"
+       },
+       {
+        "field": "input_sha256/system/controlDict",
+        "previous": null,
+        "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+       },
+       {
+        "field": "input_sha256/system/fvSchemes",
+        "previous": null,
+        "proposed": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62"
+       },
+       {
+        "field": "input_sha256/system/fvSolution",
+        "previous": null,
+        "proposed": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+       },
+       {
+        "field": "mesh/cells",
+        "previous": null,
+        "proposed": 80640
+       },
+       {
+        "field": "mesh/radial_layers",
+        "previous": null,
+        "proposed": 112
+       },
+       {
+        "field": "mesh/surface_intervals_per_side",
+        "previous": null,
+        "proposed": 160
+       },
+       {
+        "field": "mesh/variant",
+        "previous": null,
+        "proposed": "revised"
+       },
+       {
+        "field": "mesh/wake_intervals_per_side",
+        "previous": null,
+        "proposed": 200
+       },
+       {
+        "field": "physical/angle_of_attack/unit",
+        "previous": null,
+        "proposed": "deg"
+       },
+       {
+        "field": "physical/angle_of_attack/value",
+        "previous": null,
+        "proposed": 5.0
+       },
+       {
+        "field": "physical/chord/unit",
+        "previous": null,
+        "proposed": "m"
+       },
+       {
+        "field": "physical/chord/value",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "physical/density/unit",
+        "previous": null,
+        "proposed": "kg/m^3"
+       },
+       {
+        "field": "physical/density/value",
+        "previous": null,
+        "proposed": 1.225
+       },
+       {
+        "field": "physical/freestream_velocity/unit",
+        "previous": null,
+        "proposed": "m/s"
+       },
+       {
+        "field": "physical/freestream_velocity/value",
+        "previous": null,
+        "proposed": 30.0
+       },
+       {
+        "field": "physical/kinematic_viscosity/unit",
+        "previous": null,
+        "proposed": "m^2/s"
+       },
+       {
+        "field": "physical/kinematic_viscosity/value",
+        "previous": null,
+        "proposed": 1.5e-05
+       },
+       {
+        "field": "physical/span/unit",
+        "previous": null,
+        "proposed": "m"
+       },
+       {
+        "field": "physical/span/value",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "schema",
+        "previous": null,
+        "proposed": 1
+       },
+       {
+        "field": "solver/algorithm",
+        "previous": null,
+        "proposed": "steady SIMPLE"
+       },
+       {
+        "field": "solver/application",
+        "previous": null,
+        "proposed": "simpleFoam"
+       },
+       {
+        "field": "solver/iterations",
+        "previous": null,
+        "proposed": 2000
+       },
+       {
+        "field": "solver/openfoam_version",
+        "previous": null,
+        "proposed": "v1912"
+       },
+       {
+        "field": "solver/turbulence_model",
+        "previous": null,
+        "proposed": "kOmegaSST"
+       },
+       {
+        "field": "template/definition_sha256",
+        "previous": null,
+        "proposed": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       {
+        "field": "template/key",
+        "previous": null,
+        "proposed": "naca0012"
+       },
+       {
+        "field": "template/version",
+        "previous": null,
+        "proposed": "1.0.0"
+       }
+      ],
+      "validation": {
+       "valid": true,
+       "issues": [],
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [
+        {
+         "code": "mesh_independence_unverified",
+         "field": "mesh",
+         "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "experimental_validation_outstanding",
+         "field": null,
+         "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "fully_turbulent_assumption",
+         "field": null,
+         "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "suction_peak_low_yplus",
+         "field": "mesh",
+         "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+         "category": "engineering_warning"
+        }
+       ],
+       "classification": "supported",
+       "defaulted_parameters": [
+        "freestream_velocity",
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": {
+       "id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+       "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+       "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "decision": "approved",
+       "scope": "configuration",
+       "reviewer": "local-developer",
+       "identity_kind": "local_development",
+       "comment": null,
+       "created_at": "2026-12-27T13:42:20.672062Z"
+      },
+      "created_at": "2026-12-27T13:42:17.130912Z",
+      "updated_at": "2026-12-27T13:42:20.672062Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/cases/ff5354fd-812c-4da9-8f7c-6907b2987919/revisions?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+      "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+      "revision_number": 1,
+      "origin": "user",
+      "angle_of_attack_deg": 5.0,
+      "freestream_velocity_m_s": 30.0,
+      "density_kg_m3": 1.225,
+      "kinematic_viscosity_m2_s": 1.5e-05,
+      "chord_m": 1.0,
+      "span_m": 1.0,
+      "reference_area_m2": 1.0,
+      "reynolds_number": 2000000.0,
+      "mesh_cells": 80640,
+      "configuration": {
+       "mesh": {
+        "cells": 80640,
+        "variant": "revised",
+        "radial_layers": 112,
+        "wake_intervals_per_side": 200,
+        "surface_intervals_per_side": 160
+       },
+       "schema": 1,
+       "solver": {
+        "algorithm": "steady SIMPLE",
+        "iterations": 2000,
+        "application": "simpleFoam",
+        "openfoam_version": "v1912",
+        "turbulence_model": "kOmegaSST"
+       },
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "physical": {
+        "span": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "chord": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "density": {
+         "unit": "kg/m^3",
+         "value": 1.225
+        },
+        "angle_of_attack": {
+         "unit": "deg",
+         "value": 5.0
+        },
+        "freestream_velocity": {
+         "unit": "m/s",
+         "value": 30.0
+        },
+        "kinematic_viscosity": {
+         "unit": "m^2/s",
+         "value": 1.5e-05
+        }
+       },
+       "template": {
+        "key": "naca0012",
+        "version": "1.0.0",
+        "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       "assumptions": [
+        "steady, incompressible, two-dimensional flow",
+        "fully turbulent, transition is not modelled",
+        "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+       ],
+       "conventions": {
+        "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+        "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       "input_sha256": {
+        "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+        "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+        "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+        "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+        "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+        "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+        "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+        "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+        "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+        "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+        "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+        "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       "boundary_conditions": {
+        "outlet": "zero gradient, fixed pressure of 0",
+        "airfoil": "no slip, wall functions for k, omega and nut",
+        "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+        "frontAndBack": "empty, two-dimensional"
+       }
+      },
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "created_at": "2026-12-27T13:42:17.877708Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/runs?case_id=ff5354fd-812c-4da9-8f7c-6907b2987919&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [],
+    "total": 0,
+    "limit": 100,
+    "offset": 0
+   }
+  }
+ },
+ "afterAnotherApproval": {
+  "/proposals?case_id=ff5354fd-812c-4da9-8f7c-6907b2987919&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+      "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+      "status": "SUPERSEDED",
+      "original_request": "5 degrees, please.",
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       }
+      },
+      "base_revision_id": null,
+      "proposed_revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+      "proposed_revision": {
+       "id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+       "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+       "revision_number": 1,
+       "origin": "user",
+       "angle_of_attack_deg": 5.0,
+       "freestream_velocity_m_s": 30.0,
+       "density_kg_m3": 1.225,
+       "kinematic_viscosity_m2_s": 1.5e-05,
+       "chord_m": 1.0,
+       "span_m": 1.0,
+       "reference_area_m2": 1.0,
+       "reynolds_number": 2000000.0,
+       "mesh_cells": 80640,
+       "configuration": {
+        "mesh": {
+         "cells": 80640,
+         "variant": "revised",
+         "radial_layers": 112,
+         "wake_intervals_per_side": 200,
+         "surface_intervals_per_side": 160
+        },
+        "schema": 1,
+        "solver": {
+         "algorithm": "steady SIMPLE",
+         "iterations": 2000,
+         "application": "simpleFoam",
+         "openfoam_version": "v1912",
+         "turbulence_model": "kOmegaSST"
+        },
+        "derived": {
+         "drag_direction": [
+          0.9961946980917455,
+          0.08715574274765817,
+          0.0
+         ],
+         "lift_direction": [
+          -0.08715574274765817,
+          0.9961946980917455,
+          0.0
+         ],
+         "reference_area": 1.0,
+         "reynolds_number": 2000000.0,
+         "dynamic_pressure": 551.25,
+         "velocity_components": [
+          29.885840942752367,
+          2.614672282429745,
+          0.0
+         ],
+         "kinematic_dynamic_pressure": 450.0
+        },
+        "physical": {
+         "span": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "chord": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "density": {
+          "unit": "kg/m^3",
+          "value": 1.225
+         },
+         "angle_of_attack": {
+          "unit": "deg",
+          "value": 5.0
+         },
+         "freestream_velocity": {
+          "unit": "m/s",
+          "value": 30.0
+         },
+         "kinematic_viscosity": {
+          "unit": "m^2/s",
+          "value": 1.5e-05
+         }
+        },
+        "template": {
+         "key": "naca0012",
+         "version": "1.0.0",
+         "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+        },
+        "assumptions": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ],
+        "conventions": {
+         "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+         "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+        },
+        "input_sha256": {
+         "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+         "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+         "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+         "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+         "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+         "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+         "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+         "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+         "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+         "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+         "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+         "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+        },
+        "boundary_conditions": {
+         "outlet": "zero gradient, fixed pressure of 0",
+         "airfoil": "no slip, wall functions for k, omega and nut",
+         "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+         "frontAndBack": "empty, two-dimensional"
+        }
+       },
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "created_at": "2026-12-27T13:42:17.877708Z"
+      },
+      "differences": [
+       {
+        "field": "assumptions",
+        "previous": null,
+        "proposed": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ]
+       },
+       {
+        "field": "boundary_conditions/airfoil",
+        "previous": null,
+        "proposed": "no slip, wall functions for k, omega and nut"
+       },
+       {
+        "field": "boundary_conditions/farfield",
+        "previous": null,
+        "proposed": "freestream velocity and turbulence, freestreamPressure of 0"
+       },
+       {
+        "field": "boundary_conditions/frontAndBack",
+        "previous": null,
+        "proposed": "empty, two-dimensional"
+       },
+       {
+        "field": "boundary_conditions/outlet",
+        "previous": null,
+        "proposed": "zero gradient, fixed pressure of 0"
+       },
+       {
+        "field": "conventions/aerofoil",
+        "previous": null,
+        "proposed": "fixed; the freestream, lift and drag axes rotate together"
+       },
+       {
+        "field": "conventions/pitching_moment",
+        "previous": null,
+        "proposed": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       {
+        "field": "derived/drag_direction",
+        "previous": null,
+        "proposed": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/dynamic_pressure",
+        "previous": null,
+        "proposed": 551.25
+       },
+       {
+        "field": "derived/kinematic_dynamic_pressure",
+        "previous": null,
+        "proposed": 450.0
+       },
+       {
+        "field": "derived/lift_direction",
+        "previous": null,
+        "proposed": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/reference_area",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "derived/reynolds_number",
+        "previous": null,
+        "proposed": 2000000.0
+       },
+       {
+        "field": "derived/velocity_components",
+        "previous": null,
+        "proposed": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ]
+       },
+       {
+        "field": "input_sha256/0/U",
+        "previous": null,
+        "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+       },
+       {
+        "field": "input_sha256/0/k",
+        "previous": null,
+        "proposed": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e"
+       },
+       {
+        "field": "input_sha256/0/nut",
+        "previous": null,
+        "proposed": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65"
+       },
+       {
+        "field": "input_sha256/0/omega",
+        "previous": null,
+        "proposed": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00"
+       },
+       {
+        "field": "input_sha256/0/p",
+        "previous": null,
+        "proposed": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4"
+       },
+       {
+        "field": "input_sha256/constant/transportProperties",
+        "previous": null,
+        "proposed": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979"
+       },
+       {
+        "field": "input_sha256/constant/turbulenceProperties",
+        "previous": null,
+        "proposed": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       {
+        "field": "input_sha256/proposal.json",
+        "previous": null,
+        "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+       },
+       {
+        "field": "input_sha256/system/blockMeshDict",
+        "previous": null,
+        "proposed": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2"
+       },
+       {
+        "field": "input_sha256/system/controlDict",
+        "previous": null,
+        "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+       },
+       {
+        "field": "input_sha256/system/fvSchemes",
+        "previous": null,
+        "proposed": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62"
+       },
+       {
+        "field": "input_sha256/system/fvSolution",
+        "previous": null,
+        "proposed": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+       },
+       {
+        "field": "mesh/cells",
+        "previous": null,
+        "proposed": 80640
+       },
+       {
+        "field": "mesh/radial_layers",
+        "previous": null,
+        "proposed": 112
+       },
+       {
+        "field": "mesh/surface_intervals_per_side",
+        "previous": null,
+        "proposed": 160
+       },
+       {
+        "field": "mesh/variant",
+        "previous": null,
+        "proposed": "revised"
+       },
+       {
+        "field": "mesh/wake_intervals_per_side",
+        "previous": null,
+        "proposed": 200
+       },
+       {
+        "field": "physical/angle_of_attack/unit",
+        "previous": null,
+        "proposed": "deg"
+       },
+       {
+        "field": "physical/angle_of_attack/value",
+        "previous": null,
+        "proposed": 5.0
+       },
+       {
+        "field": "physical/chord/unit",
+        "previous": null,
+        "proposed": "m"
+       },
+       {
+        "field": "physical/chord/value",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "physical/density/unit",
+        "previous": null,
+        "proposed": "kg/m^3"
+       },
+       {
+        "field": "physical/density/value",
+        "previous": null,
+        "proposed": 1.225
+       },
+       {
+        "field": "physical/freestream_velocity/unit",
+        "previous": null,
+        "proposed": "m/s"
+       },
+       {
+        "field": "physical/freestream_velocity/value",
+        "previous": null,
+        "proposed": 30.0
+       },
+       {
+        "field": "physical/kinematic_viscosity/unit",
+        "previous": null,
+        "proposed": "m^2/s"
+       },
+       {
+        "field": "physical/kinematic_viscosity/value",
+        "previous": null,
+        "proposed": 1.5e-05
+       },
+       {
+        "field": "physical/span/unit",
+        "previous": null,
+        "proposed": "m"
+       },
+       {
+        "field": "physical/span/value",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "schema",
+        "previous": null,
+        "proposed": 1
+       },
+       {
+        "field": "solver/algorithm",
+        "previous": null,
+        "proposed": "steady SIMPLE"
+       },
+       {
+        "field": "solver/application",
+        "previous": null,
+        "proposed": "simpleFoam"
+       },
+       {
+        "field": "solver/iterations",
+        "previous": null,
+        "proposed": 2000
+       },
+       {
+        "field": "solver/openfoam_version",
+        "previous": null,
+        "proposed": "v1912"
+       },
+       {
+        "field": "solver/turbulence_model",
+        "previous": null,
+        "proposed": "kOmegaSST"
+       },
+       {
+        "field": "template/definition_sha256",
+        "previous": null,
+        "proposed": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       {
+        "field": "template/key",
+        "previous": null,
+        "proposed": "naca0012"
+       },
+       {
+        "field": "template/version",
+        "previous": null,
+        "proposed": "1.0.0"
+       }
+      ],
+      "validation": {
+       "valid": true,
+       "issues": [],
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [
+        {
+         "code": "mesh_independence_unverified",
+         "field": "mesh",
+         "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "experimental_validation_outstanding",
+         "field": null,
+         "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "fully_turbulent_assumption",
+         "field": null,
+         "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "suction_peak_low_yplus",
+         "field": "mesh",
+         "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+         "category": "engineering_warning"
+        }
+       ],
+       "classification": "supported",
+       "defaulted_parameters": [
+        "freestream_velocity",
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": {
+       "id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+       "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+       "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "decision": "approved",
+       "scope": "configuration",
+       "reviewer": "local-developer",
+       "identity_kind": "local_development",
+       "comment": null,
+       "created_at": "2026-12-27T13:42:20.672062Z"
+      },
+      "created_at": "2026-12-27T13:42:17.130912Z",
+      "updated_at": "2026-12-27T13:44:27.268504Z"
+     },
+     {
+      "id": "83debcbb-37ce-4cb2-95fc-8daa2acae6f8",
+      "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+      "status": "APPROVED",
+      "original_request": null,
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 0.0
+       }
+      },
+      "base_revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+      "proposed_revision_id": "d7baf10a-3d38-44da-9ab5-1a482e38cf84",
+      "proposed_revision": {
+       "id": "d7baf10a-3d38-44da-9ab5-1a482e38cf84",
+       "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+       "revision_number": 2,
+       "origin": "user",
+       "angle_of_attack_deg": 0.0,
+       "freestream_velocity_m_s": 30.0,
+       "density_kg_m3": 1.225,
+       "kinematic_viscosity_m2_s": 1.5e-05,
+       "chord_m": 1.0,
+       "span_m": 1.0,
+       "reference_area_m2": 1.0,
+       "reynolds_number": 2000000.0,
+       "mesh_cells": 80640,
+       "configuration": {
+        "mesh": {
+         "cells": 80640,
+         "variant": "revised",
+         "radial_layers": 112,
+         "wake_intervals_per_side": 200,
+         "surface_intervals_per_side": 160
+        },
+        "schema": 1,
+        "solver": {
+         "algorithm": "steady SIMPLE",
+         "iterations": 2000,
+         "application": "simpleFoam",
+         "openfoam_version": "v1912",
+         "turbulence_model": "kOmegaSST"
+        },
+        "derived": {
+         "drag_direction": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "lift_direction": [
+          0.0,
+          1.0,
+          0.0
+         ],
+         "reference_area": 1.0,
+         "reynolds_number": 2000000.0,
+         "dynamic_pressure": 551.25,
+         "velocity_components": [
+          30.0,
+          0.0,
+          0.0
+         ],
+         "kinematic_dynamic_pressure": 450.0
+        },
+        "physical": {
+         "span": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "chord": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "density": {
+          "unit": "kg/m^3",
+          "value": 1.225
+         },
+         "angle_of_attack": {
+          "unit": "deg",
+          "value": 0.0
+         },
+         "freestream_velocity": {
+          "unit": "m/s",
+          "value": 30.0
+         },
+         "kinematic_viscosity": {
+          "unit": "m^2/s",
+          "value": 1.5e-05
+         }
+        },
+        "template": {
+         "key": "naca0012",
+         "version": "1.0.0",
+         "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+        },
+        "assumptions": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ],
+        "conventions": {
+         "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+         "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+        },
+        "input_sha256": {
+         "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+         "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+         "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+         "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+         "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+         "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+         "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+         "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+         "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+         "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+         "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+         "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+        },
+        "boundary_conditions": {
+         "outlet": "zero gradient, fixed pressure of 0",
+         "airfoil": "no slip, wall functions for k, omega and nut",
+         "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+         "frontAndBack": "empty, two-dimensional"
+        }
+       },
+       "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+       "created_at": "2026-12-27T13:44:26.694369Z"
+      },
+      "differences": [
+       {
+        "field": "derived/drag_direction",
+        "previous": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "proposed": [
+         1.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/lift_direction",
+        "previous": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "proposed": [
+         0.0,
+         1.0,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/velocity_components",
+        "previous": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "proposed": [
+         30.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "field": "input_sha256/0/U",
+        "previous": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+        "proposed": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0"
+       },
+       {
+        "field": "input_sha256/proposal.json",
+        "previous": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+        "proposed": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388"
+       },
+       {
+        "field": "input_sha256/system/controlDict",
+        "previous": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+        "proposed": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683"
+       },
+       {
+        "field": "physical/angle_of_attack/value",
+        "previous": 5.0,
+        "proposed": 0.0
+       }
+      ],
+      "validation": {
+       "valid": true,
+       "issues": [],
+       "derived": {
+        "drag_direction": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "lift_direction": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         30.0,
+         0.0,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [
+        {
+         "code": "mesh_independence_unverified",
+         "field": "mesh",
+         "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "experimental_validation_outstanding",
+         "field": null,
+         "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "fully_turbulent_assumption",
+         "field": null,
+         "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+         "category": "engineering_warning"
+        }
+       ],
+       "classification": "supported",
+       "defaulted_parameters": [
+        "freestream_velocity",
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": {
+       "id": "ab15c07e-f407-4a5d-a020-2246ba3490e9",
+       "proposal_id": "83debcbb-37ce-4cb2-95fc-8daa2acae6f8",
+       "revision_id": "d7baf10a-3d38-44da-9ab5-1a482e38cf84",
+       "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+       "decision": "approved",
+       "scope": "configuration",
+       "reviewer": "local-developer",
+       "identity_kind": "local_development",
+       "comment": null,
+       "created_at": "2026-12-27T13:44:27.268504Z"
+      },
+      "created_at": "2026-12-27T13:44:26.172256Z",
+      "updated_at": "2026-12-27T13:44:27.268504Z"
+     }
+    ],
+    "total": 2,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/cases/ff5354fd-812c-4da9-8f7c-6907b2987919/revisions?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+      "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+      "revision_number": 1,
+      "origin": "user",
+      "angle_of_attack_deg": 5.0,
+      "freestream_velocity_m_s": 30.0,
+      "density_kg_m3": 1.225,
+      "kinematic_viscosity_m2_s": 1.5e-05,
+      "chord_m": 1.0,
+      "span_m": 1.0,
+      "reference_area_m2": 1.0,
+      "reynolds_number": 2000000.0,
+      "mesh_cells": 80640,
+      "configuration": {
+       "mesh": {
+        "cells": 80640,
+        "variant": "revised",
+        "radial_layers": 112,
+        "wake_intervals_per_side": 200,
+        "surface_intervals_per_side": 160
+       },
+       "schema": 1,
+       "solver": {
+        "algorithm": "steady SIMPLE",
+        "iterations": 2000,
+        "application": "simpleFoam",
+        "openfoam_version": "v1912",
+        "turbulence_model": "kOmegaSST"
+       },
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "physical": {
+        "span": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "chord": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "density": {
+         "unit": "kg/m^3",
+         "value": 1.225
+        },
+        "angle_of_attack": {
+         "unit": "deg",
+         "value": 5.0
+        },
+        "freestream_velocity": {
+         "unit": "m/s",
+         "value": 30.0
+        },
+        "kinematic_viscosity": {
+         "unit": "m^2/s",
+         "value": 1.5e-05
+        }
+       },
+       "template": {
+        "key": "naca0012",
+        "version": "1.0.0",
+        "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       "assumptions": [
+        "steady, incompressible, two-dimensional flow",
+        "fully turbulent, transition is not modelled",
+        "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+       ],
+       "conventions": {
+        "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+        "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       "input_sha256": {
+        "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+        "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+        "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+        "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+        "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+        "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+        "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+        "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+        "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+        "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+        "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+        "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       "boundary_conditions": {
+        "outlet": "zero gradient, fixed pressure of 0",
+        "airfoil": "no slip, wall functions for k, omega and nut",
+        "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+        "frontAndBack": "empty, two-dimensional"
+       }
+      },
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "created_at": "2026-12-27T13:42:17.877708Z"
+     },
+     {
+      "id": "d7baf10a-3d38-44da-9ab5-1a482e38cf84",
+      "case_id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+      "revision_number": 2,
+      "origin": "user",
+      "angle_of_attack_deg": 0.0,
+      "freestream_velocity_m_s": 30.0,
+      "density_kg_m3": 1.225,
+      "kinematic_viscosity_m2_s": 1.5e-05,
+      "chord_m": 1.0,
+      "span_m": 1.0,
+      "reference_area_m2": 1.0,
+      "reynolds_number": 2000000.0,
+      "mesh_cells": 80640,
+      "configuration": {
+       "mesh": {
+        "cells": 80640,
+        "variant": "revised",
+        "radial_layers": 112,
+        "wake_intervals_per_side": 200,
+        "surface_intervals_per_side": 160
+       },
+       "schema": 1,
+       "solver": {
+        "algorithm": "steady SIMPLE",
+        "iterations": 2000,
+        "application": "simpleFoam",
+        "openfoam_version": "v1912",
+        "turbulence_model": "kOmegaSST"
+       },
+       "derived": {
+        "drag_direction": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "lift_direction": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         30.0,
+         0.0,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "physical": {
+        "span": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "chord": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "density": {
+         "unit": "kg/m^3",
+         "value": 1.225
+        },
+        "angle_of_attack": {
+         "unit": "deg",
+         "value": 0.0
+        },
+        "freestream_velocity": {
+         "unit": "m/s",
+         "value": 30.0
+        },
+        "kinematic_viscosity": {
+         "unit": "m^2/s",
+         "value": 1.5e-05
+        }
+       },
+       "template": {
+        "key": "naca0012",
+        "version": "1.0.0",
+        "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       "assumptions": [
+        "steady, incompressible, two-dimensional flow",
+        "fully turbulent, transition is not modelled",
+        "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+       ],
+       "conventions": {
+        "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+        "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       "input_sha256": {
+        "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+        "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+        "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+        "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+        "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+        "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+        "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+        "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+        "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+        "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+        "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+        "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       "boundary_conditions": {
+        "outlet": "zero gradient, fixed pressure of 0",
+        "airfoil": "no slip, wall functions for k, omega and nut",
+        "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+        "frontAndBack": "empty, two-dimensional"
+       }
+      },
+      "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+      "created_at": "2026-12-27T13:44:26.694369Z"
+     }
+    ],
+    "total": 2,
+    "limit": 100,
+    "offset": 0
+   }
+  }
+ },
+ "states": {
+  "preparing": {
+   "execution": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "PREPARING",
+    "status_detail": null,
+    "result_origin": null,
+    "plan_sha256": null,
+    "input_manifest_sha256": null,
+    "mesh_sha256": null,
+    "environment_image": null,
+    "solver_name": null,
+    "solver_version": null,
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:21.599538Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:21.635579Z"
+    }
+   ]
+  },
+  "awaiting": {
+   "execution": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "AWAITING_EXECUTION_APPROVAL",
+    "status_detail": {
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "result_origin": "synthetic"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:39.437338Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:21.635579Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:42:40.939542Z"
+    }
+   ]
+  },
+  "authorised": {
+   "execution": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "AUTHORISED",
+    "status_detail": {
+     "reviewer": "local-developer",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "8a446866-8d00-4e32-b6af-87f93ad6dec8",
+     "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Mesh and hashes checked.",
+     "created_at": "2026-12-27T13:42:43.019754Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:43.019754Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:21.635579Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:42:40.939542Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926"
+     },
+     "occurred_at": "2026-12-27T13:42:43.035032Z"
+    }
+   ]
+  },
+  "queued": {
+   "execution": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "QUEUED",
+    "status_detail": {},
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "8a446866-8d00-4e32-b6af-87f93ad6dec8",
+     "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Mesh and hashes checked.",
+     "created_at": "2026-12-27T13:42:43.019754Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:45.282418Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:21.635579Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:42:40.939542Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926"
+     },
+     "occurred_at": "2026-12-27T13:42:43.035032Z"
+    },
+    {
+     "sequence": 4,
+     "from_status": "AUTHORISED",
+     "to_status": "QUEUED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:45.291299Z"
+    }
+   ]
+  },
+  "cancelled": {
+   "execution": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "CANCELLED",
+    "status_detail": {
+     "code": "cancelled_by_request",
+     "message": "Not today.",
+     "reviewer": "local-developer"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "8a446866-8d00-4e32-b6af-87f93ad6dec8",
+     "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Mesh and hashes checked.",
+     "created_at": "2026-12-27T13:42:43.019754Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:46.335445Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:21.635579Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:42:40.939542Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926"
+     },
+     "occurred_at": "2026-12-27T13:42:43.035032Z"
+    },
+    {
+     "sequence": 4,
+     "from_status": "AUTHORISED",
+     "to_status": "QUEUED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:45.291299Z"
+    },
+    {
+     "sequence": 5,
+     "from_status": "QUEUED",
+     "to_status": "CANCELLED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "code": "cancelled_by_request",
+      "message": "Not today.",
+      "reviewer": "local-developer"
+     },
+     "occurred_at": "2026-12-27T13:42:46.339264Z"
+    }
+   ]
+  },
+  "rejected": {
+   "execution": {
+    "id": "566b817b-a361-4afb-a824-16f2a82551e9",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "REJECTED",
+    "status_detail": {
+     "reviewer": "local-developer",
+     "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "de474113-c606-4e61-996f-dd986a2b065f",
+     "execution_id": "566b817b-a361-4afb-a824-16f2a82551e9",
+     "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+     "decision": "rejected",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Built from an unclean checkout.",
+     "created_at": "2026-12-27T13:43:05.182836Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:48.649883Z",
+    "updated_at": "2026-12-27T13:43:05.182836Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:48.660194Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:43:03.788480Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "REJECTED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7"
+     },
+     "occurred_at": "2026-12-27T13:43:05.187226Z"
+    }
+   ]
+  },
+  "preparationFailed": {
+   "execution": {
+    "id": "416cc4b6-4155-4029-ace1-a4defd3857fd",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "FAILED",
+    "status_detail": {
+     "code": "preparation_failed",
+     "message": "Meshing failed. See prepared/prepare.log."
+    },
+    "result_origin": null,
+    "plan_sha256": null,
+    "input_manifest_sha256": null,
+    "mesh_sha256": null,
+    "environment_image": null,
+    "solver_name": null,
+    "solver_version": null,
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": "worker-20261227T134306Z-2008479",
+    "claimed_at": "2026-12-27T13:43:08.551583Z",
+    "heartbeat_at": "2026-12-27T13:43:11.207540Z",
+    "run_id": null,
+    "created_at": "2026-12-27T13:43:06.327644Z",
+    "updated_at": "2026-12-27T13:43:11.203272Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:06.336877Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "FAILED",
+     "actor": "ec_worker",
+     "worker": "worker-20261227T134306Z-2008479",
+     "detail": {
+      "code": "preparation_failed",
+      "message": "Meshing failed. See prepared/prepare.log."
+     },
+     "occurred_at": "2026-12-27T13:43:11.226416Z"
+    }
+   ]
+  },
+  "claimed": {
+   "execution": {
+    "id": "c5686bca-2d8b-4de6-927d-ea1741e3b728",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "CLAIMED",
+    "status_detail": {},
+    "result_origin": "synthetic",
+    "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "6c14db2c-351f-4c4b-a2de-8afcb49b51c9",
+     "execution_id": "c5686bca-2d8b-4de6-927d-ea1741e3b728",
+     "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": null,
+     "created_at": "2026-12-27T13:43:28.699146Z"
+    },
+    "worker": "worker-recording",
+    "claimed_at": "2026-12-27T13:43:32.743402Z",
+    "heartbeat_at": "2026-12-27T13:43:32.743402Z",
+    "run_id": null,
+    "created_at": "2026-12-27T13:43:12.781806Z",
+    "updated_at": "2026-12-27T13:43:31.078029Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:12.791025Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:43:27.213865Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2"
+     },
+     "occurred_at": "2026-12-27T13:43:28.707618Z"
+    },
+    {
+     "sequence": 4,
+     "from_status": "AUTHORISED",
+     "to_status": "QUEUED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:29.232169Z"
+    },
+    {
+     "sequence": 5,
+     "from_status": "QUEUED",
+     "to_status": "CLAIMED",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:32.747324Z"
+    }
+   ]
+  },
+  "revalidationFailed": {
+   "execution": {
+    "id": "c5686bca-2d8b-4de6-927d-ea1741e3b728",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "FAILED",
+    "status_detail": {
+     "code": "revalidation_failed",
+     "message": "The prepared case failed verification. Input hash or file list changed. Stop and prepare a new review."
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "6c14db2c-351f-4c4b-a2de-8afcb49b51c9",
+     "execution_id": "c5686bca-2d8b-4de6-927d-ea1741e3b728",
+     "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": null,
+     "created_at": "2026-12-27T13:43:28.699146Z"
+    },
+    "worker": "worker-recording",
+    "claimed_at": "2026-12-27T13:43:32.743402Z",
+    "heartbeat_at": "2026-12-27T13:43:32.743402Z",
+    "run_id": null,
+    "created_at": "2026-12-27T13:43:12.781806Z",
+    "updated_at": "2026-12-27T13:43:36.349622Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:12.791025Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:43:27.213865Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2"
+     },
+     "occurred_at": "2026-12-27T13:43:28.707618Z"
+    },
+    {
+     "sequence": 4,
+     "from_status": "AUTHORISED",
+     "to_status": "QUEUED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:29.232169Z"
+    },
+    {
+     "sequence": 5,
+     "from_status": "QUEUED",
+     "to_status": "CLAIMED",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:32.747324Z"
+    },
+    {
+     "sequence": 6,
+     "from_status": "CLAIMED",
+     "to_status": "FAILED",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {
+      "code": "revalidation_failed",
+      "message": "The prepared case failed verification. Input hash or file list changed. Stop and prepare a new review."
+     },
+     "occurred_at": "2026-12-27T13:43:37.794141Z"
+    }
+   ]
+  },
+  "launching": {
+   "execution": {
+    "id": "f9252f0d-402c-43f0-b6ac-ae008545613d",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "LAUNCHING",
+    "status_detail": {
+     "typed_approval": "required"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "99ae27ae-f1f5-4585-af61-cbb5d1e07b93",
+     "execution_id": "f9252f0d-402c-43f0-b6ac-ae008545613d",
+     "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": null,
+     "created_at": "2026-12-27T13:43:55.541770Z"
+    },
+    "worker": "worker-recording",
+    "claimed_at": "2026-12-27T13:43:59.009743Z",
+    "heartbeat_at": "2026-12-27T13:43:59.009743Z",
+    "run_id": null,
+    "created_at": "2026-12-27T13:43:39.257821Z",
+    "updated_at": "2026-12-27T13:44:01.654509Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:39.267808Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:43:54.059515Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e"
+     },
+     "occurred_at": "2026-12-27T13:43:55.550631Z"
+    },
+    {
+     "sequence": 4,
+     "from_status": "AUTHORISED",
+     "to_status": "QUEUED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:56.070907Z"
+    },
+    {
+     "sequence": 5,
+     "from_status": "QUEUED",
+     "to_status": "CLAIMED",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:59.013232Z"
+    },
+    {
+     "sequence": 6,
+     "from_status": "CLAIMED",
+     "to_status": "LAUNCHING",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {
+      "typed_approval": "required"
+     },
+     "occurred_at": "2026-12-27T13:44:03.132738Z"
+    }
+   ]
+  },
+  "notTyped": {
+   "execution": {
+    "id": "f9252f0d-402c-43f0-b6ac-ae008545613d",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "CANCELLED",
+    "status_detail": {
+     "code": "typed_approval_not_given",
+     "message": "Nobody typed the approval phrase."
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "99ae27ae-f1f5-4585-af61-cbb5d1e07b93",
+     "execution_id": "f9252f0d-402c-43f0-b6ac-ae008545613d",
+     "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": null,
+     "created_at": "2026-12-27T13:43:55.541770Z"
+    },
+    "worker": "worker-recording",
+    "claimed_at": "2026-12-27T13:43:59.009743Z",
+    "heartbeat_at": "2026-12-27T13:43:59.009743Z",
+    "run_id": null,
+    "created_at": "2026-12-27T13:43:39.257821Z",
+    "updated_at": "2026-12-27T13:44:05.972744Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:39.267808Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:43:54.059515Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e"
+     },
+     "occurred_at": "2026-12-27T13:43:55.550631Z"
+    },
+    {
+     "sequence": 4,
+     "from_status": "AUTHORISED",
+     "to_status": "QUEUED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:56.070907Z"
+    },
+    {
+     "sequence": 5,
+     "from_status": "QUEUED",
+     "to_status": "CLAIMED",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {},
+     "occurred_at": "2026-12-27T13:43:59.013232Z"
+    },
+    {
+     "sequence": 6,
+     "from_status": "CLAIMED",
+     "to_status": "LAUNCHING",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {
+      "typed_approval": "required"
+     },
+     "occurred_at": "2026-12-27T13:44:03.132738Z"
+    },
+    {
+     "sequence": 7,
+     "from_status": "LAUNCHING",
+     "to_status": "CANCELLED",
+     "actor": "ec_worker",
+     "worker": "worker-recording",
+     "detail": {
+      "code": "typed_approval_not_given",
+      "message": "Nobody typed the approval phrase."
+     },
+     "occurred_at": "2026-12-27T13:44:05.985117Z"
+    }
+   ]
+  },
+  "superseded": {
+   "execution": {
+    "id": "273a778a-6ade-482b-ae14-4ff0b5feb70b",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "CANCELLED",
+    "status_detail": {
+     "code": "configuration_superseded",
+     "message": "Another configuration was approved for this case."
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "f5d949774a8cfabedb54ed1f4016a9c60d9c5a41ac5224259a4a9c1f1fb8498a",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "025fe544-9a84-4efe-8f83-3cd426eec1d2",
+     "execution_id": "273a778a-6ade-482b-ae14-4ff0b5feb70b",
+     "plan_sha256": "f5d949774a8cfabedb54ed1f4016a9c60d9c5a41ac5224259a4a9c1f1fb8498a",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": null,
+     "created_at": "2026-12-27T13:44:25.075741Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:44:07.983504Z",
+    "updated_at": "2026-12-27T13:44:27.268504Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:44:07.996882Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "f5d949774a8cfabedb54ed1f4016a9c60d9c5a41ac5224259a4a9c1f1fb8498a",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:44:23.153600Z"
+    },
+    {
+     "sequence": 3,
+     "from_status": "AWAITING_EXECUTION_APPROVAL",
+     "to_status": "AUTHORISED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "reviewer": "local-developer",
+      "plan_sha256": "f5d949774a8cfabedb54ed1f4016a9c60d9c5a41ac5224259a4a9c1f1fb8498a"
+     },
+     "occurred_at": "2026-12-27T13:44:25.085474Z"
+    },
+    {
+     "sequence": 4,
+     "from_status": "AUTHORISED",
+     "to_status": "QUEUED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:44:25.660245Z"
+    },
+    {
+     "sequence": 5,
+     "from_status": "QUEUED",
+     "to_status": "CANCELLED",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {
+      "code": "configuration_superseded",
+      "message": "Another configuration was approved for this case."
+     },
+     "occurred_at": "2026-12-27T13:44:27.276661Z"
+    }
+   ]
+  },
+  "awaitingRejection": {
+   "execution": {
+    "id": "566b817b-a361-4afb-a824-16f2a82551e9",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "AWAITING_EXECUTION_APPROVAL",
+    "status_detail": {
+     "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+     "result_origin": "synthetic"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:48.649883Z",
+    "updated_at": "2026-12-27T13:43:02.337530Z"
+   },
+   "events": [
+    {
+     "sequence": 1,
+     "from_status": null,
+     "to_status": "PREPARING",
+     "actor": "ec_app",
+     "worker": null,
+     "detail": {},
+     "occurred_at": "2026-12-27T13:42:48.660194Z"
+    },
+    {
+     "sequence": 2,
+     "from_status": "PREPARING",
+     "to_status": "AWAITING_EXECUTION_APPROVAL",
+     "actor": "ec_worker",
+     "worker": null,
+     "detail": {
+      "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+      "result_origin": "synthetic"
+     },
+     "occurred_at": "2026-12-27T13:43:03.788480Z"
+    }
+   ]
+  }
+ },
+ "plans": {
+  "4e499280-2646-46a1-9878-e5d60a018fc4": {
+   "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+   "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+   "plan": {
+    "case": {
+     "id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+     "name": "Section at 5 degrees"
+    },
+    "code": {
+     "covers": [
+      "src",
+      "cases",
+      "backend/app",
+      "compose.yaml",
+      "scripts/common.sh",
+      "scripts/generate-mesh.sh",
+      "scripts/run-case.sh",
+      "scripts/worker.sh"
+     ],
+     "sha256": "ac7980b144dea67d3f73ee4dda27703044fa8c792be5b1a2375bbdf05d88c41d",
+     "git_commit": "097cb6a8ca770e319d460e3c73b062a69ed51878",
+     "modified_files": 0,
+     "application_image": "sha256:771bcc6ac0820a0f5309d5108bd3d6e55373015531eb0f9e6c41f927b84e6e6c"
+    },
+    "mesh": {
+     "sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+     "quality": {
+      "cells": 80640,
+      "passed": true,
+      "variant": "revised",
+      "max_skewness": 1.04062217642,
+      "failed_checks": 0,
+      "min_determinant": 0.00190177608006,
+      "max_aspect_ratio": 23.8610047899,
+      "high_aspect_ratio_cells": 0,
+      "small_determinant_cells": 0,
+      "max_non_orthogonality_deg": 44.894436558
+     }
+    },
+    "image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "inputs": {
+     "files": {
+      "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+      "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+      "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+      "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+      "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+      "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+      "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+      "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+      "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+      "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+      "constant/polyMesh/faces": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+      "constant/polyMesh/owner": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+      "constant/polyMesh/points": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+      "constant/polyMesh/boundary": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+      "constant/polyMesh/neighbour": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+      "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+      "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+      "constant/polyMesh/sets/nearPoints": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+      "constant/polyMesh/sets/twoInternalFacesCells": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21"
+     },
+     "manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+    },
+    "schema": 1,
+    "solver": {
+     "name": "simpleFoam",
+     "binary": {
+      "path": "/usr/bin/simpleFoam",
+      "sha256": "643a887e67f0d058da69f2e9acbff7157e4e758c5a86ec370db09b69fdb0ec37",
+      "matches_package": false
+     },
+     "package": "1912.200626-1+b1",
+     "version": "OpenFOAM v1912 patch 200626"
+    },
+    "command": {
+     "limits": "--memory=4g --memory-swap=4g --cpus=2 --pids-limit=256",
+     "solver": [
+      "/usr/bin/simpleFoam"
+     ],
+     "launcher": "scripts/run-case.sh",
+     "container": [
+      "python",
+      "-m",
+      "simulation.run",
+      "5",
+      "--plan",
+      "/plan.json",
+      "--authorisation",
+      "/authorisation.json"
+     ]
+    },
+    "project": {
+     "id": "fc27da95-0914-4184-b444-1d512d5ce753",
+     "name": "Attempts at one section"
+    },
+    "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "configuration": {
+     "sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "iterations": 2000,
+     "approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+     "approved_by": "local-developer",
+     "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+     "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "angle_of_attack_deg": 5,
+     "freestream_velocity_m_s": 30.0
+    },
+    "result_origin": "synthetic",
+    "still_required": "A person must type RUN 5 at the terminal. Authorising this plan does not start or replace that.",
+    "result_statement": "TEST DATA. The installed solver is not the packaged OpenFOAM solver. The output is not CFD and is never compared."
+   }
+  },
+  "566b817b-a361-4afb-a824-16f2a82551e9": {
+   "execution_id": "566b817b-a361-4afb-a824-16f2a82551e9",
+   "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+   "plan": {
+    "case": {
+     "id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+     "name": "Section at 5 degrees"
+    },
+    "code": {
+     "covers": [
+      "src",
+      "cases",
+      "backend/app",
+      "compose.yaml",
+      "scripts/common.sh",
+      "scripts/generate-mesh.sh",
+      "scripts/run-case.sh",
+      "scripts/worker.sh"
+     ],
+     "sha256": "ac7980b144dea67d3f73ee4dda27703044fa8c792be5b1a2375bbdf05d88c41d",
+     "git_commit": "097cb6a8ca770e319d460e3c73b062a69ed51878",
+     "modified_files": 0,
+     "application_image": "sha256:771bcc6ac0820a0f5309d5108bd3d6e55373015531eb0f9e6c41f927b84e6e6c"
+    },
+    "mesh": {
+     "sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+     "quality": {
+      "cells": 80640,
+      "passed": true,
+      "variant": "revised",
+      "max_skewness": 1.04062217642,
+      "failed_checks": 0,
+      "min_determinant": 0.00190177608006,
+      "max_aspect_ratio": 23.8610047899,
+      "high_aspect_ratio_cells": 0,
+      "small_determinant_cells": 0,
+      "max_non_orthogonality_deg": 44.894436558
+     }
+    },
+    "image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "inputs": {
+     "files": {
+      "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+      "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+      "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+      "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+      "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+      "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+      "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+      "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+      "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+      "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+      "constant/polyMesh/faces": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+      "constant/polyMesh/owner": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+      "constant/polyMesh/points": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+      "constant/polyMesh/boundary": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+      "constant/polyMesh/neighbour": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+      "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+      "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+      "constant/polyMesh/sets/nearPoints": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+      "constant/polyMesh/sets/twoInternalFacesCells": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21"
+     },
+     "manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+    },
+    "schema": 1,
+    "solver": {
+     "name": "simpleFoam",
+     "binary": {
+      "path": "/usr/bin/simpleFoam",
+      "sha256": "643a887e67f0d058da69f2e9acbff7157e4e758c5a86ec370db09b69fdb0ec37",
+      "matches_package": false
+     },
+     "package": "1912.200626-1+b1",
+     "version": "OpenFOAM v1912 patch 200626"
+    },
+    "command": {
+     "limits": "--memory=4g --memory-swap=4g --cpus=2 --pids-limit=256",
+     "solver": [
+      "/usr/bin/simpleFoam"
+     ],
+     "launcher": "scripts/run-case.sh",
+     "container": [
+      "python",
+      "-m",
+      "simulation.run",
+      "5",
+      "--plan",
+      "/plan.json",
+      "--authorisation",
+      "/authorisation.json"
+     ]
+    },
+    "project": {
+     "id": "fc27da95-0914-4184-b444-1d512d5ce753",
+     "name": "Attempts at one section"
+    },
+    "execution_id": "566b817b-a361-4afb-a824-16f2a82551e9",
+    "configuration": {
+     "sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "iterations": 2000,
+     "approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+     "approved_by": "local-developer",
+     "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+     "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "angle_of_attack_deg": 5,
+     "freestream_velocity_m_s": 30.0
+    },
+    "result_origin": "synthetic",
+    "still_required": "A person must type RUN 5 at the terminal. Authorising this plan does not start or replace that.",
+    "result_statement": "TEST DATA. The installed solver is not the packaged OpenFOAM solver. The output is not CFD and is never compared."
+   }
+  },
+  "c5686bca-2d8b-4de6-927d-ea1741e3b728": {
+   "execution_id": "c5686bca-2d8b-4de6-927d-ea1741e3b728",
+   "plan_sha256": "4592e66c61166acdfc36614a265a9c800be2de205459969f994ea51944e4bdd2",
+   "plan": {
+    "case": {
+     "id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+     "name": "Section at 5 degrees"
+    },
+    "code": {
+     "covers": [
+      "src",
+      "cases",
+      "backend/app",
+      "compose.yaml",
+      "scripts/common.sh",
+      "scripts/generate-mesh.sh",
+      "scripts/run-case.sh",
+      "scripts/worker.sh"
+     ],
+     "sha256": "ac7980b144dea67d3f73ee4dda27703044fa8c792be5b1a2375bbdf05d88c41d",
+     "git_commit": "097cb6a8ca770e319d460e3c73b062a69ed51878",
+     "modified_files": 0,
+     "application_image": "sha256:771bcc6ac0820a0f5309d5108bd3d6e55373015531eb0f9e6c41f927b84e6e6c"
+    },
+    "mesh": {
+     "sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+     "quality": {
+      "cells": 80640,
+      "passed": true,
+      "variant": "revised",
+      "max_skewness": 1.04062217642,
+      "failed_checks": 0,
+      "min_determinant": 0.00190177608006,
+      "max_aspect_ratio": 23.8610047899,
+      "high_aspect_ratio_cells": 0,
+      "small_determinant_cells": 0,
+      "max_non_orthogonality_deg": 44.894436558
+     }
+    },
+    "image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "inputs": {
+     "files": {
+      "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+      "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+      "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+      "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+      "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+      "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+      "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+      "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+      "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+      "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+      "constant/polyMesh/faces": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+      "constant/polyMesh/owner": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+      "constant/polyMesh/points": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+      "constant/polyMesh/boundary": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+      "constant/polyMesh/neighbour": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+      "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+      "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+      "constant/polyMesh/sets/nearPoints": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+      "constant/polyMesh/sets/twoInternalFacesCells": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21"
+     },
+     "manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+    },
+    "schema": 1,
+    "solver": {
+     "name": "simpleFoam",
+     "binary": {
+      "path": "/usr/bin/simpleFoam",
+      "sha256": "643a887e67f0d058da69f2e9acbff7157e4e758c5a86ec370db09b69fdb0ec37",
+      "matches_package": false
+     },
+     "package": "1912.200626-1+b1",
+     "version": "OpenFOAM v1912 patch 200626"
+    },
+    "command": {
+     "limits": "--memory=4g --memory-swap=4g --cpus=2 --pids-limit=256",
+     "solver": [
+      "/usr/bin/simpleFoam"
+     ],
+     "launcher": "scripts/run-case.sh",
+     "container": [
+      "python",
+      "-m",
+      "simulation.run",
+      "5",
+      "--plan",
+      "/plan.json",
+      "--authorisation",
+      "/authorisation.json"
+     ]
+    },
+    "project": {
+     "id": "fc27da95-0914-4184-b444-1d512d5ce753",
+     "name": "Attempts at one section"
+    },
+    "execution_id": "c5686bca-2d8b-4de6-927d-ea1741e3b728",
+    "configuration": {
+     "sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "iterations": 2000,
+     "approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+     "approved_by": "local-developer",
+     "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+     "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "angle_of_attack_deg": 5,
+     "freestream_velocity_m_s": 30.0
+    },
+    "result_origin": "synthetic",
+    "still_required": "A person must type RUN 5 at the terminal. Authorising this plan does not start or replace that.",
+    "result_statement": "TEST DATA. The installed solver is not the packaged OpenFOAM solver. The output is not CFD and is never compared."
+   }
+  },
+  "f9252f0d-402c-43f0-b6ac-ae008545613d": {
+   "execution_id": "f9252f0d-402c-43f0-b6ac-ae008545613d",
+   "plan_sha256": "16f2fe715c0675fd82fb45eb0f08e595f8af7dddfa500e213005c1ba5c1a005e",
+   "plan": {
+    "case": {
+     "id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+     "name": "Section at 5 degrees"
+    },
+    "code": {
+     "covers": [
+      "src",
+      "cases",
+      "backend/app",
+      "compose.yaml",
+      "scripts/common.sh",
+      "scripts/generate-mesh.sh",
+      "scripts/run-case.sh",
+      "scripts/worker.sh"
+     ],
+     "sha256": "ac7980b144dea67d3f73ee4dda27703044fa8c792be5b1a2375bbdf05d88c41d",
+     "git_commit": "097cb6a8ca770e319d460e3c73b062a69ed51878",
+     "modified_files": 0,
+     "application_image": "sha256:771bcc6ac0820a0f5309d5108bd3d6e55373015531eb0f9e6c41f927b84e6e6c"
+    },
+    "mesh": {
+     "sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+     "quality": {
+      "cells": 80640,
+      "passed": true,
+      "variant": "revised",
+      "max_skewness": 1.04062217642,
+      "failed_checks": 0,
+      "min_determinant": 0.00190177608006,
+      "max_aspect_ratio": 23.8610047899,
+      "high_aspect_ratio_cells": 0,
+      "small_determinant_cells": 0,
+      "max_non_orthogonality_deg": 44.894436558
+     }
+    },
+    "image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "inputs": {
+     "files": {
+      "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+      "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+      "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+      "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+      "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+      "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+      "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+      "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+      "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+      "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+      "constant/polyMesh/faces": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+      "constant/polyMesh/owner": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+      "constant/polyMesh/points": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+      "constant/polyMesh/boundary": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+      "constant/polyMesh/neighbour": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+      "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+      "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+      "constant/polyMesh/sets/nearPoints": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+      "constant/polyMesh/sets/twoInternalFacesCells": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21"
+     },
+     "manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+    },
+    "schema": 1,
+    "solver": {
+     "name": "simpleFoam",
+     "binary": {
+      "path": "/usr/bin/simpleFoam",
+      "sha256": "643a887e67f0d058da69f2e9acbff7157e4e758c5a86ec370db09b69fdb0ec37",
+      "matches_package": false
+     },
+     "package": "1912.200626-1+b1",
+     "version": "OpenFOAM v1912 patch 200626"
+    },
+    "command": {
+     "limits": "--memory=4g --memory-swap=4g --cpus=2 --pids-limit=256",
+     "solver": [
+      "/usr/bin/simpleFoam"
+     ],
+     "launcher": "scripts/run-case.sh",
+     "container": [
+      "python",
+      "-m",
+      "simulation.run",
+      "5",
+      "--plan",
+      "/plan.json",
+      "--authorisation",
+      "/authorisation.json"
+     ]
+    },
+    "project": {
+     "id": "fc27da95-0914-4184-b444-1d512d5ce753",
+     "name": "Attempts at one section"
+    },
+    "execution_id": "f9252f0d-402c-43f0-b6ac-ae008545613d",
+    "configuration": {
+     "sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "iterations": 2000,
+     "approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+     "approved_by": "local-developer",
+     "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+     "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "angle_of_attack_deg": 5,
+     "freestream_velocity_m_s": 30.0
+    },
+    "result_origin": "synthetic",
+    "still_required": "A person must type RUN 5 at the terminal. Authorising this plan does not start or replace that.",
+    "result_statement": "TEST DATA. The installed solver is not the packaged OpenFOAM solver. The output is not CFD and is never compared."
+   }
+  },
+  "273a778a-6ade-482b-ae14-4ff0b5feb70b": {
+   "execution_id": "273a778a-6ade-482b-ae14-4ff0b5feb70b",
+   "plan_sha256": "f5d949774a8cfabedb54ed1f4016a9c60d9c5a41ac5224259a4a9c1f1fb8498a",
+   "plan": {
+    "case": {
+     "id": "ff5354fd-812c-4da9-8f7c-6907b2987919",
+     "name": "Section at 5 degrees"
+    },
+    "code": {
+     "covers": [
+      "src",
+      "cases",
+      "backend/app",
+      "compose.yaml",
+      "scripts/common.sh",
+      "scripts/generate-mesh.sh",
+      "scripts/run-case.sh",
+      "scripts/worker.sh"
+     ],
+     "sha256": "ac7980b144dea67d3f73ee4dda27703044fa8c792be5b1a2375bbdf05d88c41d",
+     "git_commit": "097cb6a8ca770e319d460e3c73b062a69ed51878",
+     "modified_files": 0,
+     "application_image": "sha256:771bcc6ac0820a0f5309d5108bd3d6e55373015531eb0f9e6c41f927b84e6e6c"
+    },
+    "mesh": {
+     "sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+     "quality": {
+      "cells": 80640,
+      "passed": true,
+      "variant": "revised",
+      "max_skewness": 1.04062217642,
+      "failed_checks": 0,
+      "min_determinant": 0.00190177608006,
+      "max_aspect_ratio": 23.8610047899,
+      "high_aspect_ratio_cells": 0,
+      "small_determinant_cells": 0,
+      "max_non_orthogonality_deg": 44.894436558
+     }
+    },
+    "image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "inputs": {
+     "files": {
+      "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+      "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+      "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+      "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+      "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+      "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+      "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+      "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+      "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+      "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+      "constant/polyMesh/faces": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+      "constant/polyMesh/owner": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+      "constant/polyMesh/points": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+      "constant/polyMesh/boundary": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+      "constant/polyMesh/neighbour": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+      "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+      "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+      "constant/polyMesh/sets/nearPoints": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+      "constant/polyMesh/sets/twoInternalFacesCells": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21"
+     },
+     "manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+    },
+    "schema": 1,
+    "solver": {
+     "name": "simpleFoam",
+     "binary": {
+      "path": "/usr/bin/simpleFoam",
+      "sha256": "643a887e67f0d058da69f2e9acbff7157e4e758c5a86ec370db09b69fdb0ec37",
+      "matches_package": false
+     },
+     "package": "1912.200626-1+b1",
+     "version": "OpenFOAM v1912 patch 200626"
+    },
+    "command": {
+     "limits": "--memory=4g --memory-swap=4g --cpus=2 --pids-limit=256",
+     "solver": [
+      "/usr/bin/simpleFoam"
+     ],
+     "launcher": "scripts/run-case.sh",
+     "container": [
+      "python",
+      "-m",
+      "simulation.run",
+      "5",
+      "--plan",
+      "/plan.json",
+      "--authorisation",
+      "/authorisation.json"
+     ]
+    },
+    "project": {
+     "id": "fc27da95-0914-4184-b444-1d512d5ce753",
+     "name": "Attempts at one section"
+    },
+    "execution_id": "273a778a-6ade-482b-ae14-4ff0b5feb70b",
+    "configuration": {
+     "sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "iterations": 2000,
+     "approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+     "approved_by": "local-developer",
+     "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+     "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "angle_of_attack_deg": 5,
+     "freestream_velocity_m_s": 30.0
+    },
+    "result_origin": "synthetic",
+    "still_required": "A person must type RUN 5 at the terminal. Authorising this plan does not start or replace that.",
+    "result_statement": "TEST DATA. The installed solver is not the packaged OpenFOAM solver. The output is not CFD and is never compared."
+   }
+  }
+ },
+ "mutations": {
+  "request": {
+   "path": "/executions",
+   "request": {
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9"
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "PREPARING",
+    "status_detail": null,
+    "result_origin": null,
+    "plan_sha256": null,
+    "input_manifest_sha256": null,
+    "mesh_sha256": null,
+    "environment_image": null,
+    "solver_name": null,
+    "solver_version": null,
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:21.599538Z"
+   }
+  },
+  "exists": {
+   "path": "/executions",
+   "request": {
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9"
+   },
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "execution_exists",
+     "message": "Execution 4e499280-2646-46a1-9878-e5d60a018fc4 for this proposal is still PREPARING.",
+     "details": [
+      {
+       "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4"
+      }
+     ]
+    }
+   }
+  },
+  "planMismatch": {
+   "path": "/executions/4e499280-2646-46a1-9878-e5d60a018fc4/authorise",
+   "request": {
+    "plan_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "plan_hash_mismatch",
+     "message": "The plan hash does not match this execution. Review its plan again.",
+     "details": []
+    }
+   }
+  },
+  "authorise": {
+   "path": "/executions/4e499280-2646-46a1-9878-e5d60a018fc4/authorise",
+   "request": {
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "comment": "Mesh and hashes checked."
+   },
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "AUTHORISED",
+    "status_detail": {
+     "reviewer": "local-developer",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "8a446866-8d00-4e32-b6af-87f93ad6dec8",
+     "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Mesh and hashes checked.",
+     "created_at": "2026-12-27T13:42:43.019754Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:43.019754Z"
+   }
+  },
+  "authoriseReplayed": {
+   "path": "/executions/4e499280-2646-46a1-9878-e5d60a018fc4/authorise",
+   "request": {
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "comment": "Mesh and hashes checked."
+   },
+   "status": 200,
+   "replayed": true,
+   "body": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "AUTHORISED",
+    "status_detail": {
+     "reviewer": "local-developer",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "8a446866-8d00-4e32-b6af-87f93ad6dec8",
+     "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Mesh and hashes checked.",
+     "created_at": "2026-12-27T13:42:43.019754Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:43.019754Z"
+   }
+  },
+  "authoriseTwice": {
+   "path": "/executions/4e499280-2646-46a1-9878-e5d60a018fc4/authorise",
+   "request": {
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926"
+   },
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "invalid_transition",
+     "message": "An execution that is AUTHORISED cannot become AUTHORISED.",
+     "details": []
+    }
+   }
+  },
+  "queue": {
+   "path": "/executions/4e499280-2646-46a1-9878-e5d60a018fc4/queue",
+   "request": {},
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "QUEUED",
+    "status_detail": {},
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "8a446866-8d00-4e32-b6af-87f93ad6dec8",
+     "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Mesh and hashes checked.",
+     "created_at": "2026-12-27T13:42:43.019754Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:45.282418Z"
+   }
+  },
+  "cancel": {
+   "path": "/executions/4e499280-2646-46a1-9878-e5d60a018fc4/cancel",
+   "request": {
+    "comment": "Not today."
+   },
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "CANCELLED",
+    "status_detail": {
+     "code": "cancelled_by_request",
+     "message": "Not today.",
+     "reviewer": "local-developer"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "8a446866-8d00-4e32-b6af-87f93ad6dec8",
+     "execution_id": "4e499280-2646-46a1-9878-e5d60a018fc4",
+     "plan_sha256": "c6504c925a48348fdba4f1ef84ab0bf0070404b194167c4cc6831c177e063926",
+     "decision": "approved",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Mesh and hashes checked.",
+     "created_at": "2026-12-27T13:42:43.019754Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:21.599538Z",
+    "updated_at": "2026-12-27T13:42:46.335445Z"
+   }
+  },
+  "queueCancelled": {
+   "path": "/executions/4e499280-2646-46a1-9878-e5d60a018fc4/queue",
+   "request": {},
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "invalid_transition",
+     "message": "An execution that is CANCELLED cannot become QUEUED.",
+     "details": []
+    }
+   }
+  },
+  "reject": {
+   "path": "/executions/566b817b-a361-4afb-a824-16f2a82551e9/reject",
+   "request": {
+    "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+    "comment": "Built from an unclean checkout."
+   },
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "566b817b-a361-4afb-a824-16f2a82551e9",
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9",
+    "revision_id": "93b64f8e-2289-4ccb-9d06-0151b920ea16",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "15491bae-2e68-4271-8d4d-ef6fce5e6fa6",
+    "status": "REJECTED",
+    "status_detail": {
+     "reviewer": "local-developer",
+     "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7"
+    },
+    "result_origin": "synthetic",
+    "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+    "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+    "mesh_sha256": "113d1dbcc390c6f783591a6e44f5bef09d6b6541ca7924c3b682053bc52cfa7d",
+    "environment_image": "sha256:2d250f9f9504e185b6af6425218bb31eaeef716fda1336ba30a38d1bb08a6580",
+    "solver_name": "simpleFoam",
+    "solver_version": "OpenFOAM v1912 patch 200626",
+    "requested_by": "local-developer",
+    "authorisation": {
+     "id": "de474113-c606-4e61-996f-dd986a2b065f",
+     "execution_id": "566b817b-a361-4afb-a824-16f2a82551e9",
+     "plan_sha256": "0c44055963ede278390266753a86bf4137fae8fdbc873be84f342735ef460ff7",
+     "decision": "rejected",
+     "scope": "execution",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Built from an unclean checkout.",
+     "created_at": "2026-12-27T13:43:05.182836Z"
+    },
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T13:42:48.649883Z",
+    "updated_at": "2026-12-27T13:43:05.182836Z"
+   }
+  },
+  "cancelHeld": {
+   "path": "/executions/c5686bca-2d8b-4de6-927d-ea1741e3b728/cancel",
+   "request": {},
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "execution_in_progress",
+     "message": "A worker holds this execution (CLAIMED). Stop it with Ctrl-C at the worker's terminal, which also records the interruption.",
+     "details": []
+    }
+   }
+  },
+  "requestNotApproved": {
+   "path": "/executions",
+   "request": {
+    "proposal_id": "9ec19857-9ddc-4b58-a769-d523858134a9"
+   },
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "configuration_not_approved",
+     "message": "The proposal is SUPERSEDED. Only an approved configuration can be executed.",
+     "details": []
+    }
+   }
+  }
+ }
+}

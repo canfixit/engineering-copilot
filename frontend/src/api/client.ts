@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The only place that talks to the API. It reads, asks the API to compare two runs, which
 // changes nothing, and has one function for each change that ADR 0002 allows.
+import { type Check, exactly, isId, isObject, isSha256, isText, orNull, shaped } from "../shape";
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
@@ -42,10 +43,6 @@ export class ApiError extends Error {
     this.status = status;
     this.details = details;
   }
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Reads `path`, or sends it `question`. Only a request that changes a record has a `key`. */
@@ -99,8 +96,6 @@ async function getObject(path: string, signal: AbortSignal, question?: object): 
   if (!isObject(body)) throw unexpected();
   return body;
 }
-
-type Check = (value: unknown) => boolean;
 
 /** Every item of a list, however many pages it takes. A partial list is never returned. */
 async function getAll<T>(path: string, signal: AbortSignal, check: Check = () => true): Promise<T[]> {
@@ -212,17 +207,6 @@ export async function loadReadiness(_: string, signal: AbortSignal): Promise<Rea
 
 // --- The workflow of docs/adr/0002-workbench-workflow.md ---
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const SHA256 = /^[0-9a-f]{64}$/;
-const isId: Check = (value) => typeof value === "string" && UUID.test(value);
-const isSha256: Check = (value) => typeof value === "string" && SHA256.test(value);
-const isText: Check = (value) => typeof value === "string";
-const orNull = (check: Check): Check => (value) => value === null || check(value);
-
-/** What a person decides on, or what is sent back, is checked beyond the outline. */
-const shaped = (shape: Record<string, Check>): Check => (value) =>
-  isObject(value) && Object.entries(shape).every(([name, check]) => check(value[name]));
-
 const isTemplate = shaped({
   id: isId, key: isText, version: isText, name: isText, solver: isText,
   parameters: isObject, capabilities: isObject, definition_sha256: isSha256,
@@ -247,17 +231,23 @@ const EXECUTION = {
   proposal_id: isId,
   revision_id: isId,
   configuration_sha256: isSha256,
+  configuration_approval_id: isId,
   status: isText,
   status_detail: orNull(isObject),
+  result_origin: orNull(isText),
   plan_sha256: orNull(isSha256),
-  authorisation: orNull(shaped({ plan_sha256: isSha256, decision: isText, reviewer: isText, identity_kind: isText })),
+  input_manifest_sha256: orNull(isSha256),
+  mesh_sha256: orNull(isSha256),
+  environment_image: orNull(isText),
+  authorisation: orNull(shaped({
+    execution_id: isId, plan_sha256: isSha256, decision: isText, reviewer: isText, identity_kind: isText,
+  })),
   run_id: orNull(isId),
 };
-const exactly = (expected: string): Check => (value) => value === expected;
 
 /** One segment of an address. Any other spelling than the API's own is refused by the proxies. */
 function segment(value: string): string {
-  if (!UUID.test(value)) throw new ApiError("invalid_id", "This is not the ID of a record. Nothing was sent.");
+  if (!isId(value)) throw new ApiError("invalid_id", "This is not the ID of a record. Nothing was sent.");
   return value;
 }
 
@@ -280,8 +270,12 @@ export async function loadExecution(executionId: string, signal: AbortSignal): P
   return found as Execution;
 }
 
+const isEvent = shaped({
+  sequence: Number.isInteger, from_status: orNull(isText), to_status: isText, actor: isText, worker: orNull(isText),
+  detail: isObject, occurred_at: isText,
+});
 export function loadExecutionEvents(executionId: string, signal: AbortSignal): Promise<ExecutionEvent[]> {
-  return getAll<ExecutionEvent>(`/executions/${id(executionId)}/events`, signal, shaped({ to_status: isText, detail: isObject }));
+  return getAll<ExecutionEvent>(`/executions/${id(executionId)}/events`, signal, isEvent);
 }
 
 /** Null until a person has prepared the execution at the terminal. */
@@ -372,30 +366,40 @@ export function requestExecution(body: Schemas["ExecutionCreate"], sending: Send
 }
 
 async function changeExecution(
-  executionId: string, action: "authorise" | "reject" | "queue" | "cancel", body: object, sending: Sending,
+  executionId: string, action: "authorise" | "reject" | "queue" | "cancel", body: object, sending: Sending, expected: Record<string, Check>,
 ): Promise<Answered<Execution>> {
-  const check = shaped({ ...EXECUTION, id: exactly(executionId) });
+  const check = shaped({ ...EXECUTION, id: exactly(executionId), ...expected });
   return change(`/executions/${segment(executionId)}/${action}`, body, sending, 200, check);
 }
+
+/** The answer has to have this very decision, about this execution and the plan hash that was sent. */
+const planDecided = (executionId: string, decision: Schemas["Decision"], { plan_sha256 }: Schemas["ExecutionDecisionCreate"]) => ({
+  plan_sha256: exactly(plan_sha256),
+  authorisation: shaped({
+    execution_id: exactly(executionId), decision: exactly(decision), plan_sha256: exactly(plan_sha256),
+  }),
+});
 
 /** `plan_sha256` is the hash of the plan that was reviewed. This starts nothing. */
 export function authoriseExecution(
   executionId: string, body: Schemas["ExecutionDecisionCreate"], sending: Sending,
 ): Promise<Answered<Execution>> {
-  return changeExecution(executionId, "authorise", body, sending);
+  return changeExecution(executionId, "authorise", body, sending,
+    { status: exactly("AUTHORISED"), ...planDecided(executionId, "approved", body) });
 }
 
 export function rejectExecution(
   executionId: string, body: Schemas["ExecutionDecisionCreate"], sending: Sending,
 ): Promise<Answered<Execution>> {
-  return changeExecution(executionId, "reject", body, sending);
+  return changeExecution(executionId, "reject", body, sending,
+    { status: exactly("REJECTED"), ...planDecided(executionId, "rejected", body) });
 }
 
 /** Offers an authorised execution to the worker, which a person starts at the terminal. */
 export function queueExecution(executionId: string, sending: Sending): Promise<Answered<Execution>> {
-  return changeExecution(executionId, "queue", {}, sending);
+  return changeExecution(executionId, "queue", {}, sending, { status: exactly("QUEUED") });
 }
 
 export function cancelExecution(executionId: string, body: Schemas["ExecutionCancel"], sending: Sending): Promise<Answered<Execution>> {
-  return changeExecution(executionId, "cancel", body, sending);
+  return changeExecution(executionId, "cancel", body, sending, { status: exactly("CANCELLED") });
 }
