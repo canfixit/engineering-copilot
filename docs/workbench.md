@@ -1,8 +1,8 @@
 # Workbench
 
-A read-only web interface to the [API](api.md), for one person on one computer. It cannot
-start a solver, record a decision or change anything. It can ask the API to
-[compare two runs](#comparison), which stores nothing.
+A web interface to the [API](api.md), for one person on one computer. **Inspect** and
+[**Compare**](#comparison) only read. [**Review & Execute**](#review--execute) records projects,
+cases and draft proposals. Nothing in it can start a solver or record a decision.
 
 ![The archived 5 degree run](images/workbench/archived-pressure.png)
 
@@ -123,6 +123,33 @@ names the run and the reason. Its own charts are still in the individual view.
 The recorded pressure and velocity images are side by side, the same quantity of both runs. Each has
 its own colour scale, so the same colour can stand for different values.
 
+### Review & Execute
+
+Choose or create a project and a case in it, then write a proposal. The header says **Local
+development · unauthenticated**, because nobody signs in. The rules are in
+[ADR 0002](adr/0002-workbench-workflow.md).
+
+| Part | What it does |
+|---|---|
+| Project, Case | Choose one, or create one. A new case uses the NACA 0012 template that the API lists. With none, or several versions, no case can be created. |
+| New proposal | Offers only the values, units and defaults of the case's template. An option that is not stated is not sent. The original request is kept word for word, and nothing interprets it. |
+| Proposals | Every proposal of the case with its status and decision, and the chosen one in full |
+| Stored configurations | The revisions, which never change |
+
+A draft is not checked, approved or run. Checking a draft, decisions and executions are not in this
+view yet. Until then use the [API](api.md).
+
+The address contains the chosen project, case and proposal. Choosing another project or case clears
+what was chosen below it. Nothing is sent by opening a link, going back or refreshing.
+
+**Lost answers.** Each time a form is sent it gets a key of its own, and until the API answers nothing
+else can be sent from it. If the answer is lost, the workbench says that the outcome is unknown, reads the
+records again and shows a new one that has what was sent. **Send the same request again** repeats the
+identical request with its key, so the API records it at most once. An open outcome is kept while you
+look at something else in the workbench, but not after the page is reloaded. Look at the lists first then.
+
+The proxies have to allow these requests. One that does not answers with status 405, and nothing is recorded.
+
 ### Missing data
 
 Nothing stands in for data that is missing. The workbench says `Not recorded` for a value that
@@ -230,7 +257,11 @@ in the working tree.
 |---|---|
 | `src/api/schema.d.ts` | Types generated from the API. Do not edit. |
 | `src/api/client.ts` | The only code that sends requests |
-| `src/useResource.ts` | Loading and error states |
+| `src/useResource.ts` | Loading and error states, and whether something was read since the last refresh |
+| `src/useIntent.ts` | One change that a person asked for: its key, its outcome, and repeating it safely |
+| `src/template.ts` | The choices of a proposal, from the API's template |
+| `src/components/forms.tsx` | Fields, forms and the notice of an outcome |
+| `src/components/Workflow.tsx`, `Proposals.tsx` | Review & Execute |
 | `src/format.ts` | How values are written |
 | `src/evidence.ts` | Reads the CSV files and refuses malformed ones |
 | `src/plots.ts`, `src/view.ts` | What a chart shows, and zooming |

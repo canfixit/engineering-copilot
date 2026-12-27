@@ -51,7 +51,7 @@ function leaves(of: unknown, above = ""): Map<string, Leaf> {
   return found;
 }
 
-const readable = (unit: string | undefined) =>
+export const readable = (unit: string | undefined) =>
   unit === "deg" ? "°" : unit?.replaceAll("^2", "²").replaceAll("^3", "³");
 
 export function settingsOf(reference: unknown, other: unknown): Setting[] {

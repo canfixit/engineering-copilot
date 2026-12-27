@@ -7,6 +7,7 @@ import { type EligiblePair, isCompared, type PairRun } from "../src/pair";
 import comparisons from "./data/comparisons.json";
 import real from "./data/executed.json";
 import recorded from "./data/recorded.json";
+import workflow from "./data/workflow.json";
 
 type Answer = { status: number; body: unknown };
 type Answers = Record<string, Answer>;
@@ -14,7 +15,11 @@ const EXECUTED = real as unknown as
   { projects: Project[]; cases: Case[]; answers: Answers; comparisons: Answers };
 const RECORDED = recorded as unknown as Answers;
 const COMPARED: Answers = { ...comparisons as unknown as Answers, ...EXECUTED.comparisons };
-const LIST = "?limit=100&offset=0";
+export const LIST = "?limit=100&offset=0";
+type Exchange = Answer & { path: string; request: unknown; replayed: boolean };
+/** Each POST of the recorded workflow, by name: what was sent and what the API answered. */
+export const EXCHANGES: Record<keyof typeof workflow.mutations, Exchange> = workflow.mutations;
+const PROPOSED: Answers = workflow.answers;
 export const body = (path: string): unknown => structuredClone(RECORDED[path]?.body);
 export const list = <T>(path: string) => (body(path) as { items: T[] }).items;
 export const page = (items: unknown[], total = items.length): Answer =>
@@ -67,6 +72,19 @@ export const withExecuted: Answers = {
   [`/cases${LIST}`]: page([...list(`/cases${LIST}`), ...EXECUTED.cases]),
 };
 
+/** The recorded workflow, next to the archived records. Give it to `serve` as overrides. */
+export const withWorkflow = (): Record<string, Override> => structuredClone({
+  ...PROPOSED,
+  [`/projects${LIST}`]: page([...list(`/projects${LIST}`), ...itemsOf(PROPOSED, `/projects${LIST}`)]),
+  [`/cases${LIST}`]: page([...list(`/cases${LIST}`), ...itemsOf(PROPOSED, `/cases${LIST}`)]),
+});
+/** A recorded answer to a POST, as the API sent it. */
+export const answered = (name: keyof typeof EXCHANGES): Response => {
+  const { status, body, replayed } = EXCHANGES[name];
+  return Response.json(body, { status, headers: replayed ? { "Idempotency-Replayed": "true" } : {} });
+};
+export const bodyOf = (name: keyof typeof EXCHANGES): unknown => structuredClone(EXCHANGES[name].body);
+
 /** The key of a comparison in `serve`, and what `loadComparison` takes. The reference comes first. */
 export const pairOf = (reference: Recorded, other: Recorded): `${string} ${string}` =>
   `${reference.run.id} ${other.run.id}`;
@@ -99,12 +117,18 @@ export function later() {
   };
 }
 
+export type Write = { path: string; key: string | null; body: string; init: RequestInit };
+/** Every POST that would change a record, since the last `serve`. */
+export const writes: Write[] = [];
+
 /**
  * Install the stand-in. Returns every request made, as "METHOD path". A comparison has the
  * two run IDs after its path, and is overridden by them alone, as `pairOf` writes them.
+ * Any other POST has to be overridden, as "POST path". Overrides can be changed later.
  */
 export function serve(overrides: Record<string, Override> = {}): string[] {
   const requests: string[] = [];
+  writes.length = 0;
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     let path = url.replace(/^\/api\/v1/, "");
@@ -114,6 +138,11 @@ export function serve(overrides: Record<string, Override> = {}): string[] {
       requests.push(`${method} ${url} ${path}`);
     } else {
       requests.push(`${method} ${url}`);
+      if (method === "POST") {
+        const key = new Headers(init?.headers).get("Idempotency-Key");
+        writes.push({ path, key, body: init?.body as string, init: init ?? {} });
+        path = `POST ${path}`;
+      }
     }
     const answer = overrides[path] ?? overrides["*"] ?? RECORDED[path] ?? COMPARED[path];
     if (answer === "offline") return Promise.reject(new TypeError("fetch failed"));

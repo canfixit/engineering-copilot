@@ -1,6 +1,6 @@
 {
   "name": "engineering-copilot-workbench",
-  "description": "Read-only web interface for the Engineering Copilot API",
+  "description": "Local web interface for the Engineering Copilot API",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
