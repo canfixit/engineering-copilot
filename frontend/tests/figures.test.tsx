@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -14,6 +14,7 @@ import {
   synthetic, syntheticUnconverged,
 } from "./api";
 import { csv, HISTORY, WALL } from "./csv";
+import { resized } from "./setup";
 
 // jsdom has no canvas. This stands in for the drawing only, and records what it is told.
 const drawn: { plot: Plot; synthetic: boolean; view?: View; hidden?: ReadonlySet<string>; overlay?: Overlay }[] = [];
@@ -97,7 +98,7 @@ async function canvasOf() {
   canvas.setPointerCapture = () => {};
   return canvas;
 }
-function dragOn(canvas: HTMLCanvasElement, from: [number, number], to: [number, number]) {
+function dragOn(canvas: HTMLElement, from: [number, number], to: [number, number]) {
   fireEvent.pointerDown(canvas, { clientX: from[0], clientY: from[1], button: 0 });
   fireEvent.pointerMove(canvas, { clientX: to[0], clientY: to[1] });
   fireEvent.pointerUp(canvas, { clientX: to[0], clientY: to[1] });
@@ -376,6 +377,82 @@ test("a figure expands with its provenance and closes with Escape", async () => 
   expect(dialog.queryByRole("img", { name: "Colour scale of this figure" })).toBeNull();
   fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+/** The expanded pressure image, 1200 x 600, in a frame whose size a test can change. */
+async function pictureIn(width: number, height: number) {
+  open(archived5);
+  await userEvent.click(await main().findByRole("button", { name: "Expand" }));
+  const stage = screen.getByRole("group", { name: /zoomable picture/ });
+  const image = within(stage).getByRole<HTMLImageElement>("img", { name: /^Pressure/ });
+  const frame = { width, height };
+  stage.getBoundingClientRect = () => new DOMRect(0, 0, frame.width, frame.height);
+  stage.setPointerCapture = () => {};
+  Object.defineProperty(image, "naturalWidth", { value: 1200 });
+  Object.defineProperty(image, "naturalHeight", { value: 600 });
+  fireEvent.load(image);
+  act(resized);
+  // jsdom keeps six digits of a percentage.
+  const transform = () => {
+    const [x = NaN, y = NaN, scale = NaN] = (image.style.transform.match(/-?[\d.]+(e-?\d+)?/g) ?? []).map(Number);
+    return { x: x * frame.width / 100, y: y * frame.height / 100, scale };
+  };
+  return {
+    stage,
+    /** How far the picture's centre is from the frame's, in pixels. */
+    transform,
+    resize: (w: number, h: number) => { Object.assign(frame, { width: w, height: h }); act(resized); },
+    press: (keys: string) => { stage.focus(); return userEvent.keyboard(keys); },
+  };
+}
+
+test("a picture in a tall frame cannot be moved out of it", async () => {
+  // Contained, it is 400 x 200. At 3.375 times it is 1350 x 675 in a frame of 400 x 650.
+  const { stage, transform, press: type } = await pictureIn(400, 650);
+  await type("+++{ArrowUp>12/}");
+  expect(transform().scale).toBe(3.375);
+  expect(transform().y).toBeCloseTo(12.5, 3);
+  expect(transform().x).toBeCloseTo(0, 3);
+  await type("{ArrowDown>12/}{ArrowLeft>20/}");
+  expect(transform().y).toBeCloseTo(-12.5, 3);
+  expect(transform().x).toBeCloseTo(475, 3);
+  dragOn(stage, [200, 300], [-2000, 2000]);
+  expect(transform().x).toBeCloseTo(-475, 3);
+  expect(transform().y).toBeCloseTo(12.5, 3);
+  // At 1.5 times it is 300 high, less than the frame, so it stays in the middle.
+  await type("0+{ArrowUp>5/}");
+  expect(transform()).toMatchObject({ y: 0, scale: 1.5 });
+  // The wheel zooms around the pointer, here above and beside the picture.
+  await type("0");
+  for (let i = 0; i < 3; i++) fireEvent.wheel(stage, { deltaY: -1, clientX: 0, clientY: 0 });
+  expect(transform().scale).toBe(3.375);
+  expect(transform().x).toBeCloseTo(475, 3);
+  expect(transform().y).toBeCloseTo(12.5, 3);
+});
+
+test("a picture in a wide frame cannot be moved out of it", async () => {
+  // Contained, it is 800 x 400. At 1.5 times it is 1200 x 600, as wide as the frame.
+  const { transform, press: type } = await pictureIn(1200, 400);
+  await type("+{ArrowLeft>9/}{ArrowUp>9/}");
+  expect(transform().x).toBeCloseTo(0, 3);
+  expect(transform().y).toBeCloseTo(100, 3);
+  await type("+{ArrowRight>9/}");
+  expect(transform().x).toBeCloseTo(-300, 3);
+});
+
+test("a picture stays in its frame when the frame changes, as in full screen", async () => {
+  const { transform, resize, press: type } = await pictureIn(1200, 400);
+  await type("+{ArrowUp>9/}");
+  resize(400, 650);
+  expect(transform()).toMatchObject({ y: 0, scale: 1.5 });
+  resize(1200, 600);
+  await type("0+{ArrowUp>9/}");
+  expect(transform().y).toBeCloseTo(150, 3);
+  resize(1200, 700);
+  expect(transform().y).toBeCloseTo(100, 3);
+  // Moving starts from what is seen, not from where the picture was before.
+  await type("{ArrowDown}");
+  expect(transform().y).toBeCloseTo(30, 3);
 });
 
 test("the expanded chart keeps the zoom of the small one", async () => {
