@@ -1,4 +1,42 @@
-# M10.5 · Local workbench workflow
+# M10.6 · Workbench evidence and demonstration
+
+Updated 28 December 2026 (Sydney) by Codex. **Hold for correction.**
+[Independent review](M10.6-review.md) at `6d6d5d7` found a risk to
+unrelated evidence in the manual browser demo cleanup. M10.4 and M10.5
+remain accepted. No release or rollout decision.
+
+| Task | Owner | State |
+|---|---|---|
+| #25 Convergence and withholding | UI implementer | Delivered `e5eca44` |
+| #26 Chromium and Docker | Integration tester | Delivered `12f2f3a`, full isolated and stub suites reported passing |
+| #27 Captioned demonstration | Demo producer | Delivered `1ede250`, external recording verified, F2 open |
+| #28 Fresh start and limits | Documentation author | Delivered `4231aef`, F1 open |
+| #29 Independent assessment and status | Independent reviewer and Codex | Review delivered, negative verdict |
+| Final check | Pending handoff | Correct F1 and recheck teardown, reconcile F2 and F3 |
+
+## Current decisions and blockers
+
+- **F1 blocks sign-off.** Avoid the browser walkthrough's cross-reference
+  to CLI cleanup. Its two shell variables may be absent or identify other
+  executions. Test one-attempt teardown with unset and stale variables.
+- F2 concerns a playback assertion that allows missing frames. The supplied
+  film reports zero drops. F3 is a whitespace check failure in #26.
+- The API alone decides comparisons. Stub results remain ineligible.
+  Browser approvals do not replace terminal approval. No new CFD or
+  physical validation. The rollout conditions below still apply.
+
+## Verification
+
+- #26 and #27 reported isolated Chromium 0 (388), outcomes 0 (149) and
+  stub worker 0. #27 also reported demo, core, frontend and web 0.
+- #29 independently checked the four original CSV hashes, seven demo
+  checksums and 21 caption intervals and texts. Recorded Chromium exited
+  1 without Docker access then 0 (194).
+  Isolated Chromium exited 143 then 0 (388). No solver or typed answer.
+  Core exited 1 without image access then 0 (112). Repository check 1
+  before staging then 0. Staged diff check 0.
+
+## Prior milestone · M10.5 local workbench workflow
 
 Updated 28 December 2026 (Sydney). Codex maintains this record from task handoffs.
 
@@ -20,7 +58,7 @@ blocks M10.6. The milestone started at `47c006d` after
 | #23 Corrections and repeated acceptance | Claude | Both rounds verified |
 | #24 Acceptance record and status | Codex | Complete |
 
-## Decisions and blockers
+### Decisions and blockers
 
 [ADR 0002](../adr/0002-workbench-workflow.md) permits 11 same-origin JSON
 mutations through both proxies. Direct writes have their own guard.
@@ -34,7 +72,7 @@ before enabling writes. Pending state is unknown. Plans prepared before
 the bound API change require fresh attempts and approvals. Stop for Haibin
 before further bound changes affecting pending authorisations.
 
-## Test summary
+### Test summary
 
 - #15 at `47c006d` plus docs · ancestry checks 0, `scripts/test.sh` 1 without
   image access then 0 (110), staged diff check 0.
