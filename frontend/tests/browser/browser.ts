@@ -9,7 +9,7 @@ import { request as httpRequest } from "node:http";
 
 import type { Artifact, Case, Project } from "../../src/api/client";
 
-const MODES = ["recorded", "live", "isolated", "outcomes"] as const;
+const MODES = ["recorded", "live", "isolated", "outcomes", "demo"] as const;
 type Mode = (typeof MODES)[number];
 const [asked = "", address = "", directory = ""] = process.argv.slice(2);
 const valid = MODES.find((name) => name === asked);
