@@ -7,7 +7,9 @@
   origin, execution, convergence and physical validation apart, and says what is missing.
 - Interactive charts of each run's residuals, Cl, Cd, surface Cp and wall y+, drawn from its CSV
   evidence, with the recorded suction-peak warning marked. Figures expand to the full screen.
-- Its proxy listens on localhost and refuses everything except reading.
+- Comparison of two recorded runs side by side, across cases. The API decides whether they can be
+  compared and calculates the differences. A withheld comparison shows every reason and no value.
+- Its proxy listens on localhost and refuses everything except reading and that comparison.
 - No change to the API, the database, the execution workflow or any result.
 
 ## 0.3.0, Controlled Solver Execution (26 December 2026)

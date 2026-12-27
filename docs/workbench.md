@@ -1,7 +1,8 @@
 # Workbench
 
 A read-only web interface to the [API](api.md), for one person on one computer. It cannot
-start a solver, record a decision or change anything.
+start a solver, record a decision or change anything. It can ask the API to
+[compare two runs](#comparison), which stores nothing.
 
 ![The archived 5 degree run](images/workbench/archived-pressure.png)
 
@@ -79,6 +80,29 @@ A CSV is drawn whole or not at all. If a line is malformed, or an iteration is m
 workbench names the line and draws nothing. A zero cannot appear on a logarithmic scale, so the
 chart says how many there are. A value with no drawable neighbour is a dot.
 
+### Comparison
+
+**Compare** in the header shows two runs side by side. Choose the case and run of each. They can
+belong to different cases, and every recorded run is offered. The address contains both, in order.
+**Inspect** returns to the individual view.
+
+The [API](api.md) alone decides whether two runs can be compared, and calculates the differences.
+They are the other run minus the reference run. **Swap** exchanges the two and asks the API again.
+
+| Answer | What is shown |
+|---|---|
+| Compared | Cl and Cd of both runs, the signed differences, and the relative ones as percentages, with exact values. Where the API gives no relative difference, its reason. |
+| Withheld | Every reason and failed check, and no coefficient, difference, chart or field. This is a normal answer. |
+| Error | The API's message and code. Choosing the same run twice is one. |
+
+Below that are both runs with their separate states, every check, the warnings with the runs
+they apply to, the configuration values that are not the same, and the evidence. For a withheld
+comparison this shows whether a run failed, did not converge or lacks evidence.
+
+Another selection, a swap, a refresh or a retry clears everything about the previous pair at once.
+
+Charts and fields of both runs together are not available yet.
+
 ### Missing data
 
 Nothing stands in for data that is missing. The workbench says `Not recorded` for a value that
@@ -134,6 +158,9 @@ in the working tree.
 | `src/plots.ts`, `src/view.ts` | What a chart shows, and zooming |
 | `src/chartjs.ts` | The only file that uses the chart library |
 | `src/components/` | The panels |
+| `src/pair.ts` | What the charts and fields of a comparison receive: two runs in order, each with its own files |
+| `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
+| `src/settings.ts` | Two configurations side by side |
 | `nginx.conf` | Files, proxy rules and security headers |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
 
