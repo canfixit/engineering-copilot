@@ -31,14 +31,18 @@ const LITERAL = new Set(["boundary_conditions", "input_sha256"]);
 
 type Leaf = { value: unknown; unit: string | undefined };
 
-/** Every single value, by its path. A quantity with its unit, or a list, is one value. */
+/**
+ * Every recorded value, by its path. A quantity with its unit, or a list, is one value. The API
+ * writes null where nothing was recorded.
+ */
 function leaves(of: unknown, above = ""): Map<string, Leaf> {
   const found = new Map<string, Leaf>();
   for (const [name, value] of entriesAt(of)) {
+    if (value === null) continue;
     const path = above + name;
     const unit = at(value, "unit");
     const isQuantity = typeof unit === "string" && at(value, "value") !== undefined;
-    if (typeof value === "object" && value !== null && !Array.isArray(value) && !isQuantity) {
+    if (typeof value === "object" && !Array.isArray(value) && !isQuantity) {
       for (const [inner, leaf] of leaves(value, `${path}/`)) found.set(inner, leaf);
     } else {
       found.set(path, isQuantity ? { value: at(value, "value"), unit } : { value, unit: UNITS[path] });
@@ -67,7 +71,7 @@ export function settingsOf(reference: unknown, other: unknown): Setting[] {
         agreed || !leaf ? leaf?.value : `${String(leaf.value)} ${own ?? ""}`;
       return {
         path,
-        group: words(group),
+        group: group === "input_sha256" ? "Input file, SHA-256" : words(group),
         label: LITERAL.has(group) ? name : words(name || group),
         unit: agreed ? unit ?? otherUnit : undefined,
         reference: stated(a, unit),

@@ -123,6 +123,23 @@ test("changed configuration values are side by side with their units", async () 
   expect(cells(same, /^Kinematic viscosity/)).toEqual(["1.5 × 10^−5 m²/s", "1.5 × 10^−5 m²/s"]);
 });
 
+test("a value that neither run recorded is not listed as changed", async () => {
+  // The archived failure has no input hashes at all, where the other run has twelve.
+  open(address(archivedFailed, archived5));
+  const changed = await table(/^Values that are not the same/);
+  expect(cells(changed, /^farfield/)[0]).toMatch(/without the required freestreamValue/);
+  expect(cells(changed, /^0\/U Input file/)).toEqual(["Not recorded", "42642d520ad9…"]);
+  for (const row of changed.getAllByRole("row"))
+    expect(row.textContent).not.toMatch(/Not recorded.*Not recorded/);
+});
+
+test("the differences point to the warnings", async () => {
+  open(address(archived0, archived5));
+  await differences();
+  const link = main().getByText("6 engineering warnings apply to these runs");
+  expect(document.querySelector(link.getAttribute("href") ?? "")?.textContent).toBe("Engineering warnings");
+});
+
 test("evidence links open the files of each run", async () => {
   open(address(archived0, archived5));
   await differences();

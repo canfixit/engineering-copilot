@@ -80,6 +80,13 @@ export function Comparison({ request, tree, ...chosen }: {
         )}
         {comparison.state === "error" && <Refused error={comparison.error} />}
         {answer && isCompared(answer) && <Differences of={answer} />}
+        {answer && isCompared(answer) && answer.warnings.length > 0 && (
+          <p className="caution">
+            <a href="#pair-warnings">
+              {answer.warnings.length} engineering {answer.warnings.length === 1 ? "warning applies" : "warnings apply"} to these runs
+            </a>
+          </p>
+        )}
       </section>
       {answer && isCompared(answer) && reference.view && other.view && (
         <Eligible request={request} comparison={answer} reference={reference.view} other={other.view} />
@@ -174,7 +181,7 @@ function Differences({ of }: { of: Compared }) {
     >
       {([["Cl", "Lift", of.differences.cl], ["Cd", "Drag", of.differences.cd]] as const).map(([name, what, change]) => (
         <tr key={name}>
-          <th scope="row">{name}<small>{what}</small></th>
+          <th scope="row">{name} <small>{what}</small></th>
           <td className="number"><Both read={rounded(change.reference)} exactly={exact(change.reference)} /></td>
           <td className="number"><Both read={rounded(change.other)} exactly={exact(change.other)} /></td>
           <td className="number difference">
