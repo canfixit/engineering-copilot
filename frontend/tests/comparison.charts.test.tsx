@@ -53,7 +53,12 @@ function on(title: RegExp) {
   return last;
 }
 const titles = () => drawn.filter((d) => !d.gone).map((d) => d.plot.title);
-const figure = async (name: RegExp) => within(await main().findByRole("figure", { name }));
+const figure = async (name: RegExp) => {
+  const found = await main().findByRole("figure", { name });
+  // An effect draws the chart, which on a busy computer can be after its figure has appeared.
+  await waitFor(() => { expect(titles().some((t) => found.getAttribute("aria-label")?.startsWith(t))).toBe(true); });
+  return within(found);
+};
 const last = (title: RegExp, run: string) =>
   on(title).plot.series.find((s) => s.name.startsWith(run))?.points.at(-1)?.y;
 

@@ -101,6 +101,8 @@ comparison this shows whether a run failed, did not converge or lacks evidence.
 
 Another selection, a swap, a refresh or a retry clears everything about the previous pair at once.
 
+![The two runs that the application executed, compared](images/workbench/comparison.webp)
+
 #### Charts of both runs
 
 Cl, Cd, surface Cp and wall y+ each have one chart with both runs on the same axes. They are drawn
@@ -141,10 +143,12 @@ has changed is not shown.
 
 Taken in Chromium at 1440 x 900 on 27 December 2026. The synthetic run comes from the test stub
 in a temporary installation. The charts were taken before readings could be kept, so the text
-under them differs.
+under them differs. `scripts/test-browser.sh live` took those of a comparison, from the real API.
 
 | | |
 |---|---|
+| [Two executed runs compared](images/workbench/comparison.webp) | [A comparison withheld](images/workbench/comparison-withheld.webp) |
+| [Cl and Cd of both runs, final window](images/workbench/comparison-forces.webp) | [Cp of both runs, expanded](images/workbench/comparison-surface-cp.webp) |
 | [Pressure, expanded](images/workbench/field-expanded.png) | [Pressure, zoomed in](images/workbench/field-zoomed.png) |
 | [Residuals](images/workbench/residuals.png) | [Wall y+](images/workbench/wall-yplus.png) |
 | [Cl, start-up cut off](images/workbench/cl-history.png) | [Cd over the final window](images/workbench/cd-history.png) |
@@ -154,6 +158,62 @@ under them differs.
 | [Synthetic failed run](images/workbench/synthetic-failed.png) | [Synthetic converged run](images/workbench/synthetic-converged.png) |
 | [API unavailable](images/workbench/api-unavailable.png) | |
 
+## Acceptance of the comparison
+
+Checked on 27 December 2026 in Chromium 156, with the workbench built from commit `d6e4d18`, tree
+`c76f2ca`. The API was the running one, with the archived runs and the two runs of the
+[v0.3.0 release](release-verification-v0.3.0.md). No solver was run. This shows that the workbench
+presents the API's answers correctly. It is not physical validation.
+
+| | Pair, reference first | Result |
+|---|---|---|
+| A | `v0.1.0/aoa0`, `v0.1.0/aoa5` | Compared |
+| B | Executed runs `0385b9c6-ed25-456c-9913-fc71b8a28693` (0°) and `12dac6e5-7d01-4fab-9265-194be9e7381c` (5°) | Compared, with exactly the differences of A |
+| C | `v0.1.0/aoa0-failed`, `v0.1.0/aoa5`, and reversed | Withheld, 11 reasons, no value shown |
+| D | The same run twice | Error 422, `same_run` |
+| D | Synthetic, missing evidence, incompatible. Recorded answers only, the last one edited | Withheld with the reasons, no value shown |
+| E | A reversed, rapid swaps, late answers and images, refresh, error, outage, back | Never a value, sign, chart or image of another pair |
+
+| API's answer | Cl | Cd |
+|---|---:|---:|
+| 0° | 6.00465653565e-10 | 0.00880579891091 |
+| 5° | 0.527213642142 | 0.0116358902154 |
+| Difference, A and B | +0.5272136415415343 | +0.002830091304489999 |
+| Relative, A and B | None, the reference is zero within 1e-05 | +0.32138949947898987 |
+| Difference, A reversed | −0.5272136415415343 | −0.002830091304489999 |
+| Relative, A reversed | −0.9999999988610582 | −0.2432208668267081 |
+
+B has its own evidence. Both runs are `executed`, by the solver of the OpenFOAM package, in the
+executions `7ca52e1f-8b3d-482f-a26f-15b2fc453566` and `bb811afa-76e6-4d55-afb8-f8f196141232`. Their
+CSV files were read through the API and have the recorded hashes. They have no field image, and
+the workbench says so.
+
+All of A, B, C, E and `same_run` passed through nginx and through the development server, and both
+gave the API's answers byte for byte. The page sent nothing but reads and comparisons, and the
+API listed the same records afterwards. `scripts/test-web.sh` checks what the proxies refuse.
+
+To repeat it:
+
+```bash
+scripts/test-browser.sh          # recorded answers, no API needed
+scripts/test-browser.sh live     # the running API. B needs the installation that made its runs
+```
+
+Both need the browser image, about 1 GB, which the script names if it is missing. They leave the
+workbench on port 8080 alone, and write their observations to a new directory in `evidence/`,
+which Git ignores.
+
+Limits:
+
+- The API cannot produce a pair that is only incompatible, because every supported case has one mesh.
+  Its own tests cover synthetic, missing and incompatible evidence with fixtures.
+- An abandoned request is cancelled by the page, so a late answer never reaches it here. The
+  interface tests cover one that does arrive.
+- After a reading in scientific notation, the whole page can scroll a little in addition to its
+  panes. The individual view does this too.
+- At 390 px the table of differences scrolls sideways. At 800 px and above nothing does.
+- Only Chromium was used.
+
 ## Development
 
 ```bash
@@ -161,6 +221,7 @@ scripts/web.sh dev                       # live reload on http://127.0.0.1:5173
 scripts/test-frontend.sh                 # API types, type checking, lint, tests, build
 scripts/test-frontend.sh workbench -t synthetic   # selected tests
 scripts/test-web.sh                      # the containers, with a temporary API
+scripts/test-browser.sh                  # the comparison, in a real browser
 ```
 
 Everything runs in Docker. No Node.js is needed on the host, and there is no `node_modules`
@@ -181,6 +242,7 @@ in the working tree.
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
 | `nginx.conf` | Files, proxy rules and security headers |
+| `tests/browser/` | What `scripts/test-browser.sh` does and checks in the browser |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
 
 After an API change, run `scripts/frontend-types.sh` and review the difference. To change a
