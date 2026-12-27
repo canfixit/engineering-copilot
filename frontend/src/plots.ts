@@ -8,12 +8,20 @@ import { limit, type Range, type View } from "./view";
 
 export type Point = { x: number; y: number };
 export type Series = { name: string; colour: string; dash: number[]; points: Point[] };
-export type Axis = { label: string; log?: boolean; reversed?: boolean };
+export type Axis = {
+  label: string;
+  log?: boolean;
+  reversed?: boolean;
+  /** A reading takes only what is recorded at its position, and never the nearest point. */
+  exactly?: boolean;
+};
 export type Plot = {
   title: string;
   x: Axis;
   y: Axis;
   series: Series[];
+  /** Curves can coincide. A dashed one drawn over a solid one leaves both visible. */
+  lastOnTop?: boolean;
   full: View;
   guides: { y: number; label: string }[];
   markers: { x: number; y: number; label: string }[];

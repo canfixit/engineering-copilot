@@ -2,7 +2,7 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { type Box, draw, type Drawing } from "../chartjs";
-import { exact, rounded } from "../format";
+import { exact, MISSING, rounded } from "../format";
 import { drawable, fitted, type Plot as PlotOf } from "../plots";
 import { digitsFor, nearest, pan, valueAt, type View, within, zoom } from "../view";
 import { Digits } from "./ui";
@@ -10,6 +10,8 @@ import { Digits } from "./ui";
 type Position = { x: number; y: number };
 /** What is read. One that is held stays when the pointer moves on, and is written exactly. */
 type Reading = { x: number; held: boolean };
+/** One curve at that place. Without a `y`, nothing is recorded there. */
+type Read = { name: string; colour: string; x: number; y: number | null };
 type Drag = { from: Position; view: View; area: Box };
 const SMALL = 8; // Pixels. A shorter drag is a click, or has no height or width of its own.
 const STEP = 1.5;
@@ -42,9 +44,12 @@ export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
   const x = reading && xs.includes(reading.x) ? reading.x : null;
   const held = x !== null && reading?.held === true;
   const digits = of.y.log ? 6 : digitsFor(view.y);
-  const readings = useMemo(() => x === null ? [] : of.series.flatMap((s, i) => {
+  const readings = useMemo(() => x === null ? [] : of.series.flatMap((s, i): Read[] => {
     const point = visible[i]?.[nearest(columns[i] ?? [], x)];
-    return point && !hidden.has(s.name) ? [{ name: s.name, colour: s.colour, ...point }] : [];
+    if (hidden.has(s.name)) return [];
+    const curve = { name: s.name, colour: s.colour };
+    if (of.x.exactly && point?.x !== x) return [{ ...curve, x, y: null }];
+    return point ? [{ ...curve, ...point }] : [];
   }), [of, visible, columns, x, hidden]);
 
   useEffect(() => {
@@ -55,7 +60,7 @@ export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
   }, [of, synthetic]);
   useEffect(() => { drawing.current?.show(view, hidden); }, [of, synthetic, view, hidden]);
   useEffect(() => {
-    const points = readings.filter((r) => drawable(r.y, of.y));
+    const points = readings.flatMap((r) => r.y !== null && drawable(r.y, of.y) ? [{ ...r, y: r.y }] : []);
     drawing.current?.overlay({ cursor: x === null ? null : { x, points }, selection });
   }, [of, synthetic, x, readings, selection]);
 
@@ -251,7 +256,9 @@ export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
                 {readings.map((r) => (
                   <span key={r.name}>
                     <svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill={r.colour} /></svg>{" "}
-                    {r.name} <b title={String(r.y)}><Digits>{held ? exact(r.y) : rounded(r.y, digits)}</Digits></b>
+                    {r.name}{" "}
+                    {r.y === null ? <span className="missing">{MISSING}</span>
+                      : <b title={String(r.y)}><Digits>{held ? exact(r.y) : rounded(r.y, digits)}</Digits></b>}
                     {r.x !== x && <> at <Digits>{held ? exact(r.x) : rounded(r.x)}</Digits></>}
                   </span>
                 ))}

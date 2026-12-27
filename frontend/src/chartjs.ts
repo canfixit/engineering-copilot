@@ -79,8 +79,9 @@ export function draw(canvas: HTMLCanvasElement, plot: Plot, synthetic: boolean):
   const config: ChartConfiguration<"line", Point[]> = {
     type: "line",
     data: {
-      datasets: plot.series.map((s) => ({
+      datasets: plot.series.map((s, i) => ({
         label: s.name,
+        order: plot.lastOnTop ? -i : 0, // The library draws the lowest last.
         data: s.points.map(({ x, y }) => ({ x, y: drawable(y, plot.y) ? y : NaN })),
         borderColor: s.colour,
         borderDash: s.dash,
@@ -134,6 +135,7 @@ export function draw(canvas: HTMLCanvasElement, plot: Plot, synthetic: boolean):
           ctx.textAlign = "right";
           ctx.fillText(guide.label, area.right - 8, at - 6);
         }
+        const labels: Point[] = [];
         for (const marker of plot.markers) {
           const [px, py] = [x.getPixelForValue(marker.x), y.getPixelForValue(marker.y)];
           if (px < area.left || px > area.right || py < area.top || py > area.bottom) continue;
@@ -144,7 +146,11 @@ export function draw(canvas: HTMLCanvasElement, plot: Plot, synthetic: boolean):
           ctx.stroke();
           const left = px > area.right - 180;
           ctx.textAlign = left ? "right" : "left";
-          const [tx, ty] = [px + (left ? -14 : 14), Math.max(py + 4, area.top + 14)];
+          const tx = px + (left ? -14 : 14);
+          let ty = Math.max(py + 4, area.top + 14);
+          // Two runs can have the same warning at the same place.
+          while (labels.some((l) => Math.abs(l.x - tx) < 200 && Math.abs(l.y - ty) < 16)) ty += 16;
+          labels.push({ x: tx, y: ty });
           ctx.lineWidth = 4;
           ctx.strokeStyle = "#fff";
           ctx.strokeText(marker.label, tx, ty);
