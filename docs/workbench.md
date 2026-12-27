@@ -148,7 +148,8 @@ records again and shows a new one that has what was sent. **Send the same reques
 identical request with its key, so the API records it at most once. An open outcome is kept while you
 look at something else in the workbench, but not after the page is reloaded. Look at the lists first then.
 
-The proxies have to allow these requests. One that does not answers with status 405, and nothing is recorded.
+The proxies pass these requests on only from the workbench's own page. If one refuses, with status 403,
+405, 415 or 421, nothing is recorded.
 
 ### Missing data
 
