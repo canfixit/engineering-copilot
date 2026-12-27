@@ -312,6 +312,7 @@ scripts/test-frontend.sh                 # API types, type checking, lint, tests
 scripts/test-frontend.sh workbench -t synthetic   # selected tests
 scripts/test-web.sh                      # the containers, with a temporary API
 scripts/test-browser.sh                  # the comparison, in a real browser
+scripts/test-workflow.sh                 # Review & Execute, in a real browser, with a stub solver
 ```
 
 Everything runs in Docker. No Node.js is needed on the host, and there is no `node_modules`
@@ -340,7 +341,8 @@ in the working tree.
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
 | `nginx.conf` | Files, proxy rules and security headers |
-| `tests/browser/` | What `scripts/test-browser.sh` does and checks in the browser |
+| `tests/browser/acceptance.ts` | What `scripts/test-browser.sh` does and checks in the browser |
+| `tests/browser/workflow.ts`, `chromium.ts` | The same for `scripts/test-workflow.sh`, and the browser it drives |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
 
 After an API change, run `scripts/frontend-types.sh` and review the difference. To change a
