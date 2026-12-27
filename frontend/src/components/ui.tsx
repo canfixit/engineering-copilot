@@ -110,7 +110,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 export function Digits({ children }: { children: string }) {
   const [base, exponent] = children.split("^");
   if (exponent === undefined) return <>{base}</>;
-  return <>{base}<span className="hidden">^</span><sup>{exponent}</sup></>;
+  return <span className="digits">{base}<span className="hidden">^</span><sup>{exponent}</sup></span>;
 }
 
 /** Degrees follow the number directly. Other units have a space. */

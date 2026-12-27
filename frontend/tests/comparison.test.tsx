@@ -133,6 +133,14 @@ test("a value that neither run recorded is not listed as changed", async () => {
     expect(row.textContent).not.toMatch(/Not recorded.*Not recorded/);
 });
 
+test("the differences scroll in a named region that the keyboard reaches", async () => {
+  open(address(archived0, archived5));
+  await differences();
+  const region = main().getByLabelText("Table of differences");
+  expect([region.getAttribute("role"), region.tabIndex]).toEqual(["region", 0]);
+  expect(within(region).getByText(/^Differences,/, { selector: "caption" })).toBeTruthy();
+});
+
 test("the differences point to the warnings", async () => {
   open(address(archived0, archived5));
   await differences();

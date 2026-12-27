@@ -207,8 +207,8 @@ class Browser {
       await this.send("Input.dispatchMouseEvent", { type, ...place, button: "left", clickCount: 1 });
   }
 
-  async press(key: "End" | "Escape"): Promise<void> {
-    const windowsVirtualKeyCode = { End: 35, Escape: 27 }[key]; // A dialog closes only with it.
+  async press(key: "End" | "Escape" | "ArrowRight"): Promise<void> {
+    const windowsVirtualKeyCode = { End: 35, Escape: 27, ArrowRight: 39 }[key]; // A dialog closes only with it.
     for (const type of ["keyDown", "keyUp"])
       await this.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode });
   }
@@ -226,10 +226,11 @@ class Browser {
     }, role, field, value);
   }
 
-  /** The top of the window, down to `height`. WebP, because the repository has a size limit. */
-  async screenshot(name: string, height = 900): Promise<void> {
+  /** The window from its top left corner. WebP, because the repository has a size limit. */
+  async screenshot(name: string, height = 900, width = 1440): Promise<void> {
     await sleep(300); // Fonts and the last frame of the charts.
-    const clip = { x: 0, y: 0, width: 1440, height, scale: 1 };
+    const y = await this.run(() => scrollY); // Below 1100 px the page scrolls, not its panes.
+    const clip = { x: 0, y, width, height, scale: 1 };
     const { data } = await this.send("Page.captureScreenshot", { format: "webp", quality: 75, clip });
     writeFileSync(`${out}/${name}.webp`, Buffer.from(String(data), "base64"));
   }
@@ -430,6 +431,28 @@ async function accessible(browser: Browser, what: string): Promise<void> {
     found.passes > 0 && found.violations.length === 0, found.violations);
 }
 
+/** With a reading in scientific notation, whose "^" is hidden but still there to read and copy. */
+async function onlyPanesScroll(browser: Browser, label: string, within = "main"): Promise<void> {
+  const found = await browser.run((scope) => {
+    const readout = document.querySelector(`${scope} .readout`);
+    const selection = getSelection();
+    if (readout) selection?.selectAllChildren(readout);
+    const copied = selection?.toString() ?? "";
+    selection?.removeAllRanges();
+    const dialog = document.querySelector("dialog[open]");
+    return {
+      read: readout?.textContent ?? "",
+      copied,
+      page: document.documentElement.scrollHeight - innerHeight,
+      dialog: dialog ? dialog.scrollHeight - dialog.clientHeight : 0,
+    };
+  }, within);
+  observe(`${label}, reading`, found);
+  check(`${label}: the reading is exact, and keeps its "^" when read aloud or copied`,
+    [found.read, found.copied].every((text) => text.includes("6.00465653565 × 10^−10")), found);
+  is(`${label}: with this reading only the panes scroll, not the page around them`, [found.page, found.dialog], [0, 0]);
+}
+
 // --- Scenarios ---
 
 /** Two runs that the API compares, with everything that is shown about them. */
@@ -460,10 +483,7 @@ async function compared(browser: Browser, label: string, reference: string, othe
   const last = await browser.run(() =>
     [...document.querySelector(".overlays figure .readout")?.querySelectorAll("b") ?? []].map((b) => b.textContent));
   is(`${label}: Cl at iteration 2000 of both histories is the API's Cl`, last.map(number), [2000, cl?.reference, cl?.other]);
-  // A known defect of the layout, in the individual view too. It hides nothing, so it is only noted.
-  const beyond = await browser.run(() => document.documentElement.scrollHeight - innerHeight);
-  if (beyond > 0) console.log(`note   ${label}: with this reading the page itself scrolls too, by ${beyond} px`);
-  observe(`${label}, page scrolls by`, beyond);
+  await onlyPanesScroll(browser, label);
   await browser.click("Clear reading");
   check(`${label}: Cd has a relative difference`, typeof cd?.relative_difference === "number");
   return answer;
@@ -507,12 +527,12 @@ async function scenarioA(browser: Browser): Promise<Comparison> {
       return { width: of, sideBySide: left !== right, page: page === true, main: main === true };
     }, width));
   }
+  await narrowTable(browser);
   await browser.size(1440);
   observe("layout, and what scrolls sideways", layout);
   is("A: images side by side at 1440 px and below each other at 800 and 390 px", layout.map((l) => l.sideBySide), [true, false, false]);
-  is("A: the page never scrolls sideways, and its content does not at 1440 and 800 px",
-    [layout.some((l) => l.page), ...layout.slice(0, 2).map((l) => l.main)], [false, false, false]);
-  if (layout[2]?.main) console.log("note   A: at 390 px the content scrolls sideways, to the right of the differences");
+  is("A: neither the page nor its content scrolls sideways at 1440, 800 and 390 px",
+    layout.map((l) => [l.page, l.main]), Array(3).fill([false, false]));
   if (live) {
     await browser.click("Final window", ".overlays > div:nth-child(1)");
     await browser.click("Final window", ".overlays > div:nth-child(2)");
@@ -528,6 +548,52 @@ async function scenarioA(browser: Browser): Promise<Comparison> {
   }
   await neverStale(browser, "A, choosing the runs one by one");
   return answer;
+}
+
+/** On a phone, the differences scroll in a region of their own that the keyboard reaches. */
+async function narrowTable(browser: Browser): Promise<void> {
+  const place = () => browser.run(() => {
+    const region = document.querySelector<HTMLElement>("[role=region][aria-label='Table of differences']");
+    const last = region?.querySelector("tbody tr:last-child td:last-child")?.getBoundingClientRect();
+    const main = document.querySelector("main");
+    if (!region || !last || !main) return null;
+    const box = region.getBoundingClientRect();
+    return {
+      focusable: region.tabIndex === 0, scrolls: region.scrollWidth > region.clientWidth,
+      inWindow: box.left >= 0 && box.right <= innerWidth, lastColumn: last.left >= box.left && last.right <= box.right + 1,
+      main: main.scrollLeft, headers: region.querySelectorAll("thead th[scope=col]").length,
+    };
+  });
+  const start = await place();
+  await browser.run(() => {
+    const region = document.querySelector<HTMLElement>("[role=region][aria-label='Table of differences']");
+    region?.scrollIntoView({ block: "center" });
+    region?.focus();
+  });
+  for (let i = 0; start && i < 20; i += 1) await browser.press("ArrowRight");
+  await sleep(500); // Keys scroll smoothly.
+  const end = await place();
+  observe("differences at 390 px", { start, end });
+  is("A: at 390 px the arrow keys bring the last column of the differences into view, and move nothing else", [start, end], [
+    { focusable: true, scrolls: true, inWindow: true, lastColumn: false, main: 0, headers: 5 },
+    { focusable: true, scrolls: true, inWindow: true, lastColumn: true, main: 0, headers: 5 },
+  ]);
+  await browser.screenshot("comparison-narrow", 900, 390);
+}
+
+/** The same reading in the individual view, and in its expanded chart. */
+async function inspected(browser: Browser): Promise<void> {
+  await open(browser, `/?${new URLSearchParams({ case: caseOf.get(ARCHIVED_0) ?? "", run: ARCHIVED_0 })}`);
+  await browser.until("the choice of charts", () => document.querySelector("[aria-label='Interactive charts of this run'] button") !== null);
+  await browser.click("Cl history");
+  for (const [label, within] of [["Inspect", "main"], ["Inspect, expanded", "dialog[open]"]] as const) {
+    if (within !== "main") await browser.click("Expand", "main figure");
+    await browser.until("the lift chart", (scope) => document.querySelector(`${scope} .plot canvas`) !== null, within);
+    await browser.run((scope) => { document.querySelector<HTMLElement>(`${scope} .plot .canvas`)?.focus(); }, within);
+    await browser.press("End");
+    await onlyPanesScroll(browser, label, within);
+  }
+  await browser.press("Escape");
 }
 
 /** The two runs of the v0.3.0 acceptance. Only in the installation that made them. */
@@ -790,6 +856,7 @@ try {
   Object.assign(observations, { mode, base, browser: userAgent, at: new Date().toISOString() });
   await browser.size(1440);
   const archived = await scenarioA(browser);
+  await inspected(browser);
   const quiet = [...browser.complaints];
   if (live) await scenarioB(browser, archived);
   else console.log("--     B: not possible with recorded answers. Use the live mode.");

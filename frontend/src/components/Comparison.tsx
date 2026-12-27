@@ -175,27 +175,30 @@ function Both({ read, exactly }: { read: string; exactly: string }) {
 
 function Differences({ of }: { of: Compared }) {
   return (
-    <Table
-      caption={<>Differences, other minus reference<small>Exact values are below the rounded ones.</small></>}
-      head={["Coefficient", "Reference", "Other", "Difference", "Relative to the reference"]}
-    >
-      {([["Cl", "Lift", of.differences.cl], ["Cd", "Drag", of.differences.cd]] as const).map(([name, what, change]) => (
-        <tr key={name}>
-          <th scope="row">{name} <small>{what}</small></th>
-          <td className="number"><Both read={rounded(change.reference)} exactly={exact(change.reference)} /></td>
-          <td className="number"><Both read={rounded(change.other)} exactly={exact(change.other)} /></td>
-          <td className="number difference">
-            <Both read={signed(change.absolute_difference)} exactly={signed(change.absolute_difference, exact)} />
-          </td>
-          <td className={change.relative_difference === null ? "remark" : "number difference"}>
-            {change.relative_difference !== null && (
-              <Both read={percent(change.relative_difference)} exactly={signed(change.relative_difference, exact)} />
-            )}
-            {change.relative_difference_note ?? (change.relative_difference === null && "Not reported.")}
-          </td>
-        </tr>
-      ))}
-    </Table>
+    // Its numbers do not wrap, so on a narrow screen it scrolls here and leaves the page in place.
+    <div className="scroll" role="region" aria-label="Table of differences" tabIndex={0}>
+      <Table
+        caption={<>Differences, other minus reference<small>Exact values are below the rounded ones.</small></>}
+        head={["Coefficient", "Reference", "Other", "Difference", "Relative to the reference"]}
+      >
+        {([["Cl", "Lift", of.differences.cl], ["Cd", "Drag", of.differences.cd]] as const).map(([name, what, change]) => (
+          <tr key={name}>
+            <th scope="row">{name} <small>{what}</small></th>
+            <td className="number"><Both read={rounded(change.reference)} exactly={exact(change.reference)} /></td>
+            <td className="number"><Both read={rounded(change.other)} exactly={exact(change.other)} /></td>
+            <td className="number difference">
+              <Both read={signed(change.absolute_difference)} exactly={signed(change.absolute_difference, exact)} />
+            </td>
+            <td className={change.relative_difference === null ? "remark" : "number difference"}>
+              {change.relative_difference !== null && (
+                <Both read={percent(change.relative_difference)} exactly={signed(change.relative_difference, exact)} />
+              )}
+              {change.relative_difference_note ?? (change.relative_difference === null && "Not reported.")}
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </div>
   );
 }
 
