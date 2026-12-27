@@ -2,10 +2,11 @@
 """The repository checker must reject what it claims to reject."""
 import importlib.util
 from pathlib import Path
+import re
 import unittest
 
-SPEC = importlib.util.spec_from_file_location(
-    'check_repository', Path(__file__).parents[1]/'scripts/check_repository.py')
+SCRIPTS = Path(__file__).parents[1]/'scripts'
+SPEC = importlib.util.spec_from_file_location('check_repository', SCRIPTS/'check_repository.py')
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
 
@@ -60,6 +61,21 @@ class RepositoryCheckerTests(unittest.TestCase):
                          ['Broken anchor in a.md: README.md#none'])
         self.assertEqual(self.found(files={'src/a.py': b''}), ['Missing SPDX header: src/a.py'])
         self.assertEqual(len(self.found(files={'a.txt': b'x'*(checker.MAX_FILE+1)})), 1)
+
+
+class ContainerTests(unittest.TestCase):
+    def test_every_container_is_isolated(self):
+        """Each one that scripts/ starts directly, except those that download to write a lock file."""
+        started = 0
+        for path in sorted(SCRIPTS.glob('*.sh')):
+            if path.name.startswith('lock-'):
+                continue
+            for command in re.findall(r'(?m)^[^#\n]*?\bdocker run (.*)$', path.read_text().replace('\\\n', ' ')):
+                started += 1
+                with self.subTest(script=path.name, command=command[:60]):
+                    for option in ('--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges'):
+                        self.assertIn(option, command.split())
+        self.assertGreaterEqual(started, 6)
 
 
 if __name__ == '__main__':

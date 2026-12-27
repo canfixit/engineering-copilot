@@ -39,7 +39,8 @@ else
     docker network inspect "$EC_API_NETWORK" >/dev/null 2>&1 || die 'The API is not running. Run scripts/app.sh up first.'
 fi
 web build web dev >/dev/null 2>&1 || die 'The workbench images were not built'
-docker run --rm --network=none "engineering-copilot/web-dev:$WEB_IMAGE_TAG" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
+docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+    "engineering-copilot/web-dev:$WEB_IMAGE_TAG" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
 out=$(new_dir evidence/browser)
 { git rev-parse HEAD 'HEAD^{tree}'; git status --porcelain; echo "$browser"; } > "$out/source.txt"
 
