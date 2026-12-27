@@ -235,6 +235,7 @@ has changed is not shown.
 Taken in Chromium at 1440 x 900 on 27 December 2026, except the one at 390 px. The synthetic run comes from the test stub
 in a temporary installation. The charts were taken before readings could be kept, so the text
 under them differs. `scripts/test-browser.sh live` took those of a comparison, from the real API.
+`scripts/test-workflow.sh` took those of Review & Execute, with made-up records and a stub solver.
 
 | | |
 |---|---|
@@ -247,6 +248,8 @@ under them differs. `scripts/test-browser.sh live` took those of a comparison, f
 | [Pressure, bottom panel hidden](images/workbench/archived-pressure.png) | [Speed and evidence](images/workbench/archived-evidence.png) |
 | [Archived failed run](images/workbench/archived-failed.png) | [Run executed by the application](images/workbench/executed.png) |
 | [Synthetic failed run](images/workbench/synthetic-failed.png) | [Synthetic converged run](images/workbench/synthetic-converged.png) |
+| [Review of a configuration](images/workbench/workflow-configuration-review.webp) | [Review of a plan, synthetic](images/workbench/workflow-plan-review.webp) |
+| [An attempt whose launcher waits for the typed approval](images/workbench/workflow-launching.webp) | [Decision about a plan at 390 px](images/workbench/workflow-plan-review-narrow.webp) |
 | [API unavailable](images/workbench/api-unavailable.png) | [Differences at 390 px, scrolled to the last column](images/workbench/comparison-narrow.webp) |
 
 ## Acceptance of the comparison
@@ -304,6 +307,41 @@ Limits:
   with the arrow keys too, and nothing around it moves.
 - Only Chromium was used.
 
+## Acceptance of the workflow
+
+Checked on 27 December 2026 in Chromium 156, at commit `7946041`, tree `be75f27`. `scripts/test-workflow.sh`
+exited 0 after 9 minutes and 20 seconds, with 149 checks for each proxy and 18 on the host. The API, its
+empty database, the images and the ports were made for the run. The solver was a stub, fixed by its image ID.
+**No real solver ran, and nobody typed an approval, not even for the stub.** To repeat it:
+
+```bash
+scripts/test-workflow.sh
+```
+
+It goes through all of this once with nginx and once with the development server:
+
+| Part | What was seen |
+|---|---|
+| Proposals | An empty form sends nothing. A draft with an unsupported angle, written by another tool, is found invalid with the API's reasons, and offers no decision. |
+| Configuration | One rejected and two approved, each with its whole hash in the confirmation. The second approval ends the first and cancels its open attempt. |
+| Attempts | Five: cancelled before preparation, plan rejected, offered at a terminal, cancelled in the queue, and cancelled by another approval |
+| Stale hashes | A configuration replaced during the decision, and the hash of another configuration or plan: 409, no record changed |
+| Lost answers | A project, an approval and a queueing whose answers were thrown away, and an authorisation that never arrived. Each was sent again with the same key and body, and recorded once. Until then, whatever depends on it was blocked. |
+| Validate and queue | `{}` accepted on valid records, from the page and from a tool. Any other body gets 422. A page of another website in the same browser gets 403 from the proxies and from the API's own port. No record changed. |
+| Terminal | `run` without a terminal, and `run-case.sh` without an authorisation, refuse. In a terminal, the authorised and queued attempt still asks for the phrase. The input was closed without an answer: `typed_approval_not_given`, with no approval, solver log or run. |
+| Out of reach | No route of the proxies or the API prepares, claims, launches or records. Their containers have no solver, Docker client or Docker socket. |
+| Requests | The page sent only the 11 writes of ADR 0002, each with a key, as JSON and from its own origin. Reloading, going back and opening links sent none. |
+
+With the API's origin check taken out of a copy, the other website's request changed the draft and
+the run failed. It also failed when the workbench repeated a request with a new key.
+
+Limits:
+
+- `RUNNING`, `COMPLETED` and a recorded run were not seen in a browser, because they need the typed approval. A person can do
+  that with the stub, as in the [demonstration](execution-demo.md). `scripts/test-worker.sh` covers them without the page.
+- A terminal step was a fixed command that the script started. Only its result was seen in the page.
+- One case, one browser and the page's default width, except for the plan at 390 px.
+
 ## Development
 
 ```bash
@@ -312,6 +350,7 @@ scripts/test-frontend.sh                 # API types, type checking, lint, tests
 scripts/test-frontend.sh workbench -t synthetic   # selected tests
 scripts/test-web.sh                      # the containers, with a temporary API
 scripts/test-browser.sh                  # the comparison, in a real browser
+scripts/test-workflow.sh                 # Review & Execute, in a real browser, with a stub solver
 ```
 
 Everything runs in Docker. No Node.js is needed on the host, and there is no `node_modules`
@@ -340,7 +379,8 @@ in the working tree.
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
 | `nginx.conf` | Files, proxy rules and security headers |
-| `tests/browser/` | What `scripts/test-browser.sh` does and checks in the browser |
+| `tests/browser/acceptance.ts` | What `scripts/test-browser.sh` does and checks in the browser |
+| `tests/browser/workflow.ts`, `chromium.ts` | The same for `scripts/test-workflow.sh`, and the browser it drives |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
 
 After an API change, run `scripts/frontend-types.sh` and review the difference. To change a
