@@ -5,7 +5,7 @@ A web interface to the [API](api.md), for one person on one computer. **Inspect*
 cases, proposals, attempts and the decisions about them. Nothing in it can start a solver. A person
 does that at a terminal, with an approval typed there.
 
-![The archived 5 degree run](images/workbench/archived-pressure.png)
+![The archived 5 degree run](images/workbench/archived-pressure.webp)
 
 ## Start
 
@@ -241,16 +241,16 @@ under them differs. `scripts/test-browser.sh live` took those of a comparison, f
 |---|---|
 | [Two executed runs compared](images/workbench/comparison.webp) | [A comparison withheld](images/workbench/comparison-withheld.webp) |
 | [Cl and Cd of both runs, final window](images/workbench/comparison-forces.webp) | [Cp of both runs, expanded](images/workbench/comparison-surface-cp.webp) |
-| [Pressure, expanded](images/workbench/field-expanded.png) | [Pressure, zoomed in](images/workbench/field-zoomed.png) |
-| [Residuals](images/workbench/residuals.png) | [Wall y+](images/workbench/wall-yplus.png) |
-| [Cl, start-up cut off](images/workbench/cl-history.png) | [Cd over the final window](images/workbench/cd-history.png) |
-| [Surface Cp with the suction-peak warning](images/workbench/surface-cp.png) | [Archived figure with both angles](images/workbench/archived-both-angles.png) |
-| [Pressure, bottom panel hidden](images/workbench/archived-pressure.png) | [Speed and evidence](images/workbench/archived-evidence.png) |
-| [Archived failed run](images/workbench/archived-failed.png) | [Run executed by the application](images/workbench/executed.png) |
-| [Synthetic failed run](images/workbench/synthetic-failed.png) | [Synthetic converged run](images/workbench/synthetic-converged.png) |
+| [Pressure, expanded](images/workbench/field-expanded.webp) | [Pressure, zoomed in](images/workbench/field-zoomed.webp) |
+| [Residuals](images/workbench/residuals.webp) | [Wall y+](images/workbench/wall-yplus.webp) |
+| [Cl, start-up cut off](images/workbench/cl-history.webp) | [Cd over the final window](images/workbench/cd-history.webp) |
+| [Surface Cp with the suction-peak warning](images/workbench/surface-cp.webp) | [Archived figure with both angles](images/workbench/archived-both-angles.webp) |
+| [Pressure, bottom panel hidden](images/workbench/archived-pressure.webp) | [Speed and evidence](images/workbench/archived-evidence.webp) |
+| [Archived failed run](images/workbench/archived-failed.webp) | [Run executed by the application](images/workbench/executed.webp) |
+| [Synthetic failed run](images/workbench/synthetic-failed.webp) | [Synthetic converged run](images/workbench/synthetic-converged.webp) |
 | [Review of a configuration](images/workbench/workflow-configuration-review.webp) | [Review of a plan, synthetic](images/workbench/workflow-plan-review.webp) |
 | [An attempt whose launcher waits for the typed approval](images/workbench/workflow-launching.webp) | [Decision about a plan at 390 px](images/workbench/workflow-plan-review-narrow.webp) |
-| [API unavailable](images/workbench/api-unavailable.png) | [Differences at 390 px, scrolled to the last column](images/workbench/comparison-narrow.webp) |
+| [API unavailable](images/workbench/api-unavailable.webp) | [Differences at 390 px, scrolled to the last column](images/workbench/comparison-narrow.webp) |
 
 ## Acceptance of the comparison
 
