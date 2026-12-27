@@ -378,7 +378,7 @@ in the working tree.
 | `src/pair.ts` | What the charts and fields of a comparison receive: two runs in order, each with its own files |
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
-| `nginx.conf` | Files, proxy rules and security headers |
+| `nginx.conf`, `nginx.js` | Files, proxy rules and security headers, and the one check that needs a script |
 | `tests/browser/acceptance.ts` | What `scripts/test-browser.sh` does and checks in the browser |
 | `tests/browser/workflow.ts`, `chromium.ts` | The same for `scripts/test-workflow.sh`, and the browser it drives |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
