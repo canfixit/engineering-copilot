@@ -19,6 +19,7 @@ them on 27 December 2026. They are the runs `0385b9c6-ed25-456c-9913-fc71b8a2869
 `12dac6e5-7d01-4fab-9265-194be9e7381c` at 5°. Nothing in it is synthetic or edited, but tests that
 use it check the workbench, and not those runs.
 
-`history-5.csv` has every row of the file of the same name in `results/baseline/data/`, because a
-history with missing iterations is refused. `wall-5.csv` has rows copied unchanged from the file
-there: the first 20 faces of each surface followed by every tenth.
+`history-0.csv` and `history-5.csv` have every row of the files of the same name in
+`results/baseline/data/`, because a history with missing iterations is refused. `wall-0.csv` and
+`wall-5.csv` have rows copied unchanged from the files there: the first 20 faces of each surface
+followed by every tenth.
