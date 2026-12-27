@@ -203,6 +203,14 @@ figcaption button { margin-left: auto; }
 .link { padding: 0 2px; border: 0; background: none; color: var(--teal); font-size: 12px; text-decoration: underline; }
 .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 8px 32px; }
 
+/* Charts of two runs */
+.overlays { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 8px 24px; }
+.overlays > div { min-width: 0; }
+.chart-title { margin: 8px 0 2px; font-weight: 650; }
+.overlays .readout { min-height: 46px; align-content: flex-start; } /* Reading four curves does not move what is below. */
+.source { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 2px 14px; }
+.viewer-head .of { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
+
 /* Fields of a comparison */
 .field-side { min-width: 0; }
 .field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 6px; }

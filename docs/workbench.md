@@ -101,7 +101,25 @@ comparison this shows whether a run failed, did not converge or lacks evidence.
 
 Another selection, a swap, a refresh or a retry clears everything about the previous pair at once.
 
-Charts and fields of both runs together are not available yet.
+#### Charts of both runs
+
+Cl, Cd, surface Cp and wall y+ each have one chart with both runs on the same axes. They are drawn
+from the CSV files of the two runs, which are named under each chart with the run IDs and hashes.
+They work like the [charts of one run](#figures), with these differences:
+
+- Blue is the reference run and orange the other. Every curve also has its own dash, and its name
+  has the role, the angle and the surface.
+- Warnings and marks name the run they apply to.
+- **Final window** is offered only if both runs were assessed over the same iterations.
+- A reading gives `Not recorded` for a run without a value at that iteration.
+
+Both runs are drawn or neither. If a file of one is missing, unreadable or malformed, the workbench
+names the run and the reason. Its own charts are still in the individual view.
+
+#### Fields of both runs
+
+The recorded pressure and velocity images are side by side, the same quantity of both runs. Each has
+its own colour scale, so the same colour can stand for different values.
 
 ### Missing data
 
@@ -156,6 +174,7 @@ in the working tree.
 | `src/format.ts` | How values are written |
 | `src/evidence.ts` | Reads the CSV files and refuses malformed ones |
 | `src/plots.ts`, `src/view.ts` | What a chart shows, and zooming |
+| `src/overlay.ts` | Joins the charts of two runs into one |
 | `src/chartjs.ts` | The only file that uses the chart library |
 | `src/components/` | The panels |
 | `src/pair.ts` | What the charts and fields of a comparison receive: two runs in order, each with its own files |

@@ -4,11 +4,13 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { type Drawing, draw } from "../src/chartjs";
 import { type History, parseHistory } from "../src/evidence";
+import { overlay } from "../src/overlay";
 import { historyPlot, type Plot } from "../src/plots";
 
 type Mark = { colour: string; x: number; y: number };
 let dots: Mark[] = [];
 let lines: { colour: string; from: [number, number]; to: [number, number] }[] = [];
+let texts: { text: string; x: number; y: number }[] = [];
 let drawing: Drawing | undefined;
 
 function recorder(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -18,8 +20,9 @@ function recorder(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const own: Record<string, unknown> = {
     canvas,
     beginPath: begin,
-    clearRect: () => { dots = []; lines = []; }, // Each frame begins with this.
+    clearRect: () => { dots = []; lines = []; texts = []; }, // Each frame begins with this.
     measureText: (text: string) => ({ width: text.length * 6 }),
+    fillText: (text: string, x: number, y: number) => { texts.push({ text, x, y }); },
     moveTo: (x: number, y: number) => { path.at = [x, y]; },
     lineTo: (x: number, y: number) => {
       if (path.at) path.segments.push([path.at, [x, y]]);
@@ -88,4 +91,27 @@ test("a hidden curve has neither lines nor marks", () => {
   const { dots, lines } = paint(historyPlot("residuals", historyOf([0, 1e-2, 0]), null), ["k", "p"]);
   expect([dots("k"), lines("k"), dots("p"), lines("p")]).toEqual([[], [], [], []]);
   expect(lines("omega").length).toBeGreaterThan(0);
+});
+
+test("where two runs coincide, the dashed curve is painted over the solid one", () => {
+  const plot = historyPlot("Cl", historyOf([1e-8, 1e-8, 1e-8]), null);
+  const both = overlay({ name: "Reference", plot }, { name: "Other", plot });
+  const { lines: of } = paint(both);
+  // A solid line begins with one of no length.
+  const segments = (name: string) => of(name).filter((l) => l.from[0] !== l.to[0]).map((l) => [l.from, l.to]);
+  expect(segments("Reference")).toHaveLength(2);
+  expect(segments("Other")).toEqual(segments("Reference"));
+  const [solid, dashed] = both.series.map((s) => lines.findLastIndex((l) => l.colour === s.colour));
+  expect(both.series.map((s) => s.dash.length > 0)).toEqual([false, true]);
+  expect(solid).toBeGreaterThanOrEqual(0);
+  expect(dashed).toBeGreaterThan(solid ?? NaN);
+});
+
+test("two warnings at the same place have labels that do not cover each other", () => {
+  // As for the archived run at 5° and the executed one, which have the same suction peak.
+  const plot = { ...historyPlot("Cl", historyOf([1, 1, 1]), null), markers: [{ x: 2, y: 0.5, label: "Suction peak" }] };
+  paint(overlay({ name: "Reference, 5°", plot }, { name: "Other, 5°", plot }));
+  const labels = texts.filter((t) => t.text.endsWith("suction peak"));
+  expect(labels.map((t) => t.text)).toEqual(["Reference, 5°: suction peak", "Other, 5°: suction peak"]);
+  expect(Math.abs((labels[0]?.y ?? NaN) - (labels[1]?.y ?? NaN))).toBeGreaterThanOrEqual(14);
 });
