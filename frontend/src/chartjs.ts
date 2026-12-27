@@ -11,7 +11,7 @@ import {
   type Scale,
 } from "chart.js";
 
-import { drawable, type Plot, type Point } from "./plots";
+import { drawable, isolated, type Plot, type Point } from "./plots";
 import type { View } from "./view";
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, LogarithmicScale);
@@ -85,7 +85,8 @@ export function draw(canvas: HTMLCanvasElement, plot: Plot, synthetic: boolean):
         borderColor: s.colour,
         borderDash: s.dash,
         borderWidth: 2,
-        pointRadius: 0,
+        pointRadius: isolated(s.points, plot.y).map((alone) => (alone ? 3 : 0)),
+        pointBackgroundColor: s.colour,
         tension: 0,
         spanGaps: false,
       })),

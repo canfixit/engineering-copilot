@@ -4,13 +4,13 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import type { Artifact } from "../src/api/client";
+import type { Artifact, Assessment } from "../src/api/client";
 import type { Drawing, Overlay } from "../src/chartjs";
 import { App } from "../src/components/App";
 import type { Plot } from "../src/plots";
 import type { View } from "../src/view";
 import {
-  archived0, archived5, archivedFailed, failed, imageOf, list, type Override, page, serve,
+  archived0, archived5, archivedFailed, body, failed, imageOf, list, type Override, page, serve,
   synthetic, syntheticUnconverged,
 } from "./api";
 import { csv, HISTORY, WALL } from "./csv";
@@ -108,6 +108,27 @@ test("dragging zooms, reset shows everything again", async () => {
   expect(latest().view).toEqual(full);
   await userEvent.click(main().getByRole("button", { name: "Final window" }));
   expect(latest().view?.x).toEqual([1901, 2000]);
+});
+
+test("without a recorded final window there is no shortcut to one, and the chart says why", async () => {
+  const assessment = { ...(body(archived5.assessment) as Assessment), final_window: null };
+  open(archived5, {
+    [archived5.assessment]: { status: 200, body: assessment },
+    [file(archived5, "history-5.csv")]: csv(HISTORY.split("\n").slice(0, 1951).join("\n")),
+  });
+  await choose("Cl history");
+  await chart();
+  expect(main().queryByRole("button", { name: "Final window" })).toBeNull();
+  expect(main().getByText(/no assessed final window/)).toBeTruthy();
+  expect(latest().plot.series[0]?.points).toHaveLength(1950);
+});
+
+test("without its assessment a history is drawn and says that it has no final window", async () => {
+  open(archived5, { [archived5.assessment]: failed(500, "internal_error", "An internal error occurred.") });
+  await choose("Cl history");
+  await chart();
+  expect(main().queryByRole("button", { name: "Final window" })).toBeNull();
+  expect(main().getByText(/its final window is not offered here/)).toBeTruthy();
 });
 
 test("a curve can be hidden", async () => {

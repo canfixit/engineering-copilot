@@ -135,8 +135,11 @@ function Chart({ id, artifact, shown, plot }: ChartOf<ChartId> & { plot: PlotOf 
             synthetic={shown.run.origin === "synthetic"}
             large={large}
           />
-          {CHARTS[id].source === "wall_data" && shown.assessment.state === "error" && (
-            <p className="plotnote">The assessment could not be loaded, so its warnings are not marked here.</p>
+          {shown.assessment.state === "error" && (
+            <p className="plotnote">
+              The assessment could not be loaded, so {CHARTS[id].source === "wall_data"
+                ? "its warnings are not marked here." : "its final window is not offered here."}
+            </p>
           )}
         </>
       )}
