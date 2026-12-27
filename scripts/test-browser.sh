@@ -3,6 +3,7 @@
 # Check the workbench in a real browser, built from this tree. The real solver is never started,
 # and the workbench on port 8080 is not touched.
 # Usage: scripts/test-browser.sh [isolated | outcomes | live]
+#        scripts/test-browser.sh demo DIRECTORY
 #
 #   (none)    Recorded API answers, served without an API: archived, executed, failed, synthetic,
 #             incompatible and missing evidence, in Inspect and Compare. Set EXECUTED_EVIDENCE to
@@ -15,12 +16,21 @@
 #             database: attempts that run, end, fail, are refused or are interrupted.
 #   live      Reads the API that scripts/app.sh started, and so its database. For the person whose
 #             installation it is, not for a routine test.
+#   demo      Films docs/workbench-demo.md in an installation like that of "isolated", plays the file
+#             to its end, and leaves it in a new directory in DIRECTORY, outside this repository.
 #
 # Writes observations and screenshots to a new directory, evidence/browser-*.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 mode=${1:-recorded}
-[[ $# -le 1 && "$mode" =~ ^(recorded|isolated|outcomes|live)$ ]] || die 'Usage: scripts/test-browser.sh [isolated | outcomes | live]'
+[[ $# -le 1 && "$mode" =~ ^(recorded|isolated|outcomes|live)$ || $# == 2 && $mode == demo ]] ||
+    die 'Usage: scripts/test-browser.sh [isolated | outcomes | live | demo DIRECTORY]'
+if [[ $mode == demo ]]; then
+    films=$(existing_dir "$2")
+    ! git -C "$films" rev-parse --git-dir >/dev/null 2>&1 || die 'Choose a directory outside any Git repository.'
+fi
+temporary=  # Whether this run has an API, a database and a stub of its own.
+[[ $mode != isolated && $mode != demo ]] || temporary=yes
 cd "$root"
 # Chromium with its libraries and Node.js. Playwright itself is not used. About 1 GB to download.
 browser=mcr.microsoft.com/playwright@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
@@ -30,17 +40,20 @@ work=$(mktemp -d)
 touch "$work/ids"
 export WEB_IMAGE_TAG=$project WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK=$project
 [[ $mode != live ]] || EC_API_NETWORK="${COMPOSE_PROJECT_NAME:-engineering-copilot}_localhost"
-if [[ $mode == isolated || $mode == outcomes ]]; then
+if [[ -n "$temporary" || $mode == outcomes ]]; then
     # An image, a project, settings and a database of this run only.
     export API_IMAGE_TAG=$project COMPOSE_PROJECT_NAME="$project-api" COMPOSE_ENV_FILES="$work/env" API_PORT=0
     EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost"
 fi
 web() { docker compose --project-name "$project" -f compose.web.yaml --profile dev "$@"; }
 worker_test=
+answering=
 cleanup() {
     local status=$? id
     trap - EXIT
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
+    # Without this it would wait for notes forever after a check that failed.
+    [[ -z "$answering" ]] || kill "$answering" 2>/dev/null || true
     # The containers, the images' tags, the networks, the database and the executions were created by this run.
     docker rm --force "$project-chromium" >/dev/null 2>&1 || true
     web down >/dev/null 2>&1 || true
@@ -50,7 +63,7 @@ cleanup() {
         wait "$worker_test" 2>/dev/null || true
         docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
     fi
-    if [[ $mode == isolated ]]; then
+    if [[ -n "$temporary" ]]; then
         [[ $status == 0 ]] || docker compose logs --tail 20 api || true
         docker compose --profile worker down --volumes >/dev/null 2>&1 || true
         while read -r id; do rm -rf -- "$(execution_dir "$id")"; done < "$work/ids"
@@ -67,7 +80,7 @@ case $mode in
     recorded) docker network create --internal "$project" >/dev/null;;
     outcomes) touch "$COMPOSE_ENV_FILES";;  # Read by Compose for the workbench, which has no settings.
     live) docker network inspect "$EC_API_NETWORK" >/dev/null 2>&1 || die 'The API is not running. Run scripts/app.sh up first.';;
-    isolated)
+    isolated|demo)
         # The stub of scripts/test-worker.sh, and proof that it is one.
         real=$(image_id "$OPENFOAM_IMAGE")
         stub=engineering-copilot/stub-worker:$project
@@ -129,6 +142,16 @@ terminal() { # terminal DIRECTORY
     done
 }
 
+nothing_launched() {
+    local id launched
+    launched=$(docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c \
+        "SELECT (SELECT count(*) FROM execution_events WHERE to_status IN ('CLAIMED', 'LAUNCHING', 'RUNNING', 'COMPLETED'))
+              + (SELECT count(*) FROM simulation_runs WHERE execution_id IS NOT NULL)")
+    [[ "$launched" == 0 ]] || die 'Something was launched'
+    while read -r id; do [[ ! -e "$(execution_dir "$id")/run" ]] || die "Something was launched: $id"; done < "$work/ids"
+    echo 'ok     nothing was claimed for launch, and no run directory exists'
+}
+
 case $mode in
     recorded) check acceptance web 8080;;
     live) check acceptance web 8080; check acceptance dev 5173;;
@@ -142,13 +165,26 @@ case $mode in
             terminal "$out/$name" & answering=$!
             check decisions "$name" "$port" "$how"
             kill "$answering" 2>/dev/null || true
-            launched=$(docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c \
-                "SELECT (SELECT count(*) FROM execution_events WHERE to_status IN ('CLAIMED', 'LAUNCHING', 'RUNNING', 'COMPLETED'))
-                      + (SELECT count(*) FROM simulation_runs WHERE execution_id IS NOT NULL)")
-            [[ "$launched" == 0 ]] || die 'Something was launched'
-            while read -r id; do [[ ! -e "$(execution_dir "$id")/run" ]] || die "Something was launched: $id"; done < "$work/ids"
-            echo 'ok     nothing was claimed for launch, and no run directory exists'
+            nothing_launched
         done;;
+    demo)
+        terminal "$out/web" & answering=$!
+        check demo web 8080
+        kill "$answering" 2>/dev/null || true
+        nothing_launched
+        # A storyboard that differs from the film would be worse than none.
+        # 1 means that no line is left. A file that cannot be read gives 2.
+        left=0
+        grep -Fxvf docs/workbench-demo.md "$out/web/storyboard.md" || left=$?
+        [[ $left == 1 ]] ||
+            die "docs/workbench-demo.md does not have the storyboard of ${out#"$root"/}/web/storyboard.md"
+        echo 'ok     docs/workbench-demo.md has the times and captions of the film'
+        film=$films/$(basename "$out" | sed 's/^browser/workbench-demo/')
+        mkdir "$film"
+        cp "$out/source.txt" "$out/web/"{workbench-demo.webm,captions.vtt,storyboard.md,contact-sheet.webp,demo.json,demo.txt} "$film"
+        cmp "$out/web/workbench-demo.webm" "$film/workbench-demo.webm"
+        (cd "$film" && sha256sum -- * > SHA256SUMS && sha256sum --check SHA256SUMS)
+        echo "The film is in $film";;
     outcomes)
         scripts/test-worker.sh > "$out/test-worker.txt" 2>&1 < /dev/null & worker_test=$!
         # Its own project name, from which the network of its API follows.
