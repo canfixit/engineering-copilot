@@ -14,12 +14,12 @@ approval. The AI part does not exist yet.
 | Working now | Planned, not started |
 |---|---|
 | Geometry, mesh generation and mesh checks | AI translation of requests into case parameters |
-| Hashed inputs and typed approval before solving | Proposals and decisions in the web interface |
+| Hashed inputs and typed approval before solving | Executions in the web interface |
 | Convergence, force and moment checks | Mesh independence study, comparison with experiment |
 | Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
 | [Local API](#application-api): proposals, decisions, evidence, comparison | Unattended solver runs |
 | [Controlled execution](docs/execution.md): plan, authorisation, worker, recorded outcome | |
-| [Workbench](docs/workbench.md): web interface to runs, evidence and comparisons of two runs, and to draft proposals | |
+| [Workbench](docs/workbench.md): web interface to runs, evidence and comparisons of two runs, and to proposals and decisions about them | |
 
 | Pressure, 5° | Speed, 5° |
 |---|---|
@@ -122,8 +122,8 @@ explains proposals, approvals and withheld comparisons, and the
 
 ### Workbench
 
-A web interface to the same records. It can record projects, cases and draft proposals, but no
-decision and no run. It can also ask the API to compare two runs, which stores nothing. It needs the
+A web interface to the same records. It can record projects, cases, proposals and the
+decision about a configuration, but no run. It can also ask the API to compare two runs, which stores nothing. It needs the
 API above.
 
 ```bash

@@ -18,7 +18,7 @@ import {
 import { exact, percent, rounded, runName, signed, textAt, words } from "../format";
 import { type Compared, isCompared, type PairRun } from "../pair";
 import { type Role, select } from "../selection";
-import { type Setting, settingsOf } from "../settings";
+import { settingsOf } from "../settings";
 import { type Resource, useResource } from "../useResource";
 import { locate } from "./App";
 import type { Chosen } from "./Compare";
@@ -27,7 +27,8 @@ import { ComparisonFields } from "./ComparisonFields";
 import { executionTone } from "./Explorer";
 import { Warning } from "./Inspector";
 import { convergenceTone, Reasons } from "./RunOverview";
-import { Badge, Digits, Empty, Hash, Loaded, OriginBadge, Stated, Table } from "./ui";
+import { Settings } from "./Settings";
+import { Badge, Digits, Empty, Hash, Loaded, OriginBadge, Table } from "./ui";
 
 const HEAD: Record<Role, string> = { reference: "Reference", other: "Other" };
 type Side = { role: Role; caseId: string; case: Resource<CaseRecords>; missing: boolean; view: PairRun | null };
@@ -349,46 +350,17 @@ function Configurations({ reference, other }: { reference: PairRun; other: PairR
           <>
             {changed.length === 0
               ? <Empty>The recorded configurations are the same.</Empty>
-              : <Settings caption="Values that are not the same" of={changed} />}
+              : <Settings caption="Values that are not the same" of={changed} reference={HEAD.reference} other={HEAD.other} />}
             {same.length > 0 && (
               <details>
                 <summary>{same.length} values that are the same</summary>
-                <Settings caption="Values that are the same" of={same} />
+                <Settings caption="Values that are the same" of={same} reference={HEAD.reference} other={HEAD.other} />
               </details>
             )}
           </>
         )}
     </section>
   );
-}
-
-function Settings({ caption, of }: { caption: string; of: Setting[] }) {
-  return (
-    <Table caption={caption} head={["Setting", HEAD.reference, HEAD.other]}>
-      {of.map((s) => (
-        <tr key={s.path}>
-          <th scope="row">{s.label} <small>{s.group}</small></th>
-          {([s.reference, s.other]).map((value, i) => (
-            <td key={i}><Recorded value={value} unit={s.unit} hash={s.path.includes("sha256")} /></td>
-          ))}
-        </tr>
-      ))}
-    </Table>
-  );
-}
-
-function Recorded({ value, unit, hash }: { value: unknown; unit: string | undefined; hash: boolean }) {
-  if (value === undefined || value === null) return <span className="missing">Not recorded</span>;
-  if (typeof value === "number") return <Stated value={value} {...(unit && { unit })} />;
-  if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === "number"))
-    return (
-      <span className="number">
-        ({value.map((v, i) => <span key={i}>{i > 0 && ", "}<Digits>{exact(v)}</Digits></span>)}){unit && ` ${unit}`}
-      </span>
-    );
-  if (Array.isArray(value)) return <ul>{value.map((v, i) => <li key={i}>{String(v)}</li>)}</ul>;
-  if (hash && typeof value === "string") return <Hash value={value} />;
-  return <>{typeof value === "string" ? value : JSON.stringify(value)}</>;
 }
 
 function Evidence({ of, answer }: { of: PairRun[]; answer: Answer | null }) {

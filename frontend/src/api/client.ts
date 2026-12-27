@@ -342,9 +342,9 @@ export function createProposal(body: Schemas["ProposalCreate"], sending: Sending
 }
 
 async function changeProposal(
-  proposalId: string, action: "validate" | "approve" | "reject", body: object, sending: Sending,
+  proposalId: string, action: "validate" | "approve" | "reject", body: object, sending: Sending, more: Record<string, Check> = {},
 ): Promise<Answered<Proposal>> {
-  const check = shaped({ ...PROPOSAL, id: exactly(proposalId) });
+  const check = shaped({ ...PROPOSAL, id: exactly(proposalId), ...more });
   return change(`/proposals/${segment(proposalId)}/${action}`, body, sending, 200, check);
 }
 
@@ -353,13 +353,17 @@ export function validateProposal(proposalId: string, sending: Sending): Promise<
   return changeProposal(proposalId, "validate", {}, sending);
 }
 
+/** The answer has to have this very decision, about the hash that was sent. */
+const decided = (decision: Schemas["Decision"], { configuration_sha256 }: Schemas["DecisionCreate"]) =>
+  ({ decision: shaped({ decision: exactly(decision), configuration_sha256: exactly(configuration_sha256) }) });
+
 /** `configuration_sha256` is the hash that was reviewed. Never one that was calculated or read later. */
 export function approveProposal(proposalId: string, body: Schemas["DecisionCreate"], sending: Sending): Promise<Answered<Proposal>> {
-  return changeProposal(proposalId, "approve", body, sending);
+  return changeProposal(proposalId, "approve", body, sending, decided("approved", body));
 }
 
 export function rejectProposal(proposalId: string, body: Schemas["DecisionCreate"], sending: Sending): Promise<Answered<Proposal>> {
-  return changeProposal(proposalId, "reject", body, sending);
+  return changeProposal(proposalId, "reject", body, sending, decided("rejected", body));
 }
 
 /** Asks for one attempt. A person prepares and launches it at the terminal. */

@@ -29,6 +29,7 @@ import { answered, bodyOf, EXCHANGES, failed, LIST, page, serve, withWorkflow, w
 const signal = new AbortController().signal;
 const sending: Sending = { key: "2b0a3a36-4b6e-4d0c-a5df-0b9b3a1f8d11", signal };
 const P = (bodyOf("proposalApproved") as { id: string }).id;
+const R = (bodyOf("proposalRejected") as { id: string }).id;
 const E = (bodyOf("execution") as { id: string }).id;
 const SHA = "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d";
 
@@ -48,8 +49,8 @@ const table: [string, () => Promise<Answered<unknown>>, string, object, number, 
   ["validateProposal", () => validateProposal(P, sending), `/proposals/${P}/validate`, {}, 200, bodyOf("validate-approved")],
   ["approveProposal", () => approveProposal(P, { configuration_sha256: SHA }, sending),
     `/proposals/${P}/approve`, { configuration_sha256: SHA }, 200, bodyOf("approve-approved")],
-  ["rejectProposal", () => rejectProposal(P, { configuration_sha256: SHA, comment: "No" }, sending),
-    `/proposals/${P}/reject`, { configuration_sha256: SHA, comment: "No" }, 200, bodyOf("approve-approved")],
+  ["rejectProposal", () => rejectProposal(R, { configuration_sha256: SHA, comment: "No" }, sending),
+    `/proposals/${R}/reject`, { configuration_sha256: SHA, comment: "No" }, 200, bodyOf("reject-rejected")],
   ["requestExecution", () => requestExecution({ proposal_id: P }, sending), "/executions", { proposal_id: P }, 201, execution],
   ["authoriseExecution", () => authoriseExecution(E, { plan_sha256: SHA }, sending),
     `/executions/${E}/authorise`, { plan_sha256: SHA }, 200, execution],
@@ -84,6 +85,16 @@ test.each(table)("%s accepts only its own success", async (_, send, path, __, st
   for (const response of wrong) {
     serve({ [`POST ${path}`]: response });
     const error: unknown = await send().catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "unexpected_response" });
+    expect(isUncertain(error)).toBe(true);
+  }
+});
+
+test("an answer with another decision, or about another configuration, is no success", async () => {
+  const [approved, other] = [bodyOf("approve-approved") as { decision: object }, "0".repeat(64)];
+  for (const decision of [null, { ...approved.decision, decision: "rejected" }, { ...approved.decision, configuration_sha256: other }]) {
+    serve({ [`POST /proposals/${P}/approve`]: { status: 200, body: { ...approved, decision } } });
+    const error: unknown = await approveProposal(P, { configuration_sha256: SHA }, sending).catch((e: unknown) => e);
     expect(error).toMatchObject({ code: "unexpected_response" });
     expect(isUncertain(error)).toBe(true);
   }
