@@ -170,7 +170,10 @@ case $mode in
         kill "$answering" 2>/dev/null || true
         nothing_launched
         # A storyboard that differs from the film would be worse than none.
-        [[ -z "$(grep -Fxvf docs/workbench-demo.md "$out/web/storyboard.md")" ]] ||
+        # 1 means that no line is left. A file that cannot be read gives 2.
+        left=0
+        grep -Fxvf docs/workbench-demo.md "$out/web/storyboard.md" || left=$?
+        [[ $left == 1 ]] ||
             die "docs/workbench-demo.md does not have the storyboard of ${out#"$root"/}/web/storyboard.md"
         echo 'ok     docs/workbench-demo.md has the times and captions of the film'
         film=$films/$(basename "$out" | sed 's/^browser/workbench-demo/')

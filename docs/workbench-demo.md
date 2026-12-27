@@ -91,7 +91,7 @@ The title pages also say:
 | Start | NACA 0012 at 30 m/s, 0° and 5°. Part 1: archived results of the real OpenFOAM solver. Part 2: proposing and deciding a new attempt, with a stub in place of the solver. |
 | Part 2 | Isolated stub. The project, the decisions and the attempt are made up for this recording. A script makes the clicks that are a person's in real use. The mesh is real. No flow is solved. |
 | Decision 3 | Terminal, recorded output. No keyboard is connected. `scripts/worker.sh run <id>`: Interactive approval required. Run this from a terminal. exit 1 |
-| End | What stays open. Accuracy against measurements. Independence of the mesh. The low y+ at the suction peak. |
+| End | What stays open. Accuracy against measurements. Independence of the mesh. The low y+ at the suction peak. Procedure and transcript: docs/workbench-demo.md |
 
 To show the step that is missing here, a person can do the [demonstration with a stub](execution-demo.md) and type the
 approval.
