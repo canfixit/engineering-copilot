@@ -349,7 +349,7 @@ screenshots go to a new directory in `evidence/`, which Git ignores.
 |---|---|---|
 | `scripts/test-browser.sh` | None. Recorded answers | Inspect and Compare with archived, executed, failed, synthetic, incompatible and missing evidence. About 1 minute |
 | `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. About 5 minutes |
-| `scripts/test-browser.sh outcomes` | Those of `scripts/test-worker.sh`, which it starts unchanged | The attempts of that test as a person sees them: running, completed, not converged, failed, interrupted, refused and recovered. About 6 minutes |
+| `scripts/test-browser.sh outcomes` | Those of `scripts/test-worker.sh`, which it starts unchanged | The attempts of that test as a person sees them: running, completed, not converged, failed, interrupted, refused and recovered. About 6 to 11 minutes |
 | `scripts/test-browser.sh live` | The API that is running, and so your own records | Reading and comparing only. Any other request is stopped in the browser |
 
 The browser image is about 1 GB. The script names it if it is missing. The other checks need the images of

@@ -85,6 +85,7 @@ async function running(browser: Browser, attempt: Attempt): Promise<boolean> {
     next.includes("It cannot be stopped from here") && next.includes("The approval was typed and the solver runs."), next);
   is("RUNNING: nothing here can cancel, launch or stop it",
     await browser.run(() => document.querySelectorAll("section[aria-label='Selected attempt'] :is(form, button, summary)").length), 0);
+  await browser.run(() => document.querySelector("section[aria-label='Selected attempt']")?.scrollIntoView());
   await browser.screenshot("outcome-running");
   return true;
 }
