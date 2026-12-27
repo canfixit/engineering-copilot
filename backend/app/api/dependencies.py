@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Objects that endpoints receive. `reviewer` is where authentication would plug in."""
 
+import json
 from collections.abc import Iterator
 from typing import Annotated, Any
 
@@ -10,6 +11,8 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.adapters.storage import EvidenceStore
+from app.api.origin import is_json
+from app.core.errors import Unprocessable
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -28,6 +31,20 @@ def get_reviewer(request: Request) -> str:
     record a different `identity_kind`.
     """
     return request.app.state.settings.reviewer
+
+
+async def no_fields(request: Request) -> None:
+    """For an action without a body. `{}` is accepted, and anything more is not ignored."""
+    data = await request.body()
+    if not data:
+        return
+    try:
+        empty = is_json(request.headers) and json.loads(data) == {}
+    except (ValueError, RecursionError):
+        empty = False
+    if not empty:
+        message = "This action takes no fields. Send no body, or {} as application/json."
+        raise Unprocessable(message, code="invalid_request")
 
 
 class Paging(BaseModel):

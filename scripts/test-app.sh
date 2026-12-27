@@ -41,6 +41,27 @@ if docker compose exec -T api python -c 'import socket; socket.create_connection
 fi
 pass 'API container cannot reach the internet'
 
+# What another page could make the browser of the person here send to the published port.
+before=$(scripts/db.sh fingerprint)
+# answers STATUS PATH [curl arguments]
+answers() {
+    local status
+    status=$(curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' -X POST "http://$address/api/v1/$2" "${@:3}")
+    [[ "$status" == "$1" ]] || die "POST $2 (${*:3}) gave $status, not $1"
+}
+some=00000000-0000-4000-8000-000000000000 json='Content-Type: application/json'
+for elsewhere in http://attacker.example "http://localhost:${address#*:}" http://127.0.0.1:1 null; do
+    answers 403 "proposals/$some/validate" -H "Origin: $elsewhere"
+    answers 403 "executions/$some/queue" -H "Origin: $elsewhere" -H 'Content-Type: text/plain'
+    answers 403 projects -H "Origin: $elsewhere" -H "$json" -d '{"name": "Elsewhere"}'
+done
+answers 403 projects -H "Origin: http://$address" -H 'Sec-Fetch-Site: cross-site' -H "$json" -d '{"name": "Elsewhere"}'
+answers 415 "proposals/$some/validate" -H "Origin: http://$address"
+[[ "$(scripts/db.sh fingerprint)" == "$before" ]] || die 'A refused write changed a record'
+answers 201 projects -H "Origin: http://$address" -H 'Sec-Fetch-Site: same-origin' -H "$json" -d '{"name": "Same origin"}'
+answers 201 projects -H "$json" -d '{"name": "Local tool"}'
+pass 'writes from another origin refused, from the same origin and local tools accepted'
+
 before=$(scripts/db.sh fingerprint)
 grep -q '^approvals|2|' <<< "$before" || die 'Unexpected approvals'
 scripts/app.sh stop 2>/dev/null

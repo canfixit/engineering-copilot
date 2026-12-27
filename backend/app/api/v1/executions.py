@@ -8,7 +8,7 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 
 from app.api.dependencies import (
@@ -17,6 +17,7 @@ from app.api.dependencies import (
     ReviewerDep,
     SessionDep,
     mark_replay,
+    no_fields,
 )
 from app.core.errors import NotFound
 from app.domain.states import Decision, ExecutionStatus
@@ -179,7 +180,9 @@ def reject_execution(
     return _decide(Decision.REJECTED, execution_id, data, session, response, reviewer, key)
 
 
-@router.post("/{execution_id}/queue", response_model=ExecutionOut)
+@router.post(
+    "/{execution_id}/queue", response_model=ExecutionOut, dependencies=[Depends(no_fields)]
+)
 def queue_execution(
     execution_id: uuid.UUID,
     session: SessionDep,

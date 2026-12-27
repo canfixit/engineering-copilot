@@ -133,6 +133,33 @@ digits or `._:-`. Repeating the same request with the same key returns the first
 with `Idempotency-Replayed: true` and does nothing else. Using the key for a different
 request gives a 409. A failed request does not use up its key.
 
+## Who can write
+
+Any website open in a browser can make it send a `POST` to localhost. The API therefore checks
+every write before it reads the body. A write is any request other than `GET`, `HEAD`,
+`OPTIONS` and the comparison, which stores nothing.
+
+| The request has | It needs | Otherwise |
+|---|---|---|
+| Any headers | One `Host`, `localhost` or `127.0.0.1`, with a port from 1 to 65535 or none | 400 |
+| An `Origin` | One value, `http://` with exactly the name and port in `Host`. `localhost` and `127.0.0.1` are different origins. | 403 |
+| An `Origin` | `Sec-Fetch-Site`, if sent, is `same-origin` | 403 |
+| An `Origin` | One `Content-Type`, `application/json`, with at most a UTF-8 charset, even without a body | 415 |
+| `Sec-Fetch-…` headers but no `Origin` | Refused | 403 |
+
+`X-Forwarded-…` and `Forwarded` are ignored. A refused request changes nothing, uses no
+`Idempotency-Key` and gets no replay.
+
+`curl`, scripts and other programs that send none of these browser headers work as before,
+with or without an `Idempotency-Key`. A body has to be JSON. `validate` and `queue` take no
+fields: send no body or `{}`. Anything else gets a 422 and is not ignored.
+
+"Try it out" at `/docs` sends no `Content-Type` for `validate` and `queue`, so these two get a
+415 there. Use the commands above.
+
+This stops other websites. It is not authentication: any program on this computer can write.
+[ADR 0002](adr/0002-workbench-workflow.md) has the reasons.
+
 ## Lists
 
 Lists take `limit` (1 to 100, default 20) and `offset`, and return `items`, `total`,
@@ -148,10 +175,13 @@ Errors raised by the API have one format:
 
 | Status | Codes |
 |---|---|
+| 400 | `invalid_host`, for a write |
+| 403 | `cross_origin_refused` |
 | 404 | `not_found`, `not_assessed`, `plan_not_ready`, `evidence_unavailable`, `http_404` |
 | 405 | `http_405` |
 | 409 | `invalid_transition`, `configuration_hash_mismatch`, `configuration_outdated`, `configuration_damaged`, `duplicate_configuration`, `already_exists`, `idempotency_key_reused`, `configuration_not_approved`, `execution_exists`, `execution_in_progress`, `plan_hash_mismatch`, `plan_damaged`, `evidence_integrity`, `conflict` |
 | 413 | `body_too_large`, above 64 KiB |
+| 415 | `json_required` |
 | 422 | `invalid_request`, `invalid_configuration`, `same_run` |
 | 500, 503 | `internal_error`, `database_unavailable` |
 
