@@ -77,10 +77,9 @@ the API could leave localhost.
 ## Workbench
 
 A React application, built to static files. nginx and the development server, Vite,
-share one policy. The [M10.4 implementation](reviews/M10.4-review.md) passes reads
-(`GET` and `HEAD` under `/api/v1/` and at `/health/ready`) and the comparison
-below. [ADR 0002](adr/0002-workbench-workflow.md) defines the M10.5 extension
-and its acceptance tests. [Workbench](workbench.md) describes the interface.
+share one policy. They pass on reads (`GET` and `HEAD` under `/api/v1/` and at
+`/health/ready`), the comparison below and the writes that
+[ADR 0002](adr/0002-workbench-workflow.md) lists. [Workbench](workbench.md) describes the interface.
 
 | Decision | Reason |
 |---|---|
@@ -101,8 +100,28 @@ trailing slash, an encoded character, `..`, a doubled slash, a full URL or a dif
 refused, even where a server would resolve it to the same endpoint. The host name has to be
 `localhost` or `127.0.0.1`, as for reading. A request that is refused never reaches the API.
 
-`scripts/test-web.sh` checks both proxies against a recording stand-in and confirms
-with a temporary API that comparing changes no record.
+A comparison without an `Origin`, as a program sends it, is passed on. One that names another
+page is refused.
+
+### What the proxies check for a write
+
+In this order, before anything is sent to the API:
+
+| Check | Otherwise |
+|---|---|
+| One `Host`, `localhost` or `127.0.0.1`, with a port from 1 to 65535 or none | 421 |
+| `POST` on one of the 11 listed paths, exactly as sent, with IDs in canonical form, and no method override header | 405 |
+| One `Origin` with the same scheme, name and port as the page | 403 |
+| `Sec-Fetch-Site`, if sent, is `same-origin` | 403 |
+| One `Content-Type`, `application/json`, with no parameter but a UTF-8 charset | 415 |
+
+The API receives the original `Host` and `Origin` of a write, so that it can repeat the check.
+For reads and comparisons the proxy sends `Host: localhost`. nginx cannot tell an empty
+`Sec-Fetch-Site` from none. Vite refuses it, and no browser sends one.
+
+`scripts/test-web.sh` checks both proxies against a recording stand-in. With a temporary API it
+confirms that a comparison or a refused write changes no record. Validate and queue keep their
+documented body `{}`. The proxies do not judge a payload. That is left to the API.
 
 ### M10.5 local workflow
 
