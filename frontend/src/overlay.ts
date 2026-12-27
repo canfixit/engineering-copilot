@@ -33,7 +33,6 @@ export function overlay(reference: Part, other: Part): Plot {
       const [colour, dash] = STYLE[i]?.[n] ?? [s.colour, s.dash];
       return { name: plot.series.length === 1 ? name : `${name}, ${lower(s.name)}`, colour, dash, points: s.points };
     })),
-    lastOnTop: true,
     full: { x: around(a.full.x, b.full.x), y: around(a.full.y, b.full.y) },
     guides: limits
       .filter(({ guide }, i) => limits.findIndex((l) => l.guide.y === guide.y) === i)

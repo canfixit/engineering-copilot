@@ -20,8 +20,6 @@ export type Plot = {
   x: Axis;
   y: Axis;
   series: Series[];
-  /** Curves can coincide. A dashed one drawn over a solid one leaves both visible. */
-  lastOnTop?: boolean;
   full: View;
   guides: { y: number; label: string }[];
   markers: { x: number; y: number; label: string }[];
@@ -169,9 +167,9 @@ export function wallPlot(
   return plot;
 }
 
-/** A view of part of the x axis, with its height fitted to the data there. */
-export function fitted(plot: Plot, x: Range): View {
+/** A view of part of the x axis, with its height fitted to the visible curves and the markers there. */
+export function fitted(plot: Plot, x: Range, hidden: ReadonlySet<string> = new Set()): View {
   const inside = limit(x, plot.full.x);
-  const y = fit(plot, inside);
+  const y = fit({ ...plot, series: plot.series.filter((s) => !hidden.has(s.name)) }, inside);
   return { x: inside, y: y ? limit(y, plot.full.y, plot.y.log) : plot.full.y };
 }

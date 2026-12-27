@@ -2,7 +2,7 @@
 // One recorded run in the Inspect view, against the API's records and the run's own CSV files:
 // what is said about it, the interactive charts, and the recorded fields.
 import type { Artifact, Assessment, Run } from "../../src/api/client";
-import { accessible, type Browser, check, contentOf, equal, fits, get, is, known, listed, number, observe, sleep } from "./browser.ts";
+import { accessible, type Browser, check, contentOf, equal, fits, get, is, listed, number, observe, sleep } from "./browser.ts";
 
 /** Without `files`, only the records of the run are here, so nothing can be drawn. */
 export type Inspected = { run: Run; caseId: string; angle: 0 | 5; files: boolean };
@@ -147,11 +147,7 @@ async function surfaces(browser: Browser, label: string, artifact: Artifact, ass
       wrong.length === 0, wrong);
     const notes = await browser.run(() => [...document.querySelectorAll("main figure .plotnote")].map((e) => e.textContent));
     is(`${label}, ${name}: the recorded suction-peak warning is stated${peak ? "" : " nowhere, because there is none"}`, notes, peak ? [peak.message] : []);
-    if (coincide === null) check(`${label}, ${name}: both surfaces are drawn`, colours.slice(0, 2).every((n) => n > 50), colours);
-    else {
-      check(`${label}, ${name}: a surface is drawn`, Math.max(...colours.slice(0, 2)) > 50, colours);
-      if ((colours[1] ?? 0) <= 50) known(`${label}, ${name}: both surfaces coincide ${coincide}, and the lower one cannot be seen behind the upper one`, colours.slice(0, 2));
-    }
+    check(`${label}, ${name}: both surfaces are drawn${coincide ? `, though they coincide ${coincide}` : ""}`, colours.slice(0, 2).every((n) => n > 50), colours);
     await browser.press("0");
     if (name === "Surface Cp") await browser.screenshot(`${label.toLowerCase().replace(/\W+/g, "-")}-cp`);
   }

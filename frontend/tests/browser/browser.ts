@@ -36,11 +36,6 @@ export function check(what: string, passed: boolean, found?: unknown): void {
 }
 export const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 export const is = (what: string, found: unknown, expected: unknown) => { check(what, equal(found, expected), { found, expected }); };
-/** Something the workbench does that a review has to know. It is reported, and fails nothing. */
-export function known(what: string, found: unknown): void {
-  console.log(`--     known: ${what}`);
-  observe(`known: ${what}`, found);
-}
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Runs the scenarios to the end, or to the first that cannot go on, and reports. */

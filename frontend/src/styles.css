@@ -161,6 +161,8 @@ figcaption button { margin-left: auto; }
 .reading button { flex: none; padding: 0 8px; border: 1px solid #9fb0c1; border-radius: 4px; background: #fff; }
 .reading button:hover { border-color: var(--teal); }
 .readout { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 26px; padding: 2px 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.run-states li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 4px; }
+.range { padding: 0 12px 6px; color: var(--muted); font-size: 12px; }
 .plotnote { padding: 2px 12px 6px; color: var(--warn); font-size: 12px; }
 .viewer { width: 96vw; height: 94vh; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 6px; color: inherit; }
 .viewer::backdrop { background: rgb(15 34 56 / 65%); }

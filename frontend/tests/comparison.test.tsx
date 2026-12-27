@@ -183,6 +183,23 @@ test("a failed run withholds the comparison, with every reason and no coefficien
   expect(document.body.textContent).not.toMatch(/0\.5272|0\.01163|0\.0028|32\.1/);
 });
 
+test("a withheld comparison begins with a summary, which keeps the states of each run apart", async () => {
+  open(address(archivedFailed, archived5));
+  expect(await main().findByText("11 reasons, all listed below. 3 of 9 compatibility checks failed.")).toBeTruthy();
+  expect(items("State of each run")).toEqual([
+    "Reference run Archived Execution: ✕ Failed Numerical convergence: ! Not assessable Physical validation: ! Not validated",
+    "Other run Archived Execution: ● Completed Numerical convergence: ✓ Converged Physical validation: ! Not validated",
+  ]);
+  expect(items("Reasons for withholding")).toEqual(compared(archivedFailed, archived5).reasons);
+});
+
+test("the summary says when only the runs, and not their compatibility, are the reason", async () => {
+  open(address(archived0, synthetic));
+  expect(await main().findByText("1 reason, listed below. All 9 compatibility checks passed.")).toBeTruthy();
+  // Converged, and still never compared.
+  expect(items("State of each run")[1]).toMatch(/^Other run Synthetic Execution: ● Completed Numerical convergence: ✓ Converged /);
+});
+
 test("synthetic runs are marked and never compared", async () => {
   open(address(syntheticUnconverged, synthetic));
   expect(await main().findByText("Comparison withheld")).toBeTruthy();

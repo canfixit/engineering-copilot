@@ -275,6 +275,26 @@ test("dragging zooms, reset shows everything again", async () => {
   expect(latest().view?.x).toEqual([1901, 2000]);
 });
 
+test("the chart says which recorded range it shows, and where the final window is", async () => {
+  open(archived5);
+  await choose("Cl history");
+  const group = await chart();
+  const range = () => document.getElementById(group.getAttribute("aria-describedby") ?? "")?.textContent;
+  const final = "Shaded: the assessed final window, iterations 1,901 to 2,000.";
+  expect(range()).toBe(`Showing the full range, iterations 1 to 2,000. ${final}`);
+  await press("+"); // The view is 334.17 to 1666.83.
+  expect(range()).toBe(`Showing iterations 335 to 1,666 of 1 to 2,000. ${final}`);
+  await userEvent.click(main().getByRole("button", { name: "Final window" }));
+  expect(range()).toBe(`Showing iterations 1,901 to 2,000 of 1 to 2,000. ${final}`);
+  await press("0");
+  const canvas = await canvasOf();
+  dragOn(canvas, [0, 20], [1000, 70]);
+  expect(range()).toBe(`Showing iterations 1 to 2,000, but not its full height. ${final}`);
+  await userEvent.click(main().getByRole("button", { name: "Final window" }));
+  dragOn(canvas, [506, 50], [515, 50]);
+  expect(range()).toBe(`Showing no recorded value, of iterations 1 to 2,000. ${final}`);
+});
+
 test("without a recorded final window there is no shortcut to one, and the chart says why", async () => {
   const assessment = { ...(body(archived5.assessment) as Assessment), final_window: null };
   open(archived5, {
@@ -326,6 +346,26 @@ test("every way to reset also shows hidden curves again", async () => {
     expect(main().getByRole("button", { name: "Cl" }).getAttribute("aria-pressed")).toBe("true");
   }
   expect(reset().disabled).toBe(true);
+});
+
+test("Reset leaves the keyboard at the chart, small and expanded, and says what it does", async () => {
+  open(archived5);
+  await choose("Cl history");
+  await chart();
+  await userEvent.click(main().getByRole("button", { name: "Final window" }));
+  const button = main().getByRole("button", { name: "Reset" });
+  expect(button.title).toBe("Show the full range and every curve");
+  button.focus();
+  await userEvent.keyboard("{Enter}");
+  expect(latest().view).toEqual(latest().plot.full);
+  // The button is disabled now, and would drop the focus.
+  expect(document.activeElement).toBe(await chart());
+  await userEvent.click(main().getByRole("button", { name: "Expand" }));
+  const dialog = within(screen.getByRole("dialog"));
+  await userEvent.click(dialog.getByRole("button", { name: "Zoom in" }));
+  dialog.getByRole("button", { name: "Reset" }).focus();
+  await userEvent.keyboard(" ");
+  expect(document.activeElement).toBe(dialog.getByRole("group", { name: /, chart\./ }));
 });
 
 test("hidden curves stay hidden in the expanded chart and back, and not in another chart", async () => {

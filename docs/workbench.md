@@ -365,9 +365,6 @@ mounts them read-only:
 EXECUTED_EVIDENCE=/path/to/evidence/executions scripts/test-browser.sh
 ```
 
-Lines that begin with `--     known:` describe something the workbench does that is not as it should be, or a limit of
-the data. They fail nothing.
-
 **The step between queued and running is a person's.** `isolated` ends there. `outcomes` sees what comes after it, but
 in attempts that the worker test made. To see one attempt from beginning to end, do the
 [demonstration with a stub](execution-demo.md) in the workbench. After its first block of commands, in the same terminal:

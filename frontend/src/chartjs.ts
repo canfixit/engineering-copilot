@@ -19,6 +19,7 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, Logarithm
 const INK = "#17222e";
 const MUTED = "#526171";
 const WARN = "#7a4a00";
+const SHADE = "rgba(82, 97, 113, .18)"; // Lets the grid through.
 const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif';
 
 export type Box = { left: number; top: number; right: number; bottom: number };
@@ -81,7 +82,9 @@ export function draw(canvas: HTMLCanvasElement, plot: Plot, synthetic: boolean):
     data: {
       datasets: plot.series.map((s, i) => ({
         label: s.name,
-        order: plot.lastOnTop ? -i : 0, // The library draws the lowest last.
+        // The library draws the lowest last. Curves can coincide, as both surfaces do at 0 degrees,
+        // and a dashed one drawn over a solid one leaves both visible.
+        order: -i,
         data: s.points.map(({ x, y }) => ({ x, y: drawable(y, plot.y) ? y : NaN })),
         borderColor: s.colour,
         borderDash: s.dash,
@@ -104,6 +107,15 @@ export function draw(canvas: HTMLCanvasElement, plot: Plot, synthetic: boolean):
     },
     plugins: [{
       id: "overlay",
+      beforeDatasetsDraw({ ctx, chartArea: area, scales: { x } }) {
+        if (!x || !plot.window) return;
+        const [from, to] = plot.window.map((at) => Math.min(Math.max(x.getPixelForValue(at), area.left), area.right));
+        if (from === undefined || to === undefined || from >= to) return;
+        ctx.save();
+        ctx.fillStyle = SHADE;
+        ctx.fillRect(from, area.top, to - from, area.bottom - area.top);
+        ctx.restore();
+      },
       afterDatasetsDraw(chart) {
         const { ctx, chartArea: area, scales: { x, y } } = chart;
         if (!x || !y) return;
