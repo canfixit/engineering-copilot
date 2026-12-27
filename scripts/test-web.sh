@@ -1,19 +1,28 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Serve the built workbench next to a temporary API with the archived results, and check
-# what its proxy passes on and refuses. Never touches the development services.
-# Usage: scripts/test-web.sh
+# what its proxy passes on and refuses. The proxies of nginx and of the development server
+# are also checked against a stand-in for the API that records every request it receives.
+# Never touches the development services.
+# Usage: scripts/test-web.sh [proxies]   proxies: only the checks with the stand-in
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-[[ $# == 0 ]] || die 'Usage: scripts/test-web.sh'
+[[ $# == 0 || "$*" == proxies ]] || die 'Usage: scripts/test-web.sh [proxies]'
 cd "$root"
 work=$(mktemp -d)
 export COMPOSE_PROJECT_NAME="ec-web-check-$$" COMPOSE_ENV_FILES="$work/env" API_PORT=0 WEB_PORT=0
 web() { EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost" \
     docker compose --project-name "$COMPOSE_PROJECT_NAME-web" -f compose.web.yaml "$@"; }
+# A second copy of the workbench services, on a network where the stand-in is called "api".
+lab="$COMPOSE_PROJECT_NAME-proxies"
+lab() { EC_API_NETWORK=$lab WEB_DEV_PORT=0 \
+    docker compose --project-name "$lab" -f compose.web.yaml --profile dev "$@"; }
 cleanup() {
     local status=$?
-    [[ $status == 0 ]] || { web logs --tail 40; docker compose logs --tail 20 api; } || true
-    # Both projects and the volume were created by this run.
+    [[ $status == 0 ]] || { lab logs --tail 20; web logs --tail 40; docker compose logs --tail 20 api; } || true
+    # The projects, the network, the stand-in and the volume were created by this run.
+    lab down >/dev/null 2>&1 || true
+    docker rm --force "$lab-api" >/dev/null 2>&1 || true
+    docker network rm "$lab" >/dev/null 2>&1 || true
     scripts/web.sh stop >/dev/null 2>&1 || true
     docker compose down --volumes >/dev/null 2>&1 || true
     rm -rf -- "$work"
@@ -21,11 +30,119 @@ cleanup() {
 }
 trap cleanup EXIT
 pass() { echo "ok     $*"; }
+is() { [[ "$2" == "$3" ]] || die "$1: expected $3, found $2"; pass "$1"; }
+
+# --- Both proxies, with a stand-in for the API ---
+
+# Answers everything, so only the proxy can refuse, and writes one line per request.
+# shellcheck disable=SC2016
+recorder='require("node:http").createServer((request, response) => {
+  let body = "";
+  request.on("data", (data) => { body += data; }).on("end", () => {
+    const { host, "x-check": check = "-" } = request.headers;
+    console.log(`[${check}] ${request.method} ${request.url} host=${host} body=${body}`);
+    response.setHeader("Content-Type", "application/json").end("{}");
+  });
+}).listen(8000)'
+
+# send METHOD TARGET [curl arguments]: send TARGET exactly as written, print the status.
+send() {
+    local how=(--request "$1"); [[ "$1" != HEAD ]] || how=(--head)
+    curl --silent --max-time 20 --output /dev/null --write-out '%{http_code}' "${how[@]}" \
+        --request-target "$2" "${@:3}" "http://$address/" || true
+}
+# received: what the stand-in recorded since the last call. A final request of its own marks
+# the end, so a record that is still on its way cannot be missed.
+mark=0
+received() {
+    local log="$work/received" previous="[mark-$mark] " next="[mark-$((++mark))] "
+    send GET /api/v1/mark -H "X-Check: mark-$mark" >/dev/null
+    for _ in {1..100}; do
+        docker logs "$lab-api" > "$log" 2>&1
+        ! grep -qF "$next" "$log" || break
+        sleep .1
+    done
+    grep -qF "$next" "$log" || die "$proxy: the stand-in recorded nothing"
+    records=$(awk -v from="$previous" -v to="$next" \
+        'index($0, to) == 1 { exit } on || from == "[mark-0] " { print } index($0, from) == 1 { on = 1 }' "$log")
+}
+# passes_on LABEL RECORD METHOD TARGET [curl arguments]
+passes_on() {
+    local code; code=$(send "${@:3}")
+    received
+    [[ "$code" == 200 && "$records" == "[-] $2" ]] || wrong "$1: status $code, received: ${records:-nothing}"
+}
+# refuses STATUSES METHOD TARGET [curl arguments]: note a wrong status. nothing_received
+# then checks the whole group.
+refuses() {
+    local code label="$2 $3 ${*:4}"
+    code=$(send "${@:2}" -H "X-Check: $label")
+    sent=$((sent + 1))
+    [[ "$code" =~ ^($1)$ ]] || wrong "$label: expected $1, found $code"
+}
+nothing_received() {
+    received
+    [[ -z "$records" ]] || wrong "$1, but received:"$'\n'"$records"
+    [[ $bad != 0 ]] || pass "$proxy: $1 ($sent requests)"
+    sent=0
+}
+wrong() { echo "FAILED $proxy: $*"; bad=1; }
+
+check_proxy() { # check_proxy NAME ADDRESS
+    proxy=$1 address=$2 sent=0
+    local json=(-H 'Content-Type: application/json' -d '{"name":"x"}')
+    received
+
+    passes_on 'GET' 'GET /api/v1/runs?limit=1 host=localhost body=' GET '/api/v1/runs?limit=1'
+    passes_on 'HEAD' 'HEAD /api/v1/runs host=localhost body=' HEAD /api/v1/runs
+    passes_on 'readiness' 'GET /health/ready host=localhost body=' GET /health/ready
+    passes_on 'localhost' 'GET /api/v1/runs host=localhost body=' GET /api/v1/runs -H 'Host: localhost:8080'
+    [[ $bad != 0 ]] || pass "$proxy: passes on GET and HEAD, as localhost"
+
+    # The other server answers these itself, so only the record counts.
+    for target in / /openapi.json /docs /health/live /health/readyz /api/v1 /api/v1x/runs /API/v1/runs \
+        /api/v1/../../openapi.json /api/v1/%2e%2e/%2e%2e/openapi.json; do refuses '...' GET "$target"; done
+    nothing_received 'other paths are not passed on'
+
+    # 403 is the development server's own answer to a foreign name, 400 to a malformed request.
+    for host in example.com localhost.example.com example.localhost localhost.. 127.0.0.2 192.0.2.1 0.0.0.0 '[::1]' \
+        '[::1]:8080' 'localhost:x' 'localhost@example.com' 'file:x' 'x-extension:y' '127.1'; do
+        refuses '421|403|400' GET /api/v1/runs -H "Host: $host"
+    done
+    refuses '421|403|400' GET /api/v1/runs -H 'Host;'
+    refuses '421|403|400' GET /api/v1/runs --http1.0 -H 'Host:'
+    refuses '...' GET http://localhost/api/v1/runs -H 'Host: example.com'
+    nothing_received 'only localhost is accepted as the host name'
+
+    for method in POST PUT PATCH DELETE OPTIONS PROPFIND; do refuses 405 "$method" /api/v1/projects "${json[@]}"; done
+    nothing_received 'every other method is refused'
+}
+
+check_proxies() {
+    bad=0
+    docker network create --opt com.docker.network.bridge.enable_ip_masquerade=false "$lab" >/dev/null
+    docker run --detach --name "$lab-api" --network "$lab" --network-alias api --read-only --cap-drop=ALL \
+        --security-opt=no-new-privileges --user 10001:10001 --init \
+        "engineering-copilot/web-dev:${WEB_IMAGE_TAG:-dev}" node -e "$recorder" >/dev/null
+    lab up --detach --wait web dev >/dev/null 2>&1 || die 'The proxies did not start'
+    address=$(lab port dev 5173)
+    for _ in {1..120}; do [[ "$(send GET /)" != 200 ]] || break; sleep .5; done
+    check_proxy nginx "$(lab port web 8080)"
+    check_proxy Vite "$(lab port dev 5173)"
+    [[ $bad == 0 ]] || die 'FAILED: proxies'
+}
 
 scripts/app.sh init >/dev/null
-scripts/app.sh build >/dev/null 2>&1 & building=$!
+building=()
+[[ $# != 0 ]] || { scripts/app.sh build >/dev/null 2>&1 & building=($!); }
 scripts/web.sh build >/dev/null 2>&1 || die 'The workbench image was not built'
-wait "$building" || die 'The API image was not built'
+lab build dev >/dev/null 2>&1 || die 'The development image was not built'
+check_proxies
+[[ $# == 0 ]] || { echo 'PASS: proxies. No API and no solver was run.'; exit; }
+
+# --- The built workbench, with a temporary API ---
+
+wait "${building[0]}" || die 'The API image was not built'
 scripts/app.sh up >/dev/null 2>&1
 scripts/app.sh import-baseline >/dev/null
 scripts/web.sh up >/dev/null 2>&1
@@ -35,7 +152,6 @@ pass 'published on localhost only'
 api=$(docker compose port api 8000)
 get() { curl --silent --max-time 20 "$@"; }
 status() { get --output /dev/null --write-out '%{http_code}' "$@"; }
-is() { [[ "$2" == "$3" ]] || die "$1: expected $3, found $2"; pass "$1"; }
 
 grep -q '<div id="root">' <<< "$(get "http://$address/")" || die 'The page was not served'
 headers=$(get --head "http://$address/" | tr -d '\r')
