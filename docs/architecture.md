@@ -83,7 +83,7 @@ share one policy. They pass on reads (`GET` and `HEAD` under `/api/v1/` and at
 
 | Decision | Reason |
 |---|---|
-| A same-origin proxy with CORS disabled | The browser uses one local origin. Direct API clients still need independent checks. |
+| A same-origin proxy with CORS disabled | The browser uses one local origin. The API [checks direct requests](api.md#who-can-write) itself. |
 | Explicit raw POST targets | A new endpoint cannot become a workbench action by accident. |
 | Separate `POST /api/v1/comparisons` | The API alone decides eligibility and differences. It stores nothing. |
 | Check Host before any rewrite | Both proxies must preserve protection against DNS rebinding. Vite's default accepts other IP addresses and subdomains of localhost. |
@@ -131,8 +131,9 @@ or cancellation. Validation supplies the revision. Standalone revision writes st
 outside the workbench. Local decisions are unauthenticated. The API owns template
 choices, validation, state transitions, audit records and idempotent replay.
 
-Before enabling writes, require matching browser Origin and original Host including
-port, JSON even for empty actions, and independent protection at the published API.
+Every browser write needs a matching Origin and original Host including port, and JSON
+even for empty actions. The published API [checks this itself](api.md#who-can-write), also
+for requests that do not come through a proxy.
 Direct nonbrowser clients retain the existing bodyless validate and queue calls.
 The browser submits only the configuration or plan digest the engineer reviewed.
 Queueing waits for a person at the worker terminal. ADR 0001 still requires typed
