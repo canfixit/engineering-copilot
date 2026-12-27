@@ -6,10 +6,14 @@
 # Never touches the development services.
 # Usage: scripts/test-web.sh [proxies]   proxies: only the checks with the stand-in
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 [[ $# == 0 || "$*" == proxies ]] || die 'Usage: scripts/test-web.sh [proxies]'
 cd "$root"
 work=$(mktemp -d)
-export COMPOSE_PROJECT_NAME="ec-web-check-$$" COMPOSE_ENV_FILES="$work/env" API_PORT=0 WEB_PORT=0
+COMPOSE_PROJECT_NAME=$(unique ec-web-check)
+export COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES="$work/env" API_PORT=0 WEB_PORT=0
+# The tags of an installation stay as they are.
+export API_IMAGE_TAG=$COMPOSE_PROJECT_NAME WEB_IMAGE_TAG=$COMPOSE_PROJECT_NAME
 web() { EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost" \
     docker compose --project-name "$COMPOSE_PROJECT_NAME-web" -f compose.web.yaml "$@"; }
 # Each proxy once more, on a network of its own where the stand-in is called "api".
@@ -18,9 +22,10 @@ lab() { EC_API_NETWORK=$lab WEB_DEV_PORT=0 \
     docker compose --project-name "$lab" -f compose.web.yaml --profile dev "$@"; }
 cleanup() {
     local status=$?
-    [[ ${#checking[@]} == 0 ]] || wait "${checking[@]}" || true  # They may still be starting containers.
+    [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
+    wait || true  # The checks and builds may still be making something.
     [[ $status == 0 ]] || { web logs --tail 40; docker compose logs --tail 20 api; } || true
-    # The projects, the networks, the stand-ins and the volume were created by this run.
+    # The projects, the networks, the stand-ins, the volume and the image tags were created by this run.
     for lab in "${labs[@]}"; do
         [[ $status == 0 ]] || lab logs --tail 20 || true
         lab down >/dev/null 2>&1 || true
@@ -29,11 +34,13 @@ cleanup() {
     done
     scripts/web.sh stop >/dev/null 2>&1 || true
     docker compose down --volumes >/dev/null 2>&1 || true
+    for image in api web web-dev; do docker image rm "engineering-copilot/$image:$COMPOSE_PROJECT_NAME" >/dev/null 2>&1 || true; done
     rm -rf -- "$work"
     exit "$status"
 }
 checking=()
 trap cleanup EXIT
+claim "$COMPOSE_PROJECT_NAME"
 pass() { echo "ok     $*"; }
 is() { [[ "$2" == "$3" ]] || die "$1: expected $3, found $2"; pass "$1"; }
 
@@ -350,7 +357,7 @@ start_proxy() { # start_proxy NETWORK SERVICE PORT NAME: one proxy with its own 
     docker network create --opt com.docker.network.bridge.enable_ip_masquerade=false "$lab" >/dev/null
     docker run --detach --name "$lab-api" --network "$lab" --network-alias api --read-only --cap-drop=ALL \
         --security-opt=no-new-privileges --user 10001:10001 --init \
-        "engineering-copilot/web-dev:${WEB_IMAGE_TAG:-dev}" node -e "$recorder" >/dev/null
+        "engineering-copilot/web-dev:$WEB_IMAGE_TAG" node -e "$recorder" >/dev/null
     lab up --detach --wait "$2" >/dev/null 2>&1 || die "$4 did not start"
     address=$(lab port "$2" "$3")
     for _ in {1..120}; do [[ "$(send GET /)" != 200 ]] || break; sleep .5; done

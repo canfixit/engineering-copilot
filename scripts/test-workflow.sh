@@ -10,6 +10,7 @@
 # to a new directory, evidence/workflow-*. After a failure it also has the database, the logs
 # and the complete files of each execution.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 [[ $# == 0 ]] || die 'Usage: scripts/test-workflow.sh'
 command -v script >/dev/null || die 'This test needs the "script" command from util-linux.'
 cd "$root"
@@ -18,11 +19,11 @@ browser=mcr.microsoft.com/playwright@sha256:2f05f8a734509a7b3f26a912639488ee08f5
 docker image inspect "$browser" >/dev/null 2>&1 || die "The browser image is missing. Run: docker pull $browser"
 base=$(image_id "$OPENFOAM_IMAGE")
 work=$(mktemp -d)
-tag="workflow-$$"
-export COMPOSE_PROJECT_NAME="ec-workflow-$$" COMPOSE_ENV_FILES="$work/env" API_PORT=0 API_IMAGE_TAG=$tag
-export WEB_IMAGE_TAG=$tag WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK="ec-workflow-$$_localhost"
-stub=engineering-copilot/stub-worker:$tag
-web=(docker compose --project-name "$COMPOSE_PROJECT_NAME-web" -f compose.web.yaml --profile dev)
+name=$(unique ec-workflow)
+export COMPOSE_PROJECT_NAME=$name COMPOSE_ENV_FILES="$work/env" API_PORT=0 API_IMAGE_TAG=$name
+export WEB_IMAGE_TAG=$name WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK="${name}_localhost"
+stub=engineering-copilot/stub-worker:$name
+web=(docker compose --project-name "$name-web" -f compose.web.yaml --profile dev)
 web() { "${web[@]}" "$@"; }
 # The installation of the person who runs this. Looked at, to show that it is left alone.
 installed() {
@@ -48,8 +49,13 @@ cleanup() {
     local status=$? id dir
     trap - EXIT
     set +e
+    if [[ -z "$claimed" ]]; then
+        rm -rf -- "$work"
+        rmdir -- "$out"
+        exit "$status"
+    fi
     jobs -p | xargs -r kill 2>/dev/null
-    docker rm --force "$tag-browser" >/dev/null 2>&1
+    docker rm --force "$name-browser" >/dev/null 2>&1
     sort -u -o "$ids" "$ids"
     if [[ $status != 0 ]]; then
         docker compose logs --no-color > "$out/services.log" 2>&1
@@ -68,11 +74,12 @@ cleanup() {
     done < "$ids"
     web down >/dev/null 2>&1
     docker compose --profile worker down --volumes --remove-orphans >/dev/null 2>&1
-    docker image rm "$stub" "engineering-copilot/api:$tag" "engineering-copilot/web:$tag" "engineering-copilot/web-dev:$tag" >/dev/null 2>&1
+    docker image rm "$stub" "engineering-copilot/api:$name" "engineering-copilot/web:$name" "engineering-copilot/web-dev:$name" >/dev/null 2>&1
     rm -rf -- "$work"
     exit "$status"
 }
 trap cleanup EXIT
+claim "$name"
 
 {
     echo "commit $(git rev-parse HEAD)"
@@ -80,7 +87,7 @@ trap cleanup EXIT
     echo "modified files:"; git status --porcelain
     echo "browser $browser"
     echo "replaced OpenFOAM image $base"
-    echo "project $COMPOSE_PROJECT_NAME, image tags $tag"
+    echo "project and image tags $name"
 } > "$out/source.txt"
 
 # --- Isolation, before anything is written ---
@@ -105,10 +112,7 @@ for name, service in {**app["services"], **web["services"]}.items():
     assert not service.get("privileged") and service["cap_drop"] == ["ALL"], name
 assert published == {"api": 8000, "web": 8080, "dev": 5173}, published
 PY
-for kind in container volume network; do
-    [[ -z "$(docker "$kind" ls --quiet --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")" ]] || die "A $kind of this project already exists"
-done
-pass 'project, volume, networks and ports belong to this run only, and no service has the Docker socket'
+pass 'projects, volume, networks, image tags and ports belong to this run only, and no service has the Docker socket'
 
 run docker build -q -t "$stub" --build-arg "BASE=$OPENFOAM_IMAGE" --build-arg MODE=converged tests/fixtures/stub-worker >/dev/null
 # From here on by its ID, so that no other image can take its place.
@@ -129,7 +133,7 @@ is 'and holds no project, proposal, execution or run' \
     "$(grep -cE '^(projects|simulation_cases|proposals|approvals|executions|execution_authorisations|simulation_runs|idempotency_keys)\|0\|' "$out/records-before.txt")" 8
 
 docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \
-    "engineering-copilot/web-dev:$tag" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
+    "engineering-copilot/web-dev:$name" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
 # Which containers are started from now on, to see the image of every launcher.
 docker events --filter type=container --filter event=start \
     --format '{{.Actor.Attributes.name}} {{.Actor.Attributes.image}}' > "$work/started" &
@@ -190,7 +194,7 @@ check() {
     web up --detach --wait "$2" >/dev/null 2>&1 || die "The service $2 did not start"
     mkdir "$steps" "$out/$1"
     echo "== $1"
-    container=$(docker run --detach --name "$tag-browser" --network "container:$(web ps --quiet "$2")" --read-only --cap-drop=ALL \
+    container=$(docker run --detach --name "$name-browser" --network "container:$(web ps --quiet "$2")" --read-only --cap-drop=ALL \
         --security-opt=no-new-privileges --user "$(id -u):$(id -g)" --init --shm-size=512m --env HOME=/tmp \
         --tmpfs /tmp:rw,nosuid,nodev,size=512m \
         --mount "type=bind,src=$root/frontend,dst=/app,readonly" \
