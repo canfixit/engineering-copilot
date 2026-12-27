@@ -13,7 +13,8 @@ x-web: &web
   networks: [api]
 
 services:
-  # The built interface. nginx serves the files and passes read requests on to the API.
+  # The built interface. nginx serves the files and passes read requests on to the API,
+  # and one other: the request to compare two runs, which stores nothing.
   web:
     <<: *web
     image: engineering-copilot/web:${WEB_IMAGE_TAG:-dev}

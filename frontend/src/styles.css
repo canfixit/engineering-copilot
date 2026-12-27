@@ -36,6 +36,7 @@ code, .code { font-family: "Cascadia Mono", Consolas, Menlo, "Liberation Mono", 
 .missing { font-style: italic; }
 .hash { white-space: nowrap; }
 sup { font-size: .75em; line-height: 0; }
+.digits { position: relative; } /* Holds the hidden "^" in place. Without it, that lengthens the page. */
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Layout */
@@ -195,6 +196,7 @@ figcaption button { margin-left: auto; }
 .withheld.outcome > strong { font-size: 18px; }
 .comparing table { width: 100%; max-width: 1200px; margin-top: 8px; }
 .comparing td { overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
 .comparing td ul:not(.reasons) { padding: 0; }
 .difference { font-size: 16px; font-weight: 650; }
 .difference small { font-weight: 400; }

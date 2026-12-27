@@ -65,10 +65,13 @@ class Browser {
   readonly #waiting = new Map<number, (message: Json) => void>();
   #next = 0;
   #session = "";
-  readonly asked: Asked[] = [];
+  /** Every request of the whole check. Only added to, so that the last checks see all of them. */
+  readonly #asked: Asked[] = [];
   readonly held: Asked[] = [];
   readonly complaints: string[] = [];
   stage: (request: Asked) => Staged | undefined = () => undefined;
+
+  get asked(): readonly Asked[] { return this.#asked; }
 
   private constructor(socket: WebSocket) {
     this.#socket = socket;
@@ -133,7 +136,7 @@ class Browser {
       path: pathname.replace(/^\/api\/v1/, "") + search,
       pair: question && `${question.reference_run_id ?? ""} ${question.other_run_id ?? ""}`,
     };
-    this.asked.push(request);
+    this.#asked.push(request);
     const staged = this.stage(request);
     if (staged === "hold") this.held.push(request);
     else if (staged === "offline") await this.#answer("Fetch.failRequest", { requestId: request.id, errorReason: "ConnectionRefused" });
@@ -204,8 +207,8 @@ class Browser {
       await this.send("Input.dispatchMouseEvent", { type, ...place, button: "left", clickCount: 1 });
   }
 
-  async press(key: "End" | "Escape"): Promise<void> {
-    const windowsVirtualKeyCode = { End: 35, Escape: 27 }[key]; // A dialog closes only with it.
+  async press(key: "End" | "Escape" | "ArrowRight"): Promise<void> {
+    const windowsVirtualKeyCode = { End: 35, Escape: 27, ArrowRight: 39 }[key]; // A dialog closes only with it.
     for (const type of ["keyDown", "keyUp"])
       await this.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode });
   }
@@ -223,10 +226,11 @@ class Browser {
     }, role, field, value);
   }
 
-  /** The top of the window, down to `height`. WebP, because the repository has a size limit. */
-  async screenshot(name: string, height = 900): Promise<void> {
+  /** The window from its top left corner. WebP, because the repository has a size limit. */
+  async screenshot(name: string, height = 900, width = 1440): Promise<void> {
     await sleep(300); // Fonts and the last frame of the charts.
-    const clip = { x: 0, y: 0, width: 1440, height, scale: 1 };
+    const y = await this.run(() => scrollY); // Below 1100 px the page scrolls, not its panes.
+    const clip = { x: 0, y, width, height, scale: 1 };
     const { data } = await this.send("Page.captureScreenshot", { format: "webp", quality: 75, clip });
     writeFileSync(`${out}/${name}.webp`, Buffer.from(String(data), "base64"));
   }
@@ -400,7 +404,8 @@ async function open(browser: Browser, path: string): Promise<void> {
   await browser.send("Page.navigate", { url: base + path });
   await browser.until("the page", (wanted) => location.pathname + location.search === wanted && document.querySelector("main") !== null, path);
 }
-const posts = (browser: Browser) => browser.asked.filter((r) => r.method === "POST").map((r) => r.pair);
+/** The pairs that were asked for, from one place in the list of requests on. */
+const posts = (browser: Browser, from: number) => browser.asked.slice(from).filter((r) => r.method === "POST").map((r) => r.pair);
 
 /** Whether each chart has the colours of both runs in its pixels. */
 const painted = (browser: Browser) => browser.run(() =>
@@ -424,6 +429,28 @@ async function accessible(browser: Browser, what: string): Promise<void> {
   });
   check(`axe finds no violation, contrast included: ${what} (${found.passes} rules passed)`,
     found.passes > 0 && found.violations.length === 0, found.violations);
+}
+
+/** With a reading in scientific notation, whose "^" is hidden but still there to read and copy. */
+async function onlyPanesScroll(browser: Browser, label: string, within = "main"): Promise<void> {
+  const found = await browser.run((scope) => {
+    const readout = document.querySelector(`${scope} .readout`);
+    const selection = getSelection();
+    if (readout) selection?.selectAllChildren(readout);
+    const copied = selection?.toString() ?? "";
+    selection?.removeAllRanges();
+    const dialog = document.querySelector("dialog[open]");
+    return {
+      read: readout?.textContent ?? "",
+      copied,
+      page: document.documentElement.scrollHeight - innerHeight,
+      dialog: dialog ? dialog.scrollHeight - dialog.clientHeight : 0,
+    };
+  }, within);
+  observe(`${label}, reading`, found);
+  check(`${label}: the reading is exact, and keeps its "^" when read aloud or copied`,
+    [found.read, found.copied].every((text) => text.includes("6.00465653565 × 10^−10")), found);
+  is(`${label}: with this reading only the panes scroll, not the page around them`, [found.page, found.dialog], [0, 0]);
 }
 
 // --- Scenarios ---
@@ -456,10 +483,7 @@ async function compared(browser: Browser, label: string, reference: string, othe
   const last = await browser.run(() =>
     [...document.querySelector(".overlays figure .readout")?.querySelectorAll("b") ?? []].map((b) => b.textContent));
   is(`${label}: Cl at iteration 2000 of both histories is the API's Cl`, last.map(number), [2000, cl?.reference, cl?.other]);
-  // A known defect of the layout, in the individual view too. It hides nothing, so it is only noted.
-  const beyond = await browser.run(() => document.documentElement.scrollHeight - innerHeight);
-  if (beyond > 0) console.log(`note   ${label}: with this reading the page itself scrolls too, by ${beyond} px`);
-  observe(`${label}, page scrolls by`, beyond);
+  await onlyPanesScroll(browser, label);
   await browser.click("Clear reading");
   check(`${label}: Cd has a relative difference`, typeof cd?.relative_difference === "number");
   return answer;
@@ -503,12 +527,12 @@ async function scenarioA(browser: Browser): Promise<Comparison> {
       return { width: of, sideBySide: left !== right, page: page === true, main: main === true };
     }, width));
   }
+  await narrowTable(browser);
   await browser.size(1440);
   observe("layout, and what scrolls sideways", layout);
   is("A: images side by side at 1440 px and below each other at 800 and 390 px", layout.map((l) => l.sideBySide), [true, false, false]);
-  is("A: the page never scrolls sideways, and its content does not at 1440 and 800 px",
-    [layout.some((l) => l.page), ...layout.slice(0, 2).map((l) => l.main)], [false, false, false]);
-  if (layout[2]?.main) console.log("note   A: at 390 px the content scrolls sideways, to the right of the differences");
+  is("A: neither the page nor its content scrolls sideways at 1440, 800 and 390 px",
+    layout.map((l) => [l.page, l.main]), Array(3).fill([false, false]));
   if (live) {
     await browser.click("Final window", ".overlays > div:nth-child(1)");
     await browser.click("Final window", ".overlays > div:nth-child(2)");
@@ -524,6 +548,52 @@ async function scenarioA(browser: Browser): Promise<Comparison> {
   }
   await neverStale(browser, "A, choosing the runs one by one");
   return answer;
+}
+
+/** On a phone, the differences scroll in a region of their own that the keyboard reaches. */
+async function narrowTable(browser: Browser): Promise<void> {
+  const place = () => browser.run(() => {
+    const region = document.querySelector<HTMLElement>("[role=region][aria-label='Table of differences']");
+    const last = region?.querySelector("tbody tr:last-child td:last-child")?.getBoundingClientRect();
+    const main = document.querySelector("main");
+    if (!region || !last || !main) return null;
+    const box = region.getBoundingClientRect();
+    return {
+      focusable: region.tabIndex === 0, scrolls: region.scrollWidth > region.clientWidth,
+      inWindow: box.left >= 0 && box.right <= innerWidth, lastColumn: last.left >= box.left && last.right <= box.right + 1,
+      main: main.scrollLeft, headers: region.querySelectorAll("thead th[scope=col]").length,
+    };
+  });
+  const start = await place();
+  await browser.run(() => {
+    const region = document.querySelector<HTMLElement>("[role=region][aria-label='Table of differences']");
+    region?.scrollIntoView({ block: "center" });
+    region?.focus();
+  });
+  for (let i = 0; start && i < 20; i += 1) await browser.press("ArrowRight");
+  await sleep(500); // Keys scroll smoothly.
+  const end = await place();
+  observe("differences at 390 px", { start, end });
+  is("A: at 390 px the arrow keys bring the last column of the differences into view, and move nothing else", [start, end], [
+    { focusable: true, scrolls: true, inWindow: true, lastColumn: false, main: 0, headers: 5 },
+    { focusable: true, scrolls: true, inWindow: true, lastColumn: true, main: 0, headers: 5 },
+  ]);
+  await browser.screenshot("comparison-narrow", 900, 390);
+}
+
+/** The same reading in the individual view, and in its expanded chart. */
+async function inspected(browser: Browser): Promise<void> {
+  await open(browser, `/?${new URLSearchParams({ case: caseOf.get(ARCHIVED_0) ?? "", run: ARCHIVED_0 })}`);
+  await browser.until("the choice of charts", () => document.querySelector("[aria-label='Interactive charts of this run'] button") !== null);
+  await browser.click("Cl history");
+  for (const [label, within] of [["Inspect", "main"], ["Inspect, expanded", "dialog[open]"]] as const) {
+    if (within !== "main") await browser.click("Expand", "main figure");
+    await browser.until("the lift chart", (scope) => document.querySelector(`${scope} .plot canvas`) !== null, within);
+    await browser.run((scope) => { document.querySelector<HTMLElement>(`${scope} .plot .canvas`)?.focus(); }, within);
+    await browser.press("End");
+    await onlyPanesScroll(browser, label, within);
+  }
+  await browser.press("Escape");
 }
 
 /** The two runs of the v0.3.0 acceptance. Only in the installation that made them. */
@@ -629,7 +699,8 @@ async function scenarioD(browser: Browser): Promise<void> {
   browser.stage = () => undefined;
 }
 
-async function scenarioE(browser: Browser): Promise<void> {
+/** Returns the pairs that each phase asked for, in order. */
+async function scenarioE(browser: Browser): Promise<(string | null)[]> {
   const [forward, reverse, failed] = [`${ARCHIVED_0} ${ARCHIVED_5}`, `${ARCHIVED_5} ${ARCHIVED_0}`, `${FAILED} ${ARCHIVED_5}`];
   await answerTo(ARCHIVED_0, ARCHIVED_5);
   await answerTo(ARCHIVED_5, ARCHIVED_0);
@@ -647,12 +718,13 @@ async function scenarioE(browser: Browser): Promise<void> {
   await open(browser, address(ARCHIVED_0, ARCHIVED_5));
   await outcome(browser, "compared");
   await loadedImages(browser, 2);
-  browser.asked.length = 0;
+  const beforeSwap = browser.asked.length;
   browser.stage = (request) => request.pair ? "hold" : undefined;
   await browser.click("Swap");
   await holding("the reverse", (held) => held.length === 1);
   await cleared("a swap");
-  is("E: a swap asks the API again, once, in the new order", posts(browser), [reverse]);
+  const swapped = posts(browser, beforeSwap);
+  is("E: a swap asks the API again, once, in the new order", swapped, [reverse]);
   const [first] = browser.held.splice(0);
   browser.stage = () => undefined;
   if (first) await browser.release(first);
@@ -665,7 +737,7 @@ async function scenarioE(browser: Browser): Promise<void> {
 
   // Three swaps that are each asked for, then some faster than their runs can be looked up, then
   // another run. Every answer is still on its way, and then they arrive in the opposite order.
-  browser.asked.length = 0;
+  const beforeRapid = browser.asked.length;
   browser.stage = (request) => request.pair ? "hold" : undefined;
   for (let i = 1; i <= 3; i += 1) {
     await browser.click("Swap");
@@ -675,7 +747,7 @@ async function scenarioE(browser: Browser): Promise<void> {
   await browser.choose("Reference run", "Case", caseOf.get(FAILED) ?? "");
   await browser.choose("Reference run", "Run", FAILED);
   await holding("the last pair", (held) => held.at(-1)?.pair === failed);
-  const asked = posts(browser);
+  const asked = posts(browser, beforeRapid);
   check("E: rapid switches ask for each pair in turn, the last one last", equal(asked.slice(0, 3), [forward, reverse, forward]) &&
     asked.slice(3, -1).every((pair) => pair === forward || pair === reverse), asked);
   await cleared("a rapid switch");
@@ -686,13 +758,13 @@ async function scenarioE(browser: Browser): Promise<void> {
   await outcome(browser, "withheld");
   await sleep(300);
   check("E: only the answer about the last pair counts", (await shownNow(browser)).outcome === "withheld", used);
-  observe("E rapid", { asked: posts(browser), stillWaitedFor: used.toReversed() });
+  observe("E rapid", { asked: posts(browser, beforeRapid), stillWaitedFor: used.toReversed() });
   await neverStale(browser, "E, swapped, switched rapidly and answered late");
 
   // Refresh, an error, a retry without an API, and a retry that succeeds.
   await open(browser, address(ARCHIVED_0, ARCHIVED_5));
   await loadedImages(browser, 2);
-  browser.asked.length = 0;
+  const beforeRefresh = browser.asked.length;
   browser.stage = (request) => request.pair ? "hold" : undefined;
   await browser.click("Refresh");
   await holding("the refresh", (held) => held.length === 1);
@@ -711,7 +783,8 @@ async function scenarioE(browser: Browser): Promise<void> {
   await browser.click("Try again", "[aria-labelledby=outcome]");
   await outcome(browser, "compared");
   await loadedImages(browser, 2);
-  is("E: a refresh and each retry ask the API again", posts(browser), Array(4).fill(forward));
+  const refreshed = posts(browser, beforeRefresh);
+  is("E: a refresh and each retry ask the API again", refreshed, Array(4).fill(forward));
 
   // An image that arrives after its pair is gone.
   const isImage = await imageTest(ARCHIVED_5, "pressure-aoa5.png");
@@ -741,6 +814,7 @@ async function scenarioE(browser: Browser): Promise<void> {
       stale(now) === null && now.charts.length === 4 && now.images.length === 0, now);
   }
   await neverStale(browser, "E, refreshed, failed, retried, late image and back");
+  return [...swapped, ...asked, ...refreshed];
 }
 
 async function imageTest(run: string, name: string): Promise<(request: Asked) => boolean> {
@@ -781,20 +855,21 @@ try {
   const { userAgent } = await browser.run(() => ({ userAgent: navigator.userAgent }));
   Object.assign(observations, { mode, base, browser: userAgent, at: new Date().toISOString() });
   await browser.size(1440);
-  const all: Asked[] = [];
-  const keep = () => { all.push(...browser.asked.splice(0)); };
   const archived = await scenarioA(browser);
+  await inspected(browser);
   const quiet = [...browser.complaints];
-  keep();
   if (live) await scenarioB(browser, archived);
   else console.log("--     B: not possible with recorded answers. Use the live mode.");
   await scenarioC(browser);
   is("no error or policy violation in the console in A to C", [...quiet, ...browser.complaints], []);
-  keep();
   await scenarioD(browser);
-  keep();
-  await scenarioE(browser);
-  keep();
+  const beforeE = browser.asked.length;
+  const askedInE = await scenarioE(browser);
+  const all = browser.asked;
+  const audited = posts(browser, beforeE);
+  let next = 0;
+  for (const pair of audited) if (pair === askedInE[next]) next += 1;
+  is("the requests checked below include every comparison that E asked for", next, askedInE.length);
   const writes = all.filter((r) => r.method !== "GET" && !(r.method === "POST" && r.url === `${base}/api/v1/comparisons`));
   is("the page only reads and asks for comparisons", writes, []);
   is("the page asks nobody but its own server", all.filter((r) => !r.url.startsWith(`${base}/`) && !r.url.startsWith("blob:")).map((r) => r.url), []);

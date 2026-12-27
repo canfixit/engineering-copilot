@@ -50,11 +50,12 @@ chosen for repeatable installation, not for currency.
 other computers out. It does not separate users or programs on this computer: any of them
 can read the records and record a decision. The reviewer name is a configured label, not
 proof of who decided. Do not publish the port on another address or put it behind a proxy. The
-workbench's own proxy is also localhost only, and refuses everything except reading.
+workbench's own proxy is also localhost only. It refuses everything except reading and the
+request to compare two runs, which stores nothing.
 
-**The workbench shows recorded runs only.** Proposals, plans, decisions and comparisons are
-in the API alone. An execution that never launched a solver, or has not ended, has no run and
-does not appear.
+**The workbench shows recorded runs, and comparisons of two of them.** Proposals, plans and
+decisions are in the API alone. An execution that never launched a solver, or has not ended, has
+no run and does not appear.
 
 **Runs from the application have no pressure or velocity image.** The worker draws residuals,
 forces and surface data. Only the archived runs have field images. The workbench says so.

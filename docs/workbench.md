@@ -141,7 +141,7 @@ has changed is not shown.
 
 ## Screenshots
 
-Taken in Chromium at 1440 x 900 on 27 December 2026. The synthetic run comes from the test stub
+Taken in Chromium at 1440 x 900 on 27 December 2026, except the one at 390 px. The synthetic run comes from the test stub
 in a temporary installation. The charts were taken before readings could be kept, so the text
 under them differs. `scripts/test-browser.sh live` took those of a comparison, from the real API.
 
@@ -156,12 +156,12 @@ under them differs. `scripts/test-browser.sh live` took those of a comparison, f
 | [Pressure, bottom panel hidden](images/workbench/archived-pressure.png) | [Speed and evidence](images/workbench/archived-evidence.png) |
 | [Archived failed run](images/workbench/archived-failed.png) | [Run executed by the application](images/workbench/executed.png) |
 | [Synthetic failed run](images/workbench/synthetic-failed.png) | [Synthetic converged run](images/workbench/synthetic-converged.png) |
-| [API unavailable](images/workbench/api-unavailable.png) | |
+| [API unavailable](images/workbench/api-unavailable.png) | [Differences at 390 px, scrolled to the last column](images/workbench/comparison-narrow.webp) |
 
 ## Acceptance of the comparison
 
-Checked on 27 December 2026 in Chromium 156, with the workbench built from commit `d6e4d18`, tree
-`c76f2ca`. The API was the running one, with the archived runs and the two runs of the
+Checked on 27 December 2026 in Chromium 156, with the workbench built from commit `c648526`, tree
+`6be66c6`. The API was the running one, with the archived runs and the two runs of the
 [v0.3.0 release](release-verification-v0.3.0.md). No solver was run. This shows that the workbench
 presents the API's answers correctly. It is not physical validation.
 
@@ -209,9 +209,8 @@ Limits:
   Its own tests cover synthetic, missing and incompatible evidence with fixtures.
 - An abandoned request is cancelled by the page, so a late answer never reaches it here. The
   interface tests cover one that does arrive.
-- After a reading in scientific notation, the whole page can scroll a little in addition to its
-  panes. The individual view does this too.
-- At 390 px the table of differences scrolls sideways. At 800 px and above nothing does.
+- At 390 px the table of differences is wider than the window. It scrolls in a region of its own,
+  with the arrow keys too, and nothing around it moves.
 - Only Chromium was used.
 
 ## Development
