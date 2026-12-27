@@ -310,8 +310,9 @@ Limits:
 
 ## Acceptance of the workflow
 
-Checked on 27 December 2026 in Chromium 156, at commit `d5ecabe`, tree `121e20d`. `scripts/test-workflow.sh`
-exited 0 after 14 minutes and 37 seconds, next to other tests, with 153 checks for each proxy and 18 on the host. The API, its
+Checked on 27 December 2026 in Chromium 156, at commit `11c9cf2`, tree `7f7b778`. `scripts/test-workflow.sh`
+exited 0 after 9 minutes and 48 seconds, next to other tests, with 153 checks for each proxy and 17 on the host. One more, that
+the set of installed containers stays the same, was reported as changed by something else meanwhile. The API, its
 empty database, the images and the ports were made for the run. The solver was a stub, fixed by its image ID.
 **No real solver ran, and nobody typed an approval, not even for the stub.** To repeat it:
 
