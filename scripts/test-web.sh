@@ -18,6 +18,7 @@ lab() { EC_API_NETWORK=$lab WEB_DEV_PORT=0 \
     docker compose --project-name "$lab" -f compose.web.yaml --profile dev "$@"; }
 cleanup() {
     local status=$?
+    [[ -z "${checking:-}" ]] || wait "$checking" || true  # It may still be starting containers.
     [[ $status == 0 ]] || { lab logs --tail 20; web logs --tail 40; docker compose logs --tail 20 api; } || true
     # The projects, the network, the stand-in and the volume were created by this run.
     lab down >/dev/null 2>&1 || true
@@ -90,7 +91,8 @@ wrong() { echo "FAILED $proxy: $*"; bad=1; }
 
 check_proxy() { # check_proxy NAME ADDRESS
     proxy=$1 address=$2 sent=0
-    local json=(-H 'Content-Type: application/json' -d '{"name":"x"}')
+    local json=(-H 'Content-Type: application/json' -d '{"name":"x"}') compare=/api/v1/comparisons
+    local pair='{"reference_run_id":"a","other_run_id":"b"}'
     received
 
     passes_on 'GET' 'GET /api/v1/runs?limit=1 host=localhost body=' GET '/api/v1/runs?limit=1'
@@ -98,6 +100,11 @@ check_proxy() { # check_proxy NAME ADDRESS
     passes_on 'readiness' 'GET /health/ready host=localhost body=' GET /health/ready
     passes_on 'localhost' 'GET /api/v1/runs host=localhost body=' GET /api/v1/runs -H 'Host: localhost:8080'
     [[ $bad != 0 ]] || pass "$proxy: passes on GET and HEAD, as localhost"
+
+    # The one exception to reading. The body has to arrive unchanged.
+    passes_on 'comparison' "POST /api/v1/comparisons host=localhost body=$pair" POST "$compare" \
+        -H 'Content-Type: application/json' -d "$pair"
+    [[ $bad != 0 ]] || pass "$proxy: passes on a comparison, as localhost"
 
     # The other server answers these itself, so only the record counts.
     for target in / /openapi.json /docs /health/live /health/readyz /api/v1 /api/v1x/runs /API/v1/runs \
@@ -112,11 +119,36 @@ check_proxy() { # check_proxy NAME ADDRESS
     refuses '421|403|400' GET /api/v1/runs -H 'Host;'
     refuses '421|403|400' GET /api/v1/runs --http1.0 -H 'Host:'
     refuses '...' GET http://localhost/api/v1/runs -H 'Host: example.com'
+    for host in example.com example.localhost 192.0.2.1 '[::1]'; do
+        refuses '421|403' POST "$compare" -H "Host: $host" "${json[@]}"
+    done
+    refuses '421|403|400' POST "$compare" --http1.0 -H 'Host:' "${json[@]}"
     nothing_received 'only localhost is accepted as the host name'
 
     for method in POST PUT PATCH DELETE OPTIONS PROPFIND; do refuses 405 "$method" /api/v1/projects "${json[@]}"; done
-    nothing_received 'every other method is refused'
+    for method in PUT PATCH DELETE OPTIONS PROPFIND; do refuses 405 "$method" "$compare" "${json[@]}"; done
+    refuses 405 OPTIONS "$compare" -H 'Origin: http://localhost:3000' -H 'Access-Control-Request-Method: POST'
+    for target in projects cases "cases/$run/revisions" proposals "proposals/$run/approve" executions \
+        "executions/$run/authorise" "executions/$run/queue" runs; do refuses 405 POST "/api/v1/$target" "${json[@]}"; done
+    nothing_received 'every other write is refused'
+
+    # Anything but the literal path, even if a server would resolve it to the same endpoint.
+    for target in "$compare/" "$compare//" "$compare?" "$compare?x=1" "$compare/x" "$compare/../comparisons" \
+        "$compare/." "$compare/../projects" "$compare.json" "$compare;x" "$compare,$compare" "$compare#" "$compare#x" \
+        "$compare%20" "$compare%00" "$compare%0a" "$compare%2f" "$compare%3f" "$compare%3Fx=1" "$compare%23" "$compare\\" \
+        "${compare}x" "${compare%s}" /api/v1/%63omparisons /api/v1/comparison%73 /api%2fv1%2fcomparisons \
+        /%61pi/v1/comparisons /api/v1/%2563omparisons "/$compare" /api//v1/comparisons /api/v1//comparisons \
+        /api/v1/./comparisons /api/./v1/comparisons /x/../api/v1/comparisons /api/v1/runs/../comparisons \
+        /api/v1/runs/%2e%2e/comparisons /api/v1/runs/..%2fcomparisons '/api\v1\comparisons' '/api/v1\comparisons' \
+        /api/v1/Comparisons /API/v1/comparisons /API/V1/COMPARISONS /comparisons /v1/comparisons \
+        "http://localhost$compare" "http://example.com$compare" "http:$compare" "${compare#/}" '*' /health/ready /; do
+        refuses '400|404|405|421' POST "$target" "${json[@]}"
+    done
+    nothing_received 'a comparison is accepted on its exact path only'
 }
+
+# The archived 5 degree run, whose ID is the same in every installation.
+run=a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5
 
 check_proxies() {
     bad=0
@@ -131,21 +163,24 @@ check_proxies() {
     check_proxy Vite "$(lab port dev 5173)"
     [[ $bad == 0 ]] || die 'FAILED: proxies'
 }
+# The checks run next to the start of the temporary API. Their output is shown at the end.
+checked() { wait "$checking" || { cat "$work/proxies"; exit 1; }; cat "$work/proxies"; }
 
 scripts/app.sh init >/dev/null
-building=()
-[[ $# != 0 ]] || { scripts/app.sh build >/dev/null 2>&1 & building=($!); }
+[[ $# != 0 ]] || { scripts/app.sh build >/dev/null 2>&1 & building_api=$!; }
+lab build dev >/dev/null 2>&1 & building_dev=$!
 scripts/web.sh build >/dev/null 2>&1 || die 'The workbench image was not built'
-lab build dev >/dev/null 2>&1 || die 'The development image was not built'
-check_proxies
-[[ $# == 0 ]] || { echo 'PASS: proxies. No API and no solver was run.'; exit; }
+wait "$building_dev" || die 'The development image was not built'
+check_proxies > "$work/proxies" 2>&1 & checking=$!
+[[ $# == 0 ]] || { checked; echo 'PASS: proxies. No API and no solver was run.'; exit; }
 
 # --- The built workbench, with a temporary API ---
 
-wait "${building[0]}" || die 'The API image was not built'
+wait "$building_api" || die 'The API image was not built'
 scripts/app.sh up >/dev/null 2>&1
 scripts/app.sh import-baseline >/dev/null
 scripts/web.sh up >/dev/null 2>&1
+WEB_DEV_PORT=0 web --profile dev up --detach dev >/dev/null 2>&1
 address=$(web port web 8080)
 [[ "$address" == 127.0.0.1:* ]] || die "The workbench is published on $address"
 pass 'published on localhost only'
@@ -160,8 +195,6 @@ pass 'page served with a strict content security policy'
 is 'workbench and API give the same runs' \
     "$(get "http://$address/api/v1/runs?limit=100" | sha256sum)" "$(get "http://$api/api/v1/runs?limit=100" | sha256sum)"
 
-# The archived 5 degree run, whose ID is the same in every installation.
-run=a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5
 image=$(get "http://$address/api/v1/runs/$run/artifacts?limit=100" | python3 -c '
 import json, sys
 print(next(a["id"] for a in json.load(sys.stdin)["items"] if a["name"].endswith("pressure-aoa5.png")))')
@@ -175,6 +208,26 @@ done
 is 'nothing was created' "$(get "http://$api/api/v1/projects" | python3 -c 'import json, sys; print(json.load(sys.stdin)["total"])')" 1
 is 'another host name is refused' "$(status -H 'Host: example.com' "http://$address/api/v1/runs")" 421
 is 'other API paths are not passed on' "$(status "http://$address/openapi.json")" 404
+
+# Comparisons through both proxies: the API's own answer, and nothing stored.
+dev=$(web --profile dev port dev 5173)
+[[ "$dev" == 127.0.0.1:* ]] || die "The development server is published on $dev"
+for _ in {1..120}; do [[ "$(status "http://$dev/health/ready")" != 200 ]] || break; sleep .5; done
+compare() { get -X POST -H 'Content-Type: application/json' -d "{\"reference_run_id\":\"$2\",\"other_run_id\":\"$run\"}" \
+    --write-out ' %{http_code}' "http://$1/api/v1/comparisons"; }
+records=$(scripts/db.sh fingerprint)
+[[ "$records" == *projects* ]] || die 'The records could not be read'
+# The archived 0 degree run, the archived failed run, and an ID that is not one.
+for case in 'compared 35d712be-6eb8-5abb-ba9a-23f6bff55631' 'withheld bcb6cf97-0c6f-56b9-acaf-7103c28dfadd' '422 x'; do
+    read -r want reference <<< "$case"
+    answer=$(compare "$api" "$reference")
+    [[ "$answer" == *"\"status\":\"$want\""*' 200' || "$answer" == *" $want" ]] || die "Comparison: expected $want, found $answer"
+    is "$want: nginx gives the API's answer" "$(compare "$address" "$reference")" "$answer" >/dev/null
+    is "$want: Vite gives the API's answer" "$(compare "$dev" "$reference")" "$answer" >/dev/null
+    pass "comparison ($want): both proxies give the API's answer"
+done
+is 'comparing changed no record' "$(scripts/db.sh fingerprint | sha256sum)" "$(sha256sum <<< "$records")"
+
 container=$(web ps --quiet web)
 is 'unprivileged, read-only, no capabilities' \
     "$(docker inspect --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{len .Mounts}}' "$container")" \
@@ -186,8 +239,11 @@ pass 'container cannot see PostgreSQL'
 
 docker compose stop api >/dev/null 2>&1
 grep -q '"code":"api_unreachable"' <<< "$(get "http://$address/api/v1/runs")" || die 'A missing API is not reported'
+[[ "$(compare "$address" "$run")" == *'"code":"api_unreachable"'*' 502' ]] || die 'A comparison without the API is not reported'
+pass 'a missing API is reported, for a comparison too'
 is 'the page still loads without the API' "$(status "http://$address/")" 200
 docker compose start api >/dev/null 2>&1
 for _ in {1..60}; do [[ "$(status "http://$address/health/ready")" != 200 ]] || break; sleep .5; done
 is 'the API is found again after a restart' "$(status "http://$address/health/ready")" 200
+checked
 echo 'PASS: workbench containers. No solver was run.'

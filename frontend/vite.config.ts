@@ -10,6 +10,9 @@ function refusal({ method, url = "", headersDistinct }: IncomingMessage): number
   // name. The proxy replaces the name, so the API could not refuse them any more.
   const [host = "", ...others] = headersDistinct.host ?? [];
   if (others.length > 0 || !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) return 421;
+  // The one exception to reading. The API calculates a comparison and does not store it. The
+  // URL is compared as it was sent, so no other spelling of the path is accepted.
+  if (method === "POST" && url === "/api/v1/comparisons") return undefined;
   if (method !== "GET" && method !== "HEAD") return 405;
   // The proxy resolves ".." before it passes a path on, so check the path it will send.
   const { pathname } = new URL(url, "http://localhost");
