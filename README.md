@@ -9,12 +9,13 @@ the solver, and refuses to compare results that have not converged.
 It is the engineering foundation for a planned AI-assisted simulation tool. A local API
 adds reviewed configurations, recorded decisions and results in PostgreSQL, and controlled
 solver runs: each needs its own authorisation, and a person at the terminal who types the
-approval. The AI part does not exist yet.
+approval. A local web workbench shows the results and records the decisions. The AI part does
+not exist yet.
 
 | Working now | Planned, not started |
 |---|---|
 | Geometry, mesh generation and mesh checks | AI translation of requests into case parameters |
-| Hashed inputs and typed approval before solving | Executions in the web interface |
+| Hashed inputs and typed approval before solving | More angles and speeds |
 | Convergence, force and moment checks | Mesh independence study, comparison with experiment |
 | Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
 | [Local API](#application-api): proposals, decisions, evidence, comparison | Unattended solver runs |
@@ -62,8 +63,39 @@ negative. See [pitching moment convention](docs/verification-and-validation.md#p
 
 ## Quick start
 
-You need Linux or WSL 2 with Docker Engine. Docker Desktop and a GPU are not
-required. Run everything from the repository root.
+You need Linux or WSL 2 with Bash, Git, Docker Engine 25 or later and Compose 2.24 or later.
+Docker Desktop, a GPU and Node.js or Python on the host are not required. Your user has to be
+able to run `docker`, which amounts to administrator rights on the computer.
+
+### See the results in the workbench
+
+This needs no solver and no OpenFOAM image. The builds need the network.
+
+```bash
+git clone https://github.com/canfixit/engineering-copilot.git
+cd engineering-copilot
+scripts/app.sh init              # create .env with random passwords
+scripts/app.sh build
+scripts/app.sh up                # API on http://127.0.0.1:8000/docs
+scripts/app.sh import-baseline   # check and import the archived results
+scripts/web.sh build
+scripts/web.sh up                # workbench on http://127.0.0.1:8080
+```
+
+`scripts/web.sh stop` and `scripts/app.sh stop` remove the containers and keep the data.
+Every clone on one computer uses the same Compose project and database. If there is an
+installation already, these commands act on it. Do not run them from a second clone: use the
+[isolated demonstration](docs/execution-demo.md), which has its own project and database, or
+follow the [upgrade procedure](docs/development.md#upgrading-an-earlier-database).
+
+To follow an attempt without CFD, do the [demonstration with a stub](docs/execution-demo.md),
+and add the [workbench to it](docs/workbench.md#checks-in-a-browser). The
+[captioned video](docs/workbench-demo.md) is described and transcribed there. The video file
+is not in the repository.
+
+### Run the CFD workflow
+
+Run everything from the repository root.
 
 ```bash
 scripts/build.sh                  # build the OpenFOAM and ParaView images
@@ -88,6 +120,27 @@ scripts/view.sh field evidence/aoa5-<id>/aoa5 vectors png
 
 [Reproducibility](docs/reproducibility.md) covers every command and what has been
 verified.
+
+## What a result does and does not say
+
+These are separate statements, and none follows from another:
+
+| Statement | Meaning | For the 0° and 5° runs |
+|---|---|---|
+| Real or stub | A stub's numbers are made up. The application labels them `synthetic` and never compares them | Real solver |
+| Completed | The solver ended without an error | Yes |
+| Converged | The [acceptance criteria](#acceptance-criteria) on the iterations were met | Yes |
+| Reproduces the baseline | A new run gave the published results, on the same computer | Yes |
+| Physically validated | The results agree with measurements, and do not depend on the mesh | **No** |
+
+## Security and approval limits
+
+For one person on one computer. There is **no authentication**. The API and the workbench
+listen on 127.0.0.1 only, so any user or program on the computer can read the records and record
+a decision. Do not publish a port on another address. Approving a configuration and authorising
+a plan never start a solver. That takes `scripts/worker.sh run` or `scripts/run-case.sh` in a
+terminal, and a typed phrase bound to the inputs. The phrase shows that it was typed there, not by
+whom. See the [known limitations](docs/known-limitations.md#application).
 
 ## Application API
 

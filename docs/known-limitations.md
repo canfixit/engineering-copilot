@@ -3,8 +3,9 @@
 ## Engineering
 
 **Convergence is not validation.** The runs meet strict iterative criteria and have
-been reproduced exactly, from a fresh clone and through the application. That does not show that the coefficients
-are physically accurate.
+been reproduced exactly, from a fresh clone and through the application. A run can complete without converging,
+converge without matching the baseline, and match the baseline while being wrong: none of these shows that the coefficients
+are physically accurate. The workbench says `Not validated` for every run.
 
 **Low y+ near the leading edge.** The wall functions assume the first cell sits in
 the log layer, for which this project uses y+ = 30 as a guide. The first cells
@@ -54,9 +55,17 @@ workbench's own proxy is also localhost only. It passes on reading, the request 
 runs, and the writes listed in [ADR 0002](adr/0002-workbench-workflow.md) if they come from its
 own page. That stops other websites, not other programs.
 
+**The typed approval is not authentication either.** It is a phrase bound to the input hashes, asked for at a terminal. It
+shows that someone or something with that terminal typed it, not who. The repository's tests type it only to their own stub
+solver. A user who can run Docker on the computer has, in effect, administrator rights, and can go around every check here.
+
 **The workbench cannot prepare, launch, stop or recover an execution.** It records requests and
 decisions, and shows the commands for the terminal. An execution that never launched a solver, or has
 not ended, has no run. It appears in Review & Execute, not in Inspect or Compare.
+
+**Limited interface testing.** The workbench was checked in Chromium only, without a screen reader. No browser check has
+followed one attempt from queued to completed: the step between needs a person to type the approval. The
+[demonstration](workbench-demo.md) stops there, and its second part is a stub.
 
 **Runs from the application have no pressure or velocity image.** The worker draws residuals,
 forces and surface data. Only the archived runs have field images. The workbench says so.
