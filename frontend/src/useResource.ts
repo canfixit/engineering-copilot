@@ -21,14 +21,24 @@ export type Loader<T, Id extends string = string> = (id: Id, signal: AbortSignal
  * under the name of another while the next one loads.
  */
 export function useResource<T, Id extends string = string>(load: Loader<T, Id>, id: Id | null): Resource<T> {
+  return useCurrent(load, id).resource;
+}
+
+/**
+ * The same, and whether it was read since the last refresh. Until then a record can already be
+ * another one than is shown, so nothing should be decided or sent because of it.
+ */
+export function useCurrent<T, Id extends string = string>(
+  load: Loader<T, Id>, id: Id | null,
+): { resource: Resource<T>; current: boolean } {
   const { version } = useContext(RefreshContext);
-  const [settled, setSettled] = useState<{ load: Loader<T, Id>; id: Id; result: Resource<T> }>();
+  const [settled, setSettled] = useState<{ load: Loader<T, Id>; id: Id; version: number; result: Resource<T> }>();
 
   useEffect(() => {
     if (id === null) return;
     const controller = new AbortController();
     const settle = (result: Resource<T>) => {
-      if (!controller.signal.aborted) setSettled({ load, id, result });
+      if (!controller.signal.aborted) setSettled({ load, id, version, result });
     };
     load(id, controller.signal).then(
       (value) => { settle({ state: "ready", value }); },
@@ -42,7 +52,8 @@ export function useResource<T, Id extends string = string>(load: Loader<T, Id>, 
     return () => { controller.abort(); };
   }, [load, id, version]);
 
-  if (id === null) return { state: "idle" };
-  if (settled?.load === load && settled.id === id) return settled.result;
-  return { state: "loading" };
+  if (id === null) return { resource: { state: "idle" }, current: true };
+  if (settled?.load === load && settled.id === id)
+    return { resource: settled.result, current: settled.version === version && settled.result.state === "ready" };
+  return { resource: { state: "loading" }, current: false };
 }

@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: Apache-2.0
+// The proposals of one case: a new draft, all that were made before, and one of them in full.
+import { type Case, createProposal, loadProposals, type Proposal, type Template } from "../api/client";
+import { at, entriesAt, numberAt, textAt, time, words } from "../format";
+import { chosenIn, type Choice, parametersOf, templateOf, type Understood, written } from "../template";
+import { useIntent } from "../useIntent";
+import { type Resource, useCurrent } from "../useResource";
+import { IntentForm, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
+import { Badge, Empty, Field, Fields, Hash, Loaded, LOCAL, Table, type Tone } from "./ui";
+
+// Approved is not green: it is about a configuration, and permits no run.
+const TONE: Partial<Record<Proposal["status"], Tone>> = {
+  INVALID: "bad",
+  AWAITING_APPROVAL: "warn",
+  APPROVED: "info",
+};
+export function ProposalStatus({ of }: { of: Proposal["status"] }) {
+  return <Badge tone={TONE[of] ?? "neutral"}>{words(of)}</Badge>;
+}
+
+type Body = Parameters<typeof createProposal>[0];
+
+/** Has every parameter that was sent, and the same words. The API adds the mesh it assumed. */
+function isSent(proposal: Proposal, { parameters, original_request }: Body): boolean {
+  return proposal.original_request === (original_request ?? null) &&
+    entriesAt(parameters).every(([name, sent]) => {
+      const kept = at(proposal.requested_parameters, name);
+      return typeof sent === "string" ? kept === sent
+        : numberAt(kept, "value") === numberAt(sent, "value") && textAt(kept, "unit") === textAt(sent, "unit");
+    }) &&
+    entriesAt(proposal.requested_parameters).every(([name]) => name === "mesh" || at(parameters, name) !== undefined);
+}
+
+export function Proposals({ item, templates, recordsCurrent, chosen, onChoose }: {
+  item: Case;
+  templates: Resource<Template[]>;
+  recordsCurrent: boolean;
+  chosen: string | null;
+  onChoose: (proposalId: string | null) => void;
+}) {
+  const { resource: proposals, current } = useCurrent(loadProposals, item.id);
+  const { intent, completed, submit, repeat, dismiss } =
+    useIntent<Body, Proposal>(`proposal:${item.id}`, (proposal) => { onChoose(proposal.id); });
+  const all = proposals.state === "ready" ? proposals.value : [];
+  const matches = intent.state === "unknown"
+    ? all.filter((p) => !intent.request.known.includes(p.id) && isSent(p, intent.request.body)) : [];
+  const found = templates.state === "ready" ? templateOf(templates.value, item.template_id) : null;
+  const understood = found && !("problem" in found) ? found : null;
+  const selected = all.find((p) => p.id === chosen);
+  return (
+    <>
+      <section aria-label="New proposal">
+        <h3>New proposal</h3>
+        <Outcome
+          of={intent}
+          what="The draft"
+          done={(proposal) => <p>A draft was recorded, <code>{proposal.id}</code>. It has not been checked or approved.</p>}
+          current={current}
+          matches={matches.map((p) => ({ id: p.id, label: "the new draft", open: () => { onChoose(p.id); } }))}
+          onRepeat={repeat}
+          onDismiss={dismiss}
+        />
+        <Loaded of={templates} what="the template">
+          {() => understood ? (
+            <NewProposal
+              key={completed}
+              caseId={item.id}
+              template={understood}
+              sent={intent.state === "idle" || intent.state === "done" ? undefined : intent.request.body}
+              state={intent.state}
+              current={current && recordsCurrent}
+              onSubmit={(body) => { submit(createProposal, body, all.map((p) => p.id)); }}
+            />
+          ) : <Empty>No proposal can be written. {found && "problem" in found && found.problem}</Empty>}
+        </Loaded>
+      </section>
+      <section aria-label="Proposals">
+        <h3>Proposals</h3>
+        <Loaded of={proposals} what="the proposals">
+          {(value) => (
+            <>
+              <History of={value} choices={understood?.choices ?? []} chosen={chosen} onChoose={onChoose} />
+              {chosen && !selected && (current
+                ? <Empty>This case has no proposal with the ID {chosen}.</Empty>
+                : <p className="loading" role="status">Reading the records again…</p>)}
+            </>
+          )}
+        </Loaded>
+      </section>
+      {selected && <Selected of={selected} choices={understood?.choices ?? []} />}
+    </>
+  );
+}
+
+function NewProposal({ caseId, template: { template, choices }, sent, state, current, onSubmit }: {
+  caseId: string;
+  template: Understood;
+  sent: Body | undefined;
+  state: ReturnType<typeof useIntent>["intent"]["state"];
+  current: boolean;
+  onSubmit: (body: Body) => void;
+}) {
+  const before = sent ? chosenIn(choices, sent.parameters) : {};
+  const { values, field, ready } = useFields<string>(
+    { ...Object.fromEntries(choices.map(({ name }) => [name, before[name] ?? ""])), request: sent?.original_request ?? "" },
+    (all) => ({
+      ...Object.fromEntries(choices.map(({ name, label, required }) =>
+        [name, required && !all[name] ? `Choose a value for ${label.toLowerCase()}.` : undefined])),
+      request: textProblem(all.request ?? "", "text"),
+    }),
+  );
+  const request = values.request ?? "";
+  return (
+    <IntentForm
+      label="New proposal" action="Save as draft" intent={state}
+      blocked={current ? undefined : "The records are being read. Nothing can be sent until they have been."}
+      onSubmit={() => {
+        if (ready()) onSubmit({
+          case_id: caseId,
+          parameters: parametersOf(choices, values),
+          ...(request !== "" && { original_request: request }),
+        });
+      }}
+    >
+      <p className="hint">
+        {template.name}, version {template.version}. The choices, units and defaults are the ones the
+        API gives for this template.
+      </p>
+      <div className="parameters">
+        {choices.map(({ name, label, unit, required, supported, fallback }) => (
+          <SelectField
+            key={name}
+            label={label}
+            of={field(name)}
+            optional={!required}
+            unset={fallback === undefined ? "Choose a value" : `Not stated. Default: ${written(fallback, unit)}`}
+            options={supported.map((value, i) => ({ value: String(i), label: written(value, unit) }))}
+          />
+        ))}
+      </div>
+      <TextField
+        label="Original request" of={field("request")} optional lines={4}
+        hint="Kept word for word, for the record. Nothing reads it: only the parameters above count."
+      />
+    </IntentForm>
+  );
+}
+
+function stated(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  const number = numberAt(value, "value");
+  return number === null ? null : written(number, textAt(value, "unit") ?? undefined);
+}
+
+/** What was asked for, in the order of the form. Anything the template does not have comes last. */
+function requestedIn(proposal: Proposal, choices: Choice[]): { name: string; label: string; value: unknown }[] {
+  const known: { name: string; label: string }[] = choices.map(({ name, label }) => ({ name, label }));
+  const rank = (name: string) => (known.findIndex((k) => k.name === name) + known.length + 1) % (known.length + 1);
+  return entriesAt(proposal.requested_parameters)
+    .map(([name, value]) => ({ name, label: known.find((k) => k.name === name)?.label ?? words(name), value }))
+    .sort((a, b) => rank(a.name) - rank(b.name));
+}
+
+function History({ of, choices, chosen, onChoose }: {
+  of: Proposal[];
+  choices: Choice[];
+  chosen: string | null;
+  onChoose: (proposalId: string) => void;
+}) {
+  if (of.length === 0) return <Empty>Nothing has been proposed for this case.</Empty>;
+  return (
+    <div className="scroll" tabIndex={0} role="region" aria-label="Proposals, scrollable">
+      <Table
+        caption={`All proposals of this case, oldest first. ${LOCAL}.`}
+        head={["Created", "Status", "Requested", "Original request", "Decision about the configuration"]}
+      >
+        {of.map((proposal) => (
+          <tr key={proposal.id} className={proposal.id === chosen ? "current" : undefined}>
+            <th scope="row">
+              <button
+                type="button" className="link" aria-current={proposal.id === chosen ? "true" : undefined}
+                onClick={() => { onChoose(proposal.id); }}
+              >
+                {time(proposal.created_at)}
+              </button>
+            </th>
+            <td><ProposalStatus of={proposal.status} /></td>
+            <td>
+              {requestedIn(proposal, choices).map(({ name, label, value }) => <div key={name}>{label}: {stated(value)}</div>)}
+            </td>
+            <td className="excerpt"><div>{proposal.original_request ?? <span className="missing">None</span>}</div></td>
+            <td>
+              {proposal.decision
+                ? `${words(proposal.decision.decision)} by ${proposal.decision.reviewer}, ${time(proposal.decision.created_at)}`
+                : <span className="missing">None</span>}
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </div>
+  );
+}
+
+function Selected({ of, choices }: { of: Proposal; choices: Choice[] }) {
+  const { decision, proposed_revision: revision } = of;
+  const omitted = choices.filter(({ name }) => at(of.requested_parameters, name) === undefined);
+  return (
+    <section aria-label="Selected proposal">
+      <h3>Selected proposal</h3>
+      <p className="heading"><ProposalStatus of={of.status} /> <code>{of.id}</code></p>
+      {of.status === "DRAFT" && (
+        <p className="withheld">
+          This is a draft. The API has not checked it, there is no configuration to review, and nobody has approved it.
+        </p>
+      )}
+      {of.status === "INVALID" && (
+        <div className="withheld">
+          <p>The API found this proposal invalid. It cannot be changed. Write a new one instead.</p>
+          <ul className="reasons">
+            {of.validation && (at(of.validation, "issues") as unknown[]).map((issue, i) =>
+              <li key={i}>{textAt(issue, "message") ?? JSON.stringify(issue)}</li>)}
+          </ul>
+        </div>
+      )}
+      <div className="sides">
+        <Fields>
+          {requestedIn(of, choices).map(({ name, label, value }) => <Field key={name} label={label}>{stated(value)}</Field>)}
+          {omitted.map(({ name, label, unit, fallback }) => (
+            <Field key={name} label={label}>
+              <span className="missing">Not stated{fallback !== undefined && `, default ${written(fallback, unit)}`}</span>
+            </Field>
+          ))}
+        </Fields>
+        <Fields>
+          <Field label="Created">{time(of.created_at)}</Field>
+          <Field label="Last changed">{time(of.updated_at)}</Field>
+          <Field label="Configuration">
+            {revision ? <>Revision {revision.revision_number}, <Hash value={revision.configuration_sha256} /></>
+              : <span className="missing">None yet</span>}
+          </Field>
+          <Field label="Decision about the configuration">
+            {decision ? words(decision.decision) : <span className="missing">None</span>}
+          </Field>
+          {decision && (
+            <>
+              <Field label="Recorded by">{decision.reviewer} ({words(decision.identity_kind)}, unauthenticated)</Field>
+              <Field label="Recorded at">{time(decision.created_at)}</Field>
+              <Field label="Comment">{decision.comment}</Field>
+            </>
+          )}
+        </Fields>
+      </div>
+      <h4>Original request</h4>
+      {of.original_request === null
+        ? <Empty>None was recorded.</Empty>
+        : <pre className="verbatim">{of.original_request}</pre>}
+    </section>
+  );
+}

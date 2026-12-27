@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Run the read-only workbench next to the local API. Usage: scripts/web.sh <command>
+# Run the workbench next to the local API. Usage: scripts/web.sh <command>
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 usage='Usage: scripts/web.sh build|up|dev|status|logs|stop
 

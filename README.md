@@ -19,7 +19,7 @@ approval. The AI part does not exist yet.
 | Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
 | [Local API](#application-api): proposals, decisions, evidence, comparison | Unattended solver runs |
 | [Controlled execution](docs/execution.md): plan, authorisation, worker, recorded outcome | |
-| [Workbench](docs/workbench.md): read-only web interface to runs and evidence, and to comparisons of two runs | |
+| [Workbench](docs/workbench.md): web interface to runs, evidence and comparisons of two runs, and to draft proposals | |
 
 | Pressure, 5° | Speed, 5° |
 |---|---|
@@ -122,8 +122,9 @@ explains proposals, approvals and withheld comparisons, and the
 
 ### Workbench
 
-A read-only web interface to the same records. It can also ask the API to compare two runs, which
-stores nothing. It needs the API above.
+A web interface to the same records. It can record projects, cases and draft proposals, but no
+decision and no run. It can also ask the API to compare two runs, which stores nothing. It needs the
+API above.
 
 ```bash
 scripts/web.sh build

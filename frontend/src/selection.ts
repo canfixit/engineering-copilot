@@ -4,8 +4,16 @@ import { useMemo, useSyncExternalStore } from "react";
 
 export type Selection = { caseId: string | null; runId: string | null };
 export type Role = "reference" | "other";
-/** The address of the workbench: one inspected run, two runs to compare, and which is shown. */
-export type Place = { comparing: boolean; inspected: Selection } & Record<Role, Selection>;
+export type View = "inspect" | "compare" | "review";
+/** One path down the workflow. A step is only ever known below the one before it. */
+export type Steps = {
+  projectId: string | null;
+  caseId: string | null;
+  proposalId: string | null;
+  executionId: string | null;
+};
+/** The address of the workbench: one inspected run, two runs to compare, the steps of the workflow, and which is shown. */
+export type Place = { view: View; inspected: Selection; steps: Steps } & Record<Role, Selection>;
 const CHANGED = "selectionchange-workbench";
 
 function subscribe(listener: () => void): () => void {
@@ -17,6 +25,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+const VIEWS: View[] = ["inspect", "compare", "review"];
 const NAMES = {
   inspected: ["case", "run"],
   reference: ["reference_case", "reference"],
@@ -37,6 +46,23 @@ function write(query: URLSearchParams, of: keyof typeof NAMES, { caseId, runId }
   }
 }
 
+const STEPS = [
+  ["projectId", "project"],
+  ["caseId", "workflow_case"],
+  ["proposalId", "proposal"],
+  ["executionId", "execution"],
+] as const;
+
+/** Up to the first step that is missing. Whatever comes after it belongs to nothing. */
+function path(value: (step: keyof Steps, name: string) => string | null | undefined): Steps {
+  const steps: Steps = { projectId: null, caseId: null, proposalId: null, executionId: null };
+  for (const [step, name] of STEPS) {
+    steps[step] = value(step, name) || null;
+    if (steps[step] === null) break;
+  }
+  return steps;
+}
+
 function go(change: (query: URLSearchParams) => void): void {
   const query = new URLSearchParams(window.location.search);
   change(query);
@@ -54,10 +80,26 @@ export function select(caseId: string, runId: string | null): void {
   });
 }
 
-export function show(view: "inspect" | "compare"): void {
+export function show(view: View): void {
   go((query) => {
-    if (view === "compare") query.set("view", "compare");
-    else query.delete("view");
+    if (view === "inspect") query.delete("view");
+    else query.set("view", view);
+  });
+}
+
+/**
+ * Go to one step of the workflow. Give the whole path to it: every step that is left out is
+ * cleared, so nothing of another project, case or proposal can stay selected.
+ */
+export function review(steps: Partial<Steps>): void {
+  go((query) => {
+    query.set("view", "review");
+    const chosen = path((step) => steps[step]);
+    for (const [step, name] of STEPS) {
+      const value = chosen[step];
+      if (value) query.set(name, value);
+      else query.delete(name);
+    }
   });
 }
 
@@ -78,10 +120,11 @@ export function usePlace(): Place {
   return useMemo(() => {
     const query = new URLSearchParams(search);
     return {
-      comparing: query.get("view") === "compare",
+      view: VIEWS.find((view) => view === query.get("view")) ?? "inspect",
       inspected: read(query, "inspected"),
       reference: read(query, "reference"),
       other: read(query, "other"),
+      steps: path((_, name) => query.get(name)),
     };
   }, [search]);
 }

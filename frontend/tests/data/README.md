@@ -19,6 +19,13 @@ them on 27 December 2026. They are the runs `0385b9c6-ed25-456c-9913-fc71b8a2869
 `12dac6e5-7d01-4fab-9265-194be9e7381c` at 5°. Nothing in it is synthetic or edited, but tests that
 use it check the workbench, and not those runs.
 
+`workflow.json` holds a review workflow with the real API, recorded on 27 December 2026 at commit
+`067a84c` in another temporary installation that was deleted afterwards. `answers` has the reads after
+its last step, and `mutations` every POST by name: the path, what was sent, the status, the answer and
+whether it was a replay. The project, cases and requests in it were made up for the recording. Reads
+of the execution were made before it was cancelled, so they show it as `PREPARING`. It was never
+prepared, and no worker or solver ran. `withWorkflow`, `answered` and `bodyOf` in `tests/api.ts` serve it.
+
 `history-0.csv` and `history-5.csv` have every row of the files of the same name in
 `results/baseline/data/`, because a history with missing iterations is refused. `wall-0.csv` and
 `wall-5.csv` have rows copied unchanged from the files there: the first 20 faces of each surface
