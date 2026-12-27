@@ -44,6 +44,10 @@ const isKnownCommand = (command: unknown, angle: number | null) =>
   JSON.stringify(at(command, "solver")) === JSON.stringify(["/usr/bin/simpleFoam"]) &&
   LIMITS.test(textAt(command, "limits") ?? "");
 
+// What every OpenFOAM mesh consists of. There can be more, such as the sets of checkMesh. One hash of
+// them all does not say which files were reviewed.
+const MESH = ["points", "faces", "owner", "neighbour", "boundary"].map((name) => `constant/polyMesh/${name}`);
+
 export type ReviewedPlan = {
   digest: string;
   document: Plan["plan"];
@@ -83,5 +87,7 @@ export function planOf({ execution_id, plan_sha256, plan }: Plan, of: Execution,
   if (wrong) return { problem: `The ${wrong[0]} is not the one that belongs to this attempt.` };
   if (inputs.length !== approved.size || !inputs.every(([path, hash]) => approved.get(path) === hash))
     return { problem: "The input files are not the ones of the approved configuration." };
+  const missing = MESH.find((path) => !files.some(([name]) => name === path));
+  if (missing) return { problem: `The hash of the mesh file ${missing} is missing.` };
   return { digest: plan_sha256, document: plan, inputs, mesh: files.filter(([path]) => isMesh(path)) };
 }

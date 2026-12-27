@@ -18,20 +18,21 @@
 #
 # Writes observations and screenshots to a new directory, evidence/browser-*.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 mode=${1:-recorded}
 [[ $# -le 1 && "$mode" =~ ^(recorded|isolated|outcomes|live)$ ]] || die 'Usage: scripts/test-browser.sh [isolated | outcomes | live]'
 cd "$root"
 # Chromium with its libraries and Node.js. Playwright itself is not used. About 1 GB to download.
 browser=mcr.microsoft.com/playwright@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
 docker image inspect "$browser" >/dev/null 2>&1 || die "The browser image is missing. Run: docker pull $browser"
-project="ec-browser-$$"
+project=$(unique ec-browser)
 work=$(mktemp -d)
 touch "$work/ids"
-export WEB_IMAGE_TAG="browser-$$" WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK=$project
+export WEB_IMAGE_TAG=$project WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK=$project
 [[ $mode != live ]] || EC_API_NETWORK="${COMPOSE_PROJECT_NAME:-engineering-copilot}_localhost"
 if [[ $mode == isolated || $mode == outcomes ]]; then
     # An image, a project, settings and a database of this run only.
-    export API_IMAGE_TAG="browser-$$" COMPOSE_PROJECT_NAME="$project-api" COMPOSE_ENV_FILES="$work/env" API_PORT=0
+    export API_IMAGE_TAG=$project COMPOSE_PROJECT_NAME="$project-api" COMPOSE_ENV_FILES="$work/env" API_PORT=0
     EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost"
 fi
 web() { docker compose --project-name "$project" -f compose.web.yaml --profile dev "$@"; }
@@ -39,6 +40,7 @@ worker_test=
 cleanup() {
     local status=$? id
     trap - EXIT
+    [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
     # The containers, the images' tags, the networks, the database and the executions were created by this run.
     docker rm --force "$project-chromium" >/dev/null 2>&1 || true
     web down >/dev/null 2>&1 || true
@@ -53,12 +55,13 @@ cleanup() {
         docker compose --profile worker down --volumes >/dev/null 2>&1 || true
         while read -r id; do rm -rf -- "$(execution_dir "$id")"; done < "$work/ids"
     fi
-    for image in web web-dev api; do docker image rm "engineering-copilot/$image:browser-$$" >/dev/null 2>&1 || true; done
+    for image in web web-dev api stub-worker; do docker image rm "engineering-copilot/$image:$project" >/dev/null 2>&1 || true; done
     [[ "$EC_API_NETWORK" != "$project" ]] || docker network rm "$project" >/dev/null 2>&1 || true
     rm -rf -- "$work"
     exit "$status"
 }
 trap cleanup EXIT
+claim "$project"
 
 case $mode in
     recorded) docker network create --internal "$project" >/dev/null;;
@@ -67,7 +70,7 @@ case $mode in
     isolated)
         # The stub of scripts/test-worker.sh, and proof that it is one.
         real=$(image_id "$OPENFOAM_IMAGE")
-        stub=engineering-copilot/stub-worker:converged
+        stub=engineering-copilot/stub-worker:$project
         docker build -q -t "$stub" --build-arg "BASE=$OPENFOAM_IMAGE" --build-arg MODE=converged tests/fixtures/stub-worker >/dev/null
         [[ $(docker image inspect --format '{{index .Config.Labels "engineering-copilot.stub-solver"}}' "$stub") == true &&
            $(image_id "$stub") != "$real" ]] && sandbox "$stub" grep -q 'STUB SOLVER' /usr/bin/simpleFoam ||
@@ -142,7 +145,8 @@ case $mode in
             launched=$(docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c \
                 "SELECT (SELECT count(*) FROM execution_events WHERE to_status IN ('CLAIMED', 'LAUNCHING', 'RUNNING', 'COMPLETED'))
                       + (SELECT count(*) FROM simulation_runs WHERE execution_id IS NOT NULL)")
-            [[ "$launched" == 0 && -z "$(find evidence/executions -maxdepth 2 -name run)" ]] || die 'Something was launched'
+            [[ "$launched" == 0 ]] || die 'Something was launched'
+            while read -r id; do [[ ! -e "$(execution_dir "$id")/run" ]] || die "Something was launched: $id"; done < "$work/ids"
             echo 'ok     nothing was claimed for launch, and no run directory exists'
         done;;
     outcomes)

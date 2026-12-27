@@ -28,12 +28,15 @@ export function useFields<K extends string>(
   const [values, setValues] = useState(initial);
   const [tried, setTried] = useState(false);
   const problems = check(values);
+  const change = (some: Partial<Record<K, string>>) => { setValues((all) => ({ ...all, ...some })); };
   return {
     values,
+    /** For fields that depend on each other. */
+    change,
     field: (name: K): FieldState => ({
       value: values[name],
       problem: tried ? problems[name] : undefined,
-      change: (value) => { setValues((all) => ({ ...all, [name]: value })); },
+      change: (value) => { change({ [name]: value } as Partial<Record<K, string>>); },
     }),
     /** Whether everything can be sent. Shows what is wrong if not. */
     ready: () => {
@@ -169,7 +172,10 @@ export const isOpen = ({ state }: { state: Intent<never, unknown>["state"] }) =>
 /** A record that was not there before and has exactly what was sent. */
 export type Match = { id: string; label: string; open: () => void };
 
-/** What became of an intent. It gets the focus, because the button that sent it may be gone. */
+/**
+ * What became of an intent. It stays in view while the record moves on, so `done` may say only what
+ * happened, and never what the record is now. It gets the focus, because the button that sent it may be gone.
+ */
 export function Outcome<B, T>({ of, what, done, current, matches = [], found, bad = false, onRepeat, onDismiss }: {
   of: Intent<B, T>;
   /** Such as "The project". */
@@ -227,10 +233,11 @@ export function Outcome<B, T>({ of, what, done, current, matches = [], found, ba
             </ul>
           )}
           <p>
-            Sending the same request again is safe. It keeps its key, and the API acts only once on a key.
+            Sending the same request again is safe once the records have been read. It keeps its key, and the API acts
+            only once on a key.
           </p>
           <div className="actions">
-            <button type="button" onClick={onRepeat}>Send the same request again</button>
+            <button type="button" disabled={!current} onClick={onRepeat}>Send the same request again</button>
             {!current && <button type="button" onClick={refresh}>Read the records again</button>}
             <button type="button" disabled={!current} onClick={onDismiss}>Stop following it</button>
           </div>

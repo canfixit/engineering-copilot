@@ -234,6 +234,8 @@ test("a draft keeps the words exactly and only states what was chosen", async ()
   await region("Selected proposal");
   expect(query().proposal).toBe(RECORDED.id);
   expect(document.querySelector(".verbatim")?.textContent).toBe(WORDS);
+  // The notice stays while the draft is checked and decided about, so it says only what happened.
+  expect(screen.getByText(/A draft was recorded/).textContent).toBe(`A draft was recorded, ${RECORDED.id}. This checked and approved nothing.`);
   // Ready for another one, and nothing of the last is left in it.
   const again = await form("New proposal");
   expect(again.getByRole<HTMLSelectElement>("combobox", { name: /Angle of attack/ }).value).toBe("");
@@ -342,15 +344,43 @@ test("a lost request that the records do not have can be let go, after they were
   expect(writes).toHaveLength(1);
 });
 
+test("a lost request is repeated only after the records were read again", async () => {
+  const { answers } = open(atEmptyCase);
+  const LISTED = proposalsOf(EMPTY_CASE.id);
+  const again = () => screen.getByRole<HTMLButtonElement>("button", { name: "Send the same request again" });
+  answers["POST /proposals"] = "offline";
+  const proposal = await propose();
+  // First the records cannot be read, and then they take their time.
+  answers[LISTED] = failed(503, "database_unavailable", "The database is busy.");
+  await userEvent.click(proposal.getByRole("button", { name: "Save as draft" }));
+  expect(await screen.findByText(/The records have not been read again yet/)).toBeTruthy();
+  expect(await screen.findByText("The database is busy.")).toBeTruthy();
+  expect(again().disabled).toBe(true);
+  fireEvent.click(again());
+  const reading = later();
+  answers[LISTED] = reading.answer;
+  await click("Read the records again");
+  expect(again().disabled).toBe(true);
+  fireEvent.click(again());
+  expect(writes).toHaveLength(1);
+  reading.send({ items: [], total: 0 });
+  expect(await screen.findByText(/do not have it. It could still arrive/)).toBeTruthy();
+  answers[LISTED] = page([]);
+  await click("Send the same request again");
+  await waitFor(() => { expect(writes).toHaveLength(2); });
+  expect(writes[1]).toMatchObject({ path: writes[0]?.path, key: writes[0]?.key, body: writes[0]?.body });
+});
+
 test("a proxy that refuses a repetition does not settle the lost request, the API does", async () => {
   const { answers } = open(atEmptyCase);
   answers["POST /proposals"] = "offline";
   await userEvent.click((await propose()).getByRole("button", { name: "Save as draft" }));
-  await screen.findByText(/It is not known/);
+  await screen.findByText(/do not have it/);
   answers["POST /proposals"] = new Response(null, { status: 405 });
   await click("Send the same request again");
   expect(await screen.findByText("http_405")).toBeTruthy();
   expect(screen.getByText(/It is not known/)).toBeTruthy();
+  await screen.findByText(/do not have it/);
   answers["POST /proposals"] = failed(404, "not_found", "Case does not exist.");
   await click("Send the same request again");
   expect(await screen.findByText("The draft was not recorded.")).toBeTruthy();

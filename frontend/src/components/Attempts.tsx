@@ -133,7 +133,7 @@ export function AttemptActed({ of, chosen, onRepeat, onDismiss, onOpen }: {
 function Done({ action, execution: { id, authorisation } }: { action: AttemptAct["action"]; execution: Execution }) {
   switch (action) {
     case "request":
-      return <p>Attempt <code>{id}</code> was requested. It has no mesh and no plan yet.</p>;
+      return <p>Attempt <code>{id}</code> was requested. This prepared and started nothing.</p>;
     case "authorise":
     case "reject":
       return (

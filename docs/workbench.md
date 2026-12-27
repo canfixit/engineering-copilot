@@ -5,7 +5,7 @@ A web interface to the [API](api.md), for one person on one computer. **Inspect*
 cases, proposals, attempts and the decisions about them. Nothing in it can start a solver. A person
 does that at a terminal, with an approval typed there.
 
-![The archived 5 degree run](images/workbench/archived-pressure.png)
+![The archived 5 degree run](images/workbench/archived-pressure.webp)
 
 ## Start
 
@@ -156,7 +156,7 @@ they are exactly those between the two stored configurations. Otherwise it says 
 decided there.
 
 A decision needs a confirmation that names the decision, the proposal and all 64 digits of the
-configuration's hash. It is discarded if one of these changes, and after a refusal. The request has that
+configuration's hash. It is discarded if one of these changes, even if it changes back, and after a refusal. The request has that
 hash, and the API refuses any other. The API records the decision under its own local label, so it does
 not show who decided.
 
@@ -170,8 +170,9 @@ what was chosen below it. Nothing is sent by opening a link, going back or refre
 **Lost answers.** Each time a form is sent it gets a key of its own, and until the API answers nothing
 else can be sent from it. If the answer is lost, the workbench says that the outcome is unknown, reads the
 records again and shows what they have now: a new record with what was sent, or the state of the proposal.
-Until that is settled, nothing else in the same case can be checked, decided, requested, queued or cancelled. **Send the same request again** repeats the
-identical request with its key, so the API records it at most once. An open outcome is kept while you
+Until that is settled, nothing else in the same case can be checked, decided, requested, queued or cancelled.
+Once the records have been read again, **Send the same request again** repeats the identical request with its key,
+so the API records it at most once. An open outcome is kept while you
 look at something else in the workbench, but not after the page is reloaded. Look at the lists first then.
 
 The proxies pass these requests on only from the workbench's own page. If one refuses, with status 403,
@@ -241,16 +242,16 @@ under them differs. `scripts/test-browser.sh live` took those of a comparison, f
 |---|---|
 | [Two executed runs compared](images/workbench/comparison.webp) | [A comparison withheld](images/workbench/comparison-withheld.webp) |
 | [Cl and Cd of both runs, final window](images/workbench/comparison-forces.webp) | [Cp of both runs, expanded](images/workbench/comparison-surface-cp.webp) |
-| [Pressure, expanded](images/workbench/field-expanded.png) | [Pressure, zoomed in](images/workbench/field-zoomed.png) |
-| [Residuals](images/workbench/residuals.png) | [Wall y+](images/workbench/wall-yplus.png) |
-| [Cl, start-up cut off](images/workbench/cl-history.png) | [Cd over the final window](images/workbench/cd-history.png) |
-| [Surface Cp with the suction-peak warning](images/workbench/surface-cp.png) | [Archived figure with both angles](images/workbench/archived-both-angles.png) |
-| [Pressure, bottom panel hidden](images/workbench/archived-pressure.png) | [Speed and evidence](images/workbench/archived-evidence.png) |
-| [Archived failed run](images/workbench/archived-failed.png) | [Run executed by the application](images/workbench/executed.png) |
-| [Synthetic failed run](images/workbench/synthetic-failed.png) | [Synthetic converged run](images/workbench/synthetic-converged.png) |
+| [Pressure, expanded](images/workbench/field-expanded.webp) | [Pressure, zoomed in](images/workbench/field-zoomed.webp) |
+| [Residuals](images/workbench/residuals.webp) | [Wall y+](images/workbench/wall-yplus.webp) |
+| [Cl, start-up cut off](images/workbench/cl-history.webp) | [Cd over the final window](images/workbench/cd-history.webp) |
+| [Surface Cp with the suction-peak warning](images/workbench/surface-cp.webp) | [Archived figure with both angles](images/workbench/archived-both-angles.webp) |
+| [Pressure, bottom panel hidden](images/workbench/archived-pressure.webp) | [Speed and evidence](images/workbench/archived-evidence.webp) |
+| [Archived failed run](images/workbench/archived-failed.webp) | [Run executed by the application](images/workbench/executed.webp) |
+| [Synthetic failed run](images/workbench/synthetic-failed.webp) | [Synthetic converged run](images/workbench/synthetic-converged.webp) |
 | [Review of a configuration](images/workbench/workflow-configuration-review.webp) | [Review of a plan, synthetic](images/workbench/workflow-plan-review.webp) |
 | [An attempt whose launcher waits for the typed approval](images/workbench/workflow-launching.webp) | [Decision about a plan at 390 px](images/workbench/workflow-plan-review-narrow.webp) |
-| [API unavailable](images/workbench/api-unavailable.png) | [Differences at 390 px, scrolled to the last column](images/workbench/comparison-narrow.webp) |
+| [API unavailable](images/workbench/api-unavailable.webp) | [Differences at 390 px, scrolled to the last column](images/workbench/comparison-narrow.webp) |
 
 ## Acceptance of the comparison
 
@@ -305,8 +306,8 @@ Limits:
 
 ## Acceptance of the workflow
 
-Checked on 27 December 2026 in Chromium 156, at commit `7946041`, tree `be75f27`. `scripts/test-workflow.sh`
-exited 0 after 9 minutes and 20 seconds, with 149 checks for each proxy and 18 on the host. The API, its
+Checked on 27 December 2026 in Chromium 156, at commit `d5ecabe`, tree `121e20d`. `scripts/test-workflow.sh`
+exited 0 after 14 minutes and 37 seconds, next to other tests, with 153 checks for each proxy and 18 on the host. The API, its
 empty database, the images and the ports were made for the run. The solver was a stub, fixed by its image ID.
 **No real solver ran, and nobody typed an approval, not even for the stub.** To repeat it:
 
@@ -319,7 +320,7 @@ It goes through all of this once with nginx and once with the development server
 | Part | What was seen |
 |---|---|
 | Proposals | An empty form sends nothing. A draft with an unsupported angle, written by another tool, is found invalid with the API's reasons, and offers no decision. |
-| Configuration | One rejected and two approved, each with its whole hash in the confirmation. The second approval ends the first and cancels its open attempt. |
+| Configuration | One rejected and two approved, each with its whole hash in the confirmation. A confirmation is gone after choosing the other decision and coming back, for a plan too. The second approval ends the first and cancels its open attempt. |
 | Attempts | Five: cancelled before preparation, plan rejected, offered at a terminal, cancelled in the queue, and cancelled by another approval |
 | Stale hashes | A configuration replaced during the decision, and the hash of another configuration or plan: 409, no record changed |
 | Lost answers | A project, an approval and a queueing whose answers were thrown away, and an authorisation that never arrived. Each was sent again with the same key and body, and recorded once. Until then, whatever depends on it was blocked. |
@@ -328,7 +329,7 @@ It goes through all of this once with nginx and once with the development server
 | Out of reach | No route of the proxies or the API prepares, claims, launches or records. Their containers have no solver, Docker client or Docker socket. |
 | Requests | The page sent only the 11 writes of ADR 0002, each with a key, as JSON and from its own origin. Reloading, going back and opening links sent none. |
 
-With the API's origin check taken out of a copy, the other website's request changed the draft and
+At `7946041`, with the API's origin check taken out of a copy, the other website's request changed the draft and
 the run failed. It also failed when the workbench repeated a request with a new key.
 
 Limits:
@@ -416,7 +417,7 @@ in the working tree.
 | `src/pair.ts` | What the charts and fields of a comparison receive: two runs in order, each with its own files |
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
-| `nginx.conf` | Files, proxy rules and security headers |
+| `nginx.conf`, `nginx.js` | Files, proxy rules and security headers, and the one check that needs a script |
 | `tests/browser/` | What `scripts/test-browser.sh` does and checks: `browser.ts` is shared, `acceptance.ts` and `inspect.ts` read and compare, `decisions.ts` proposes and decides, `outcomes.ts` watches attempts |
 | `tests/browser/workflow.ts`, `chromium.ts` | The same for `scripts/test-workflow.sh`, and the browser it drives |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |

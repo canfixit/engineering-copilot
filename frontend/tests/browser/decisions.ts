@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 import type { Case, Execution, ExecutionEvent, Plan, Project, Proposal, Run, Template } from "../../src/api/client";
-import { accessible, base, Browser, check, equal, fits, get, is, known, listed, mode, observe, out, post, report, sleep } from "./browser.ts";
+import { accessible, base, Browser, check, equal, fits, get, is, listed, mode, observe, out, post, report, sleep } from "./browser.ts";
 
 const [, , , , , how = "pointer"] = process.argv;
 if (mode !== "isolated" || !["pointer", "keyboard"].includes(how)) throw new Error("Usage: decisions.ts isolated BASE OUT pointer|keyboard");
@@ -188,10 +188,7 @@ async function approveFirst(caseId: string): Promise<string> {
   await pick("Decision", "Reject", DECISION);
   is("a confirmation to approve does not count for a rejection", await confirmed(), false);
   await pick("Decision", "Approve", DECISION);
-  if (await confirmed()) {
-    known("back at the first decision, its earlier confirmation is ticked again", true);
-    await activate("I reviewed this configuration", DECISION);
-  }
+  is("back at the first decision, its earlier confirmation is still gone", await confirmed(), false);
   await activate("Approve this configuration", DECISION);
   await shows(DECISION, "Confirm what you reviewed.");
   is("nothing is decided without a confirmation", writes().length, sent);

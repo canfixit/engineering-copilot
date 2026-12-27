@@ -89,7 +89,7 @@ export function Acted({ of, all, current, chosen, onRepeat, onDismiss, onOpen }:
 function Done({ action, proposal: { id, status, decision } }: { action: Act["action"]; proposal: Proposal }) {
   if (action === "validate") return status === "INVALID"
     ? <p>The API checked proposal <code>{id}</code> and found it invalid. There is nothing to decide.</p>
-    : <p>The API checked proposal <code>{id}</code>. Its configuration waits for a decision.</p>;
+    : <p>The API checked proposal <code>{id}</code> and found it valid. This decided nothing.</p>;
   return (
     <>
       <p>
