@@ -274,7 +274,7 @@ def test_other_websites_cannot_post_without_a_preflight(env, content_type):
     if content_type:
         headers["Content-Type"] = content_type
     response = env.client.post("/api/v1/proposals", content=body, headers=headers)
-    error(response, 422, "invalid_request")
+    error(response, 403, "cross_origin_refused")
     with env.sessions() as session:
         assert session.scalar(select(func.count()).select_from(Proposal)) == 0
 

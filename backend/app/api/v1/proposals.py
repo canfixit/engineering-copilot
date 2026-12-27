@@ -3,7 +3,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 
 from app.api.dependencies import (
@@ -12,6 +12,7 @@ from app.api.dependencies import (
     ReviewerDep,
     SessionDep,
     mark_replay,
+    no_fields,
 )
 from app.domain.states import Decision, ProposalStatus
 from app.persistence.models import Proposal
@@ -63,7 +64,10 @@ def get_proposal(proposal_id: uuid.UUID, session: SessionDep):
 
 
 @router.post(
-    "/{proposal_id}/validate", response_model=ProposalOut, summary="Check a draft proposal"
+    "/{proposal_id}/validate",
+    response_model=ProposalOut,
+    summary="Check a draft proposal",
+    dependencies=[Depends(no_fields)],
 )
 def validate_proposal(
     proposal_id: uuid.UUID,
