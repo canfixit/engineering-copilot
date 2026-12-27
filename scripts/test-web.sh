@@ -12,23 +12,27 @@ work=$(mktemp -d)
 export COMPOSE_PROJECT_NAME="ec-web-check-$$" COMPOSE_ENV_FILES="$work/env" API_PORT=0 WEB_PORT=0
 web() { EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost" \
     docker compose --project-name "$COMPOSE_PROJECT_NAME-web" -f compose.web.yaml "$@"; }
-# A second copy of the workbench services, on a network where the stand-in is called "api".
-lab="$COMPOSE_PROJECT_NAME-proxies"
+# Each proxy once more, on a network of its own where the stand-in is called "api".
+labs=("$COMPOSE_PROJECT_NAME-proxy-web" "$COMPOSE_PROJECT_NAME-proxy-dev")
 lab() { EC_API_NETWORK=$lab WEB_DEV_PORT=0 \
     docker compose --project-name "$lab" -f compose.web.yaml --profile dev "$@"; }
 cleanup() {
     local status=$?
-    [[ -z "${checking:-}" ]] || wait "$checking" || true  # It may still be starting containers.
-    [[ $status == 0 ]] || { lab logs --tail 20; web logs --tail 40; docker compose logs --tail 20 api; } || true
-    # The projects, the network, the stand-in and the volume were created by this run.
-    lab down >/dev/null 2>&1 || true
-    docker rm --force "$lab-api" >/dev/null 2>&1 || true
-    docker network rm "$lab" >/dev/null 2>&1 || true
+    [[ ${#checking[@]} == 0 ]] || wait "${checking[@]}" || true  # They may still be starting containers.
+    [[ $status == 0 ]] || { web logs --tail 40; docker compose logs --tail 20 api; } || true
+    # The projects, the networks, the stand-ins and the volume were created by this run.
+    for lab in "${labs[@]}"; do
+        [[ $status == 0 ]] || lab logs --tail 20 || true
+        lab down >/dev/null 2>&1 || true
+        docker rm --force "$lab-api" >/dev/null 2>&1 || true
+        docker network rm "$lab" >/dev/null 2>&1 || true
+    done
     scripts/web.sh stop >/dev/null 2>&1 || true
     docker compose down --volumes >/dev/null 2>&1 || true
     rm -rf -- "$work"
     exit "$status"
 }
+checking=()
 trap cleanup EXIT
 pass() { echo "ok     $*"; }
 is() { [[ "$2" == "$3" ]] || die "$1: expected $3, found $2"; pass "$1"; }
@@ -40,8 +44,9 @@ is() { [[ "$2" == "$3" ]] || die "$1: expected $3, found $2"; pass "$1"; }
 recorder='require("node:http").createServer((request, response) => {
   let body = "";
   request.on("data", (data) => { body += data; }).on("end", () => {
-    const { host, "x-check": check = "-" } = request.headers;
-    console.log(`[${check}] ${request.method} ${request.url} host=${host} body=${body}`);
+    const { host, origin, "content-type": type, "idempotency-key": key, "x-check": check = "-" } = request.headers;
+    const sent = request.method === "POST" ? ` origin=${origin} type=${type} key=${key}` : "";
+    console.log(`[${check}] ${request.method} ${request.url} host=${host}${sent} body=${body}`);
     response.setHeader("Content-Type", "application/json").end("{}");
   });
 }).listen(8000)'
@@ -56,7 +61,7 @@ send() {
 # the end, so a record that is still on its way cannot be missed.
 mark=0
 received() {
-    local log="$work/received" previous="[mark-$mark] " next="[mark-$((++mark))] "
+    local log="$work/received-$proxy" previous="[mark-$mark] " next="[mark-$((++mark))] "
     send GET /api/v1/mark -H "X-Check: mark-$mark" >/dev/null
     for _ in {1..100}; do
         docker logs "$lab-api" > "$log" 2>&1
@@ -73,15 +78,33 @@ passes_on() {
     received
     [[ "$code" == 200 && "$records" == "[-] $2" ]] || wrong "$1: status $code, received: ${records:-nothing}"
 }
-# refuses STATUSES METHOD TARGET [curl arguments]: note a wrong status. nothing_received
-# then checks the whole group.
+# refuses STATUSES METHOD TARGET [curl arguments]: a request that must be refused. They are
+# sent by nothing_received, one after another by a single curl, which is much faster.
 refuses() {
-    local code label="$2 $3 ${*:4}"
-    code=$(send "${@:2}" -H "X-Check: $label")
+    [[ ${#labels[@]} == 0 ]] || batch+=(--next)
+    labels+=("$2 $3 ${*:4}") wanted+=("$1")
+    batch+=(--silent --max-time 20 --output /dev/null --write-out '%{http_code}\n' --request "$2" --request-target "$3" \
+        "${@:4}" -H "X-Check: ${labels[-1]}" "http://$address/")
+}
+# refuses_raw STATUSES LABEL LINE...: the same for header lines that curl does not send, with
+# the request line first and an empty body.
+refuses_raw() {
+    local line code=none
+    exec 3<>"/dev/tcp/${address/://}"
+    { printf '%s\r\n' "${@:3}"; printf 'Content-Length: 0\r\nConnection: close\r\n\r\n'; } >&3
+    ! read -r -t 20 line <&3 || code=${line:9:3}
+    exec 3>&-
     sent=$((sent + 1))
-    [[ "$code" =~ ^($1)$ ]] || wrong "$label: expected $1, found $code"
+    [[ "$code" =~ ^($1)$ ]] || wrong "$2: expected $1, found $code"
 }
 nothing_received() {
+    local i codes
+    mapfile -t codes < <(curl "${batch[@]}")
+    [[ ${#codes[@]} == "${#labels[@]}" ]] || wrong "$1: ${#labels[@]} requests, but ${#codes[@]} answers"
+    for i in "${!labels[@]}"; do
+        [[ "${codes[$i]:-}" =~ ^(${wanted[$i]})$ ]] || wrong "${labels[$i]}: expected ${wanted[$i]}, found ${codes[$i]:-nothing}"
+    done
+    sent=$((sent + ${#labels[@]})) batch=() labels=() wanted=()
     received
     [[ -z "$records" ]] || wrong "$1, but received:"$'\n'"$records"
     [[ $bad != 0 ]] || pass "$proxy: $1 ($sent requests)"
@@ -89,9 +112,27 @@ nothing_received() {
 }
 wrong() { echo "FAILED $proxy: $*"; bad=1; }
 
+# The table in docs/adr/0002-workbench-workflow.md, with a body for each.
+P=0b0f9a53-6a0e-4c51-9d8e-2f6c1d7ab901 E=c4d2e8b7-19f3-4a6d-8b05-7e9f3a1c5d62
+writes=(
+    '/api/v1/projects {"name":"x"}'
+    '/api/v1/cases {"project_id":"p","template_id":"t","name":"x"}'
+    '/api/v1/proposals {"case_id":"c","parameters":{}}'
+    "/api/v1/proposals/$P/validate {}"
+    "/api/v1/proposals/$P/approve {\"configuration_sha256\":\"h\"}"
+    "/api/v1/proposals/$P/reject {\"configuration_sha256\":\"h\",\"comment\":\"no\"}"
+    '/api/v1/executions {"proposal_id":"p"}'
+    "/api/v1/executions/$E/authorise {\"plan_sha256\":\"h\"}"
+    "/api/v1/executions/$E/reject {\"plan_sha256\":\"h\"}"
+    "/api/v1/executions/$E/queue {}"
+    "/api/v1/executions/$E/cancel {}"
+)
+
 check_proxy() { # check_proxy NAME ADDRESS
     proxy=$1 address=$2 sent=0
+    local batch=() labels=() wanted=()
     local json=(-H 'Content-Type: application/json' -d '{"name":"x"}') compare=/api/v1/comparisons
+    local same=(-H "Origin: http://$address" -H 'Content-Type: application/json') key=6f1c-check:1
     local pair='{"reference_run_id":"a","other_run_id":"b"}'
     received
 
@@ -102,9 +143,55 @@ check_proxy() { # check_proxy NAME ADDRESS
     [[ $bad != 0 ]] || pass "$proxy: passes on GET and HEAD, as localhost"
 
     # The one exception to reading. The body has to arrive unchanged.
-    passes_on 'comparison' "POST /api/v1/comparisons host=localhost body=$pair" POST "$compare" \
+    passes_on 'comparison' "POST /api/v1/comparisons host=localhost origin=undefined type=application/json key=undefined body=$pair" POST "$compare" \
         -H 'Content-Type: application/json' -d "$pair"
     [[ $bad != 0 ]] || pass "$proxy: passes on a comparison, as localhost"
+
+    # Every write that ADR 0002 lists. The API repeats the check of the host name and the
+    # origin, so it has to receive both as they were sent, with the body and the key.
+    local row target body
+    for row in "${writes[@]}"; do
+        read -r target body <<< "$row"
+        passes_on "$target" "POST $target host=$address origin=http://$address type=application/json key=$key body=$body" \
+            POST "$target" "${same[@]}" -H "Idempotency-Key: $key" -d "$body"
+    done
+    [[ $bad != 0 ]] || pass "$proxy: passes on the ${#writes[@]} workflow writes, with the original host name and origin"
+
+    # Validate and queue have no fields. {} is their documented body and has to stay supported.
+    # A proxy does not judge a payload, so it passes on any other for the API to refuse.
+    for target in "/api/v1/proposals/$P/validate" "/api/v1/executions/$E/queue"; do
+        for body in '{}' '{"unexpected":1}'; do
+            passes_on "$target $body" "POST $target host=$address origin=http://$address type=application/json key=undefined body=$body" \
+                POST "$target" "${same[@]}" -H 'Sec-Fetch-Site: same-origin' -d "$body"
+        done
+        for origin in http://example.com http://localhost:3000 null; do
+            refuses 403 POST "$target" -H "Origin: $origin" -H 'Content-Type: application/json' -d '{}'
+            refuses 403 POST "$target" -H "Origin: $origin" -H 'Content-Type: application/json' -H 'Sec-Fetch-Site: cross-site' -d '{}'
+        done
+        refuses 403 POST "$target" "${same[@]}" -H 'Sec-Fetch-Site: cross-site' -d '{}'
+    done
+    nothing_received 'validate and queue pass on {} from the page, and nothing from another site'
+
+    # allows HOST ORIGIN TYPE [curl arguments]: a write that arrives with exactly these headers.
+    allows() {
+        passes_on "$*" "POST /api/v1/projects host=$1 origin=$2 type=$3 key=undefined body={}" POST /api/v1/projects \
+            -H "Host: $1" -H "Origin: $2" -H "Content-Type: $3" -d '{}' "${@:4}"
+    }
+    # Port 80 is the default, so a browser leaves it out of the origin.
+    # Vite's own check refuses a host name in capitals, which no browser sends.
+    [[ "$proxy" != nginx ]] || allows LocalHost:8080 http://localhost:8080 application/json
+    for row in 'localhost:8080 http://localhost:8080' 'localhost http://localhost' \
+        'localhost:80 http://localhost' 'localhost http://localhost:80' '127.0.0.1 http://127.0.0.1' \
+        '127.0.0.1:1 http://127.0.0.1:1' 'localhost:65535 http://localhost:65535'; do
+        allows "${row% *}" "${row#* }" application/json
+    done
+    for type in 'Application/JSON' 'application/json;charset=utf-8' 'application/json; charset=UTF-8'; do
+        allows localhost:8080 http://localhost:8080 "$type"
+    done
+    allows localhost:8080 http://localhost:8080 application/json -H 'Sec-Fetch-Site: same-origin'
+    passes_on 'comparison from the page' "POST $compare host=localhost origin=http://$address type=application/json key=undefined body=$pair" \
+        POST "$compare" "${same[@]}" -H 'Sec-Fetch-Site: same-origin' -d "$pair"
+    [[ $bad != 0 ]] || pass "$proxy: accepts both host names, the default port and a UTF-8 charset"
 
     # The other server answers these itself, so only the record counts.
     for target in / /openapi.json /docs /health/live /health/readyz /api/v1 /api/v1x/runs /API/v1/runs \
@@ -119,18 +206,110 @@ check_proxy() { # check_proxy NAME ADDRESS
     refuses '421|403|400' GET /api/v1/runs -H 'Host;'
     refuses '421|403|400' GET /api/v1/runs --http1.0 -H 'Host:'
     refuses '...' GET http://localhost/api/v1/runs -H 'Host: example.com'
+    for host in localhost: localhost:0 localhost:65536 localhost:99999 localhost:100000 localhost:08080 localhost:+80 \
+        localhost:80:80 'localhost,localhost' 'localhost localhost'; do
+        refuses '421|403|400' GET /api/v1/runs -H "Host: $host"
+        refuses '421|403|400' POST /api/v1/projects -H "Host: $host" -H "Origin: http://$host" -H 'Content-Type: application/json' -d '{}'
+    done
+    for host in example.com example.localhost 192.0.2.1 '[::1]'; do
+        refuses '421|403' POST /api/v1/projects -H "Host: $host" -H "Origin: http://$host" -H 'Content-Type: application/json' -d '{}'
+    done
+    for line in 'POST /api/v1/projects HTTP/1.1' "POST $compare HTTP/1.1" 'GET /api/v1/runs HTTP/1.1'; do
+        for host in "$address" example.com; do
+            refuses_raw '421|403|400' "$line, two hosts" "$line" "Host: $address" "Host: $host" "Origin: http://$address" 'Content-Type: application/json'
+        done
+        refuses_raw '421|403|400' "$line, no host" "$line" "Origin: http://$address" 'Content-Type: application/json'
+    done
     for host in example.com example.localhost 192.0.2.1 '[::1]'; do
         refuses '421|403' POST "$compare" -H "Host: $host" "${json[@]}"
     done
     refuses '421|403|400' POST "$compare" --http1.0 -H 'Host:' "${json[@]}"
     nothing_received 'only localhost is accepted as the host name'
 
-    for method in POST PUT PATCH DELETE OPTIONS PROPFIND; do refuses 405 "$method" /api/v1/projects "${json[@]}"; done
-    for method in PUT PATCH DELETE OPTIONS PROPFIND; do refuses 405 "$method" "$compare" "${json[@]}"; done
+    # From here on, only what is named is wrong: the origin and the type are those of the page.
+    json=("${same[@]}" -d '{}')
+    for row in "${writes[@]}" "$compare {}"; do
+        target=${row%% *}
+        for method in PUT PATCH DELETE OPTIONS PROPFIND post; do refuses '405|400' "$method" "$target" "${json[@]}"; done
+        for name in X-HTTP-Method-Override X-HTTP-Method X-Method-Override; do
+            refuses 405 POST "$target" "${json[@]}" -H "$name: DELETE"
+        done
+    done
+    refuses 405 GET /api/v1/projects -H 'X-HTTP-Method-Override: POST'
     refuses 405 OPTIONS "$compare" -H 'Origin: http://localhost:3000' -H 'Access-Control-Request-Method: POST'
-    for target in projects cases "cases/$run/revisions" proposals "proposals/$run/approve" executions \
-        "executions/$run/authorise" "executions/$run/queue" runs; do refuses 405 POST "/api/v1/$target" "${json[@]}"; done
+    refuses 405 OPTIONS /api/v1/projects -H 'Origin: http://localhost:3000' -H 'Access-Control-Request-Method: POST'
+    for target in runs templates artifacts import worker launch "projects/$P" "cases/$P" "cases/$P/revisions" "runs/$P/assessment" \
+        "proposals/$P" "proposals/$P"/{queue,cancel,authorise,revise} \
+        "executions/$E" "executions/$E"/{approve,validate,prepare,plan,claim,run,launch,start,interrupt,recover,result,events}; do
+        refuses 405 POST "/api/v1/$target" "${json[@]}"
+    done
     nothing_received 'every other write is refused'
+
+    for id in "${P^^}" "${P/b/B}" "${P//-/}" "${P%1}" "${P}1" "{$P}" "urn:uuid:$P" "${P/-/%2d}" "${P/0/%30}" "$P,$P" "${P/b/g}" \
+        "$P%20" "$P%00" "$P/." "./$P" "x/../$P" "%2e%2e/proposals/$P" "$P;x" "${P/-/_}" 1 latest '' '*'; do
+        refuses '400|404|405' POST "/api/v1/proposals/$id/approve" "${json[@]}"
+        refuses '400|404|405' POST "/api/v1/executions/$id/queue" "${json[@]}"
+    done
+    nothing_received 'only a canonical ID is accepted'
+
+    # Another page of this computer, another site, and what is not an origin of any page.
+    local port=${address#*:}
+    for row in "${writes[@]}"; do
+        target=${row%% *}
+        refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}'
+        refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Sec-Fetch-Site: same-origin'
+        for origin in null http://example.com http://127.0.0.1:3000 "http://localhost:$port"; do
+            refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H "Origin: $origin"
+        done
+        refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site: cross-site'
+        # Without a body and a type, as a form or a script of another site can send it.
+        refuses 403 POST "$target" -H 'Origin: http://example.com'
+    done
+    for target in /api/v1/projects "$compare"; do
+        for origin in null http://127.0.0.1 http://127.0.0.1:80 "https://$address" "http://$address/" "http://$address/x" "http://$address//x" "http://$address?" \
+            "http://$address#" "http://x@$address" "http://$address@example.com" "http://$address.example.com" "http://example.com:$port" \
+            "http://127.0.0.1:0$port" "http://127.0.0.1:" "http://$address:80" "$address" "//$address" "HTTP://$address" file:// \
+            "http://$address http://$address" "http://$address, http://$address" "http://$address,http://example.com" \
+            "http://[::1]:$port" "http://127.1:$port" "http://127.0.0.1.:$port" "http://127x0x0x1:$port"; do
+            refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H "Origin: $origin"
+        done
+        for origin in "http://$address" http://example.com null; do
+            refuses 403 POST "$target" "${json[@]}" -H "Origin: $origin"
+            refuses 403 POST "$target" -H "Origin: $origin" "${json[@]}"
+        done
+        for site in cross-site same-site none Same-Origin same-originx 'same-origin, same-origin' 'same-origin,cross-site'; do
+            refuses 403 POST "$target" "${json[@]}" -H "Sec-Fetch-Site: $site"
+        done
+        refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site: same-origin' -H 'Sec-Fetch-Site: cross-site'
+        refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site: cross-site' -H 'Sec-Fetch-Site: same-origin'
+        refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Origin: http://example.com' \
+            -H 'X-Forwarded-Host: example.com' -H 'X-Forwarded-Proto: http' -H 'Forwarded: host=example.com;proto=http'
+        # nginx cannot tell an empty header from none. No browser sends one.
+        [[ "$proxy" == nginx ]] || refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site;'
+    done
+    refuses 403 POST /api/v1/projects -H 'Content-Type: application/json' -d '{}' -H 'Origin;'
+    refuses 403 POST /api/v1/projects "${json[@]}" -H 'Host: localhost:8080'
+    refuses 403 POST /api/v1/projects "${json[@]}" -H 'Origin: http://localhost' -H 'Host: localhost:8080'
+    nothing_received 'a write needs the origin of the page, and a comparison no other one'
+
+    for row in "${writes[@]}"; do
+        target=${row%% *}
+        refuses 415 POST "$target" -H "Origin: http://$address"
+        refuses 415 POST "$target" -H "Origin: http://$address" -H 'Content-Type:' -d '{}'
+        for type in text/plain application/x-www-form-urlencoded 'multipart/form-data; boundary=x'; do
+            refuses 415 POST "$target" -H "Origin: http://$address" -H "Content-Type: $type" -d '{}'
+        done
+    done
+    for type in application/jsonx application/json-patch+json application/ld+json text/json '*/*' 'application/json;' 'application/json; charset=latin1' \
+        'application/json; charset=utf-8; charset=utf-8' 'application/json; charset=utf-8x' 'application/json; x=1' 'application/json, text/plain' \
+        'application/json,application/json' 'text/plain; application/json' 'text/plain, application/json'; do
+        refuses 415 POST /api/v1/projects -H "Origin: http://$address" -H "Content-Type: $type" -d '{}'
+    done
+    refuses 415 POST /api/v1/projects -H "Origin: http://$address" -H 'Content-Type;' -d '{}'
+    refuses 415 POST /api/v1/projects "${json[@]}" -H 'Content-Type: application/json'
+    refuses 415 POST /api/v1/projects "${json[@]}" -H 'Content-Type: text/plain'
+    refuses 415 POST /api/v1/projects -H 'Content-Type: text/plain' "${json[@]}"
+    nothing_received 'a write needs JSON'
 
     # Anything but the literal path, even if a server would resolve it to the same endpoint.
     for target in "$compare/" "$compare//" "$compare?" "$compare?x=1" "$compare/x" "$compare/../comparisons" \
@@ -145,33 +324,53 @@ check_proxy() { # check_proxy NAME ADDRESS
         refuses '400|404|405|421' POST "$target" "${json[@]}"
     done
     nothing_received 'a comparison is accepted on its exact path only'
+
+    local rest
+    for row in "${writes[@]}"; do
+        target=${row%% *} rest=${row%% *} rest=${rest#/api/v1/}
+        for target in "$target/" "$target//" "$target?" "$target?x=1" "$target?_method=DELETE" "$target#" "$target#x" "$target/." "$target/x/.." \
+            "$target/x" "$target.json" "$target;x" "$target%20" "$target%00" "$target%0a" "$target%2f" "$target%3f" "$target%23" "$target\\" \
+            "${target}x" "${target%?}" "/$target" "/api//v1/$rest" "/api/v1//$rest" "/api/v1/./$rest" "/x/../api/v1/$rest" \
+            "/api/v1/runs/../$rest" "/api/v1/runs/%2e%2e/$rest" "/api/v1/runs/..%2f$rest" "/%61pi/v1/$rest" "/api%2fv1/$rest" \
+            "/api/v1%2f$rest" "/api\\v1/$rest" "/api/v1\\$rest" "/api/v1/%$(printf %x "'$rest")${rest:1}" "/api/v1/%25$(printf %x "'$rest")${rest:1}" \
+            "/API/v1/$rest" "/api/V1/$rest" "/api/v1/${rest^}" "${target^^}" "/$rest" "/v1/$rest" "/api/v2/$rest" \
+            "http://$address$target" "http://localhost$target" "http://example.com$target" "http:$target" "${target#/}"; do
+            refuses '400|404|405|421' POST "$target" "${json[@]}"
+        done
+    done
+    nothing_received 'a write is accepted on its exact path only'
 }
 
 # The archived 5 degree run, whose ID is the same in every installation.
 run=a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5
 
-check_proxies() {
-    bad=0
+start_proxy() { # start_proxy NETWORK SERVICE PORT NAME: one proxy with its own stand-in, and its checks
+    lab=$1 bad=0
     docker network create --opt com.docker.network.bridge.enable_ip_masquerade=false "$lab" >/dev/null
     docker run --detach --name "$lab-api" --network "$lab" --network-alias api --read-only --cap-drop=ALL \
         --security-opt=no-new-privileges --user 10001:10001 --init \
         "engineering-copilot/web-dev:${WEB_IMAGE_TAG:-dev}" node -e "$recorder" >/dev/null
-    lab up --detach --wait web dev >/dev/null 2>&1 || die 'The proxies did not start'
-    address=$(lab port dev 5173)
+    lab up --detach --wait "$2" >/dev/null 2>&1 || die "$4 did not start"
+    address=$(lab port "$2" "$3")
     for _ in {1..120}; do [[ "$(send GET /)" != 200 ]] || break; sleep .5; done
-    check_proxy nginx "$(lab port web 8080)"
-    check_proxy Vite "$(lab port dev 5173)"
-    [[ $bad == 0 ]] || die 'FAILED: proxies'
+    check_proxy "$4" "$address"
+    [[ $bad == 0 ]] || die "FAILED: $4"
 }
 # The checks run next to the start of the temporary API. Their output is shown at the end.
-checked() { wait "$checking" || { cat "$work/proxies"; exit 1; }; cat "$work/proxies"; }
+checked() {
+    local i failed=0
+    for i in "${!checking[@]}"; do wait "${checking[$i]}" || failed=1; cat "$work/proxy-$i"; done
+    [[ $failed == 0 ]] || exit 1
+}
 
 scripts/app.sh init >/dev/null
 [[ $# != 0 ]] || { scripts/app.sh build >/dev/null 2>&1 & building_api=$!; }
-lab build dev >/dev/null 2>&1 & building_dev=$!
+web build dev >/dev/null 2>&1 & building_dev=$!
 scripts/web.sh build >/dev/null 2>&1 || die 'The workbench image was not built'
 wait "$building_dev" || die 'The development image was not built'
-check_proxies > "$work/proxies" 2>&1 & checking=$!
+# The cleanup belongs to this shell, not to these two.
+(trap - EXIT; start_proxy "${labs[0]}" web 8080 nginx) > "$work/proxy-0" 2>&1 & checking+=($!)
+(trap - EXIT; start_proxy "${labs[1]}" dev 5173 Vite) > "$work/proxy-1" 2>&1 & checking+=($!)
 [[ $# == 0 ]] || { checked; echo 'PASS: proxies. No API and no solver was run.'; exit; }
 
 # --- The built workbench, with a temporary API ---
@@ -202,9 +401,10 @@ is 'pressure image arrives unchanged' \
     "$(get "http://$address/api/v1/artifacts/$image/content" | sha256sum | cut -d' ' -f1)" \
     "$(sha256sum results/baseline/figures/pressure-aoa5.png | cut -d' ' -f1)"
 
-for method in POST PUT PATCH DELETE; do
+for method in PUT PATCH DELETE; do
     is "$method is refused" "$(status -X "$method" -H 'Content-Type: application/json' -d '{"name":"x"}' "http://$address/api/v1/projects")" 405
 done
+is 'a write without an origin is refused' "$(status -H 'Content-Type: application/json' -d '{"name":"x"}' "http://$address/api/v1/projects")" 403
 is 'nothing was created' "$(get "http://$api/api/v1/projects" | python3 -c 'import json, sys; print(json.load(sys.stdin)["total"])')" 1
 is 'another host name is refused' "$(status -H 'Host: example.com' "http://$address/api/v1/runs")" 421
 is 'other API paths are not passed on' "$(status "http://$address/openapi.json")" 404
@@ -227,6 +427,82 @@ for case in 'compared 35d712be-6eb8-5abb-ba9a-23f6bff55631' 'withheld bcb6cf97-0
     pass "comparison ($want): both proxies give the API's answer"
 done
 is 'comparing changed no record' "$(scripts/db.sh fingerprint | sha256sum)" "$(sha256sum <<< "$records")"
+
+# Writes through both proxies: a refusal stores nothing, and what is accepted reaches the API
+# once, with the host name, the origin and the key it was sent with.
+create() { # create ADDRESS ORIGIN TYPE [curl arguments]
+    get -X POST -H "Origin: $2" -H "Content-Type: $3" -H 'Idempotency-Key: web-check-1' -d '{"name":"Synthetic proxy check"}' \
+        --write-out ' %{http_code}' "${@:4}" "http://$1/api/v1/projects"
+}
+for proxy in "$address" "$dev"; do
+    for refused in "http://example.com application/json 403" "http://localhost:3000 application/json 403" "null application/json 403" \
+        "http://$proxy text/plain 415"; do
+        read -r origin type want <<< "$refused"
+        answer=$(create "$proxy" "$origin" "$type")
+        [[ "$answer" == *" $want" ]] || die "Write from $origin as $type: expected $want, found $answer"
+    done
+    answer=$(create "$proxy" "http://$proxy" application/json -H 'Sec-Fetch-Site: cross-site')
+    [[ "$answer" == *' 403' ]] || die "Write marked cross-site: expected 403, found $answer"
+done
+is 'refused writes changed no record' "$(scripts/db.sh fingerprint | sha256sum)" "$(sha256sum <<< "$records")"
+created=$(create "$address" "http://$address" application/json)
+[[ "$created" == *'"name":"Synthetic proxy check"'*' 201' ]] || die "The project was not created: $created"
+pass 'nginx: a project is created from the page'
+is 'Vite: the same request with the same key gives the same project' "$(create "$dev" "http://$dev" application/json)" "$created" >/dev/null
+pass 'Vite: the same request with the same key gives the same project'
+is 'one project was created' "$(get "http://$api/api/v1/projects" | python3 -c 'import json, sys; print(json.load(sys.stdin)["total"])')" 2
+
+# Validate and queue with their documented body {}, on records of the temporary database.
+act() { # act ADDRESS PATH BODY [curl arguments]: from the page that ADDRESS serves
+    get -X POST -H "Origin: http://$1" -H 'Content-Type: application/json' -d "$3" --write-out ' %{http_code}' "${@:4}" "http://$1/api/v1$2"
+}
+field() { python3 -c '
+import json, sys
+value = json.loads(sys.stdin.read().rpartition(" ")[0])
+for name in sys.argv[1].split("."): value = value[name]
+print(value)' "$1"; }
+unchanged() { is "$1" "$(scripts/db.sh fingerprint | sha256sum)" "$(sha256sum <<< "$records")"; }
+template=$(get "http://$api/api/v1/templates" | python3 -c 'import json, sys; [t] = json.load(sys.stdin)["items"]; print(t["id"])')
+case_id=$(act "$address" /cases "{\"project_id\":\"$(field id <<< "$created")\",\"template_id\":\"$template\",\"name\":\"Synthetic proxy check\"}" | field id)
+draft() { act "$1" /proposals "{\"case_id\":\"$case_id\",\"parameters\":{\"angle_of_attack\":{\"value\":5,\"unit\":\"deg\"}}}" | field id; }
+
+# The API owns the payload. Does this one refuse a field that validate and queue do not have?
+# No record has this ID, so asking changes nothing.
+strict=yes
+for path in "/proposals/$P/validate" "/executions/$E/queue"; do
+    [[ "$(act "$api" "$path" '{"unexpected":1}')" =~ \ (400|422)$ ]] || strict=no
+done
+# only_empty LABEL PATH: a payload or another site changes nothing, through either proxy
+only_empty() {
+    local proxy answer
+    records=$(scripts/db.sh fingerprint)
+    for proxy in "$address" "$dev"; do
+        answer=$(act "$proxy" "$2" '{}' -H 'Sec-Fetch-Site: cross-site')
+        [[ "$answer" == *' 403' ]] || die "$1 from another site: expected 403, found $answer"
+        [[ $strict == yes ]] || continue
+        answer=$(act "$proxy" "$2" '{"unexpected":1}')
+        [[ "$answer" =~ \ (400|422)$ ]] || die "$1 with an unexpected payload: expected a refusal, found $answer"
+    done
+    unchanged "$1: a refused request changed no record"
+}
+for proxy in "$address" "$dev"; do
+    proposal=$(draft "$proxy")
+    only_empty validate "/proposals/$proposal/validate"
+    answer=$(act "$proxy" "/proposals/$proposal/validate" '{}')
+    [[ "$answer" == *' 200' ]] || die "Validate with {}: $answer"
+    is 'validate accepts {}' "$(field status <<< "$answer")" AWAITING_APPROVAL
+done
+answer=$(act "$address" "/proposals/$proposal/approve" "{\"configuration_sha256\":\"$(field proposed_revision.configuration_sha256 <<< "$answer")\"}")
+execution=$(act "$address" /executions "{\"proposal_id\":\"$(field id <<< "$answer")\"}" | field id)
+only_empty queue "/executions/$execution/queue"
+# {} is accepted as a request. Only the missing plan and authorisation stand in its way.
+for proxy in "$address" "$dev"; do
+    answer=$(act "$proxy" "/executions/$execution/queue" '{}')
+    is 'queue accepts {}, but not without an authorisation' "${answer##* } $(field error.code <<< "$answer")" '409 invalid_transition'
+done
+unchanged 'an unauthorised execution stays as it was'
+if [[ $strict == yes ]]; then pass 'an unexpected payload is refused by the API, through both proxies'
+else echo '--     not checked: this API does not refuse an unexpected payload on validate and queue'; fi
 
 container=$(web ps --quiet web)
 is 'unprivileged, read-only, no capabilities' \

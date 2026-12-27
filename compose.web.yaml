@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# The read-only workbench, for one person on one computer. Use scripts/web.sh, which sets
+# The workbench, for one person on one computer. Use scripts/web.sh, which sets
 # the project name and the network.
 #
 # This file is separate from compose.yaml on purpose. An execution plan binds compose.yaml,
@@ -13,8 +13,8 @@ x-web: &web
   networks: [api]
 
 services:
-  # The built interface. nginx serves the files and passes read requests on to the API,
-  # and one other: the request to compare two runs, which stores nothing.
+  # The built interface. nginx serves the files and passes on to the API what
+  # docs/adr/0002-workbench-workflow.md lists: reads, comparisons and the local decisions.
   web:
     <<: *web
     image: engineering-copilot/web:${WEB_IMAGE_TAG:-dev}
