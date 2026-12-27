@@ -76,7 +76,7 @@ export function Figures({ artifacts, view }: { artifacts: Artifact[]; view: RunV
 }
 
 /** A chart, or the reason why this evidence cannot be drawn as one. */
-function drawn(make: () => PlotOf): PlotOf | ApiError {
+export function drawn(make: () => PlotOf): PlotOf | ApiError {
   try {
     return make();
   } catch (error) {
