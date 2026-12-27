@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { type Box, draw, type Drawing } from "../chartjs";
 import { exact, MISSING, rounded } from "../format";
 import { drawable, fitted, type Plot as PlotOf } from "../plots";
-import { digitsFor, nearest, pan, valueAt, type View, within, zoom } from "../view";
+import { digitsFor, nearest, pan, type Range, valueAt, type View, within, zoom } from "../view";
 import { Digits } from "./ui";
 
 type Position = { x: number; y: number };
@@ -36,6 +36,7 @@ export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
   const [mode, setMode] = useState<"zoom" | "pan">("zoom");
   const [reading, setReading] = useState<Reading | null>(null);
   const [selection, setSelection] = useState<Box | null>(null);
+  const rangeId = useId();
 
   // Only what is visible can be read, so a reading never names a place outside the view.
   const visible = useMemo(() => of.series.map((s) => s.points.filter((p) => within(p.x, view.x))), [of, view]);
@@ -150,7 +151,7 @@ export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
     const [a, b] = [fraction({ x: box.left, y: box.bottom }, area), fraction({ x: box.right, y: box.top }, area)];
     const range: View["x"] = [valueAt(view.x, a.x, of.x.log), valueAt(view.x, b.x, of.x.log)];
     // A sideways drag chooses a range only, so the height follows the data in it.
-    if (box.bottom - box.top < 2 * SMALL) { onView(fitted(of, range)); return; }
+    if (box.bottom - box.top < 2 * SMALL) { onView(fitted(of, range, hidden)); return; }
     const [low, high] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
     onView({ x: range, y: [valueAt(view.y, low, of.y.log), valueAt(view.y, high, of.y.log)] });
   };
@@ -221,15 +222,24 @@ export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
           <button type="button" aria-label="Zoom in" onClick={() => { onView(scaled(STEP, centre)); }}>+</button>
           <button type="button" aria-label="Zoom out" onClick={() => { onView(scaled(1 / STEP, centre)); }}>−</button>
           {finalWindow && (
-            <button type="button" onClick={() => { onView(fitted(of, finalWindow)); }}>Final window</button>
+            <button type="button" onClick={() => { onView(fitted(of, finalWindow, hidden)); }}>Final window</button>
           )}
-          <button type="button" disabled={whole && hidden.size === 0} onClick={reset}>Reset</button>
+          <button
+            type="button"
+            title="Show the full range and every curve"
+            disabled={whole && hidden.size === 0}
+            // This disables the button, which would lose the focus.
+            onClick={() => { reset(); canvas.current?.parentElement?.focus(); }}
+          >
+            Reset
+          </button>
         </div>
       </div>
       <div
         className="canvas"
         role="group"
         tabIndex={0}
+        aria-describedby={rangeId}
         aria-label={`${of.title}, chart. ${mode === "pan"
           ? "Arrow keys move the view, Home and End read values"
           : "Arrow keys inspect values, Pan makes them move the view"}, plus and minus zoom, zero resets.`}
@@ -271,8 +281,29 @@ export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
           </button>
         )}
       </div>
+      <p id={rangeId} className="range"><Shown of={of} view={view} xs={xs} /></p>
       {of.notes.map((note) => <p key={note} className="plotnote">{note}</p>)}
     </div>
+  );
+}
+
+/** The recorded positions in view, `xs`, and not the ends of the axis, which can lie between them. */
+function Shown({ of, view, xs }: { of: PlotOf; view: View; xs: number[] }) {
+  const [first, last] = useMemo(() => of.series.flatMap((s) => s.points).reduce<Range>(
+    ([low, high], { x }) => [Math.min(low, x), Math.max(high, x)], [Infinity, -Infinity],
+  ), [of]);
+  const what = of.x.label === "Iteration" ? "iterations" : of.x.label;
+  const range = (from: number, to: number) => <><Digits>{rounded(from)}</Digits> to <Digits>{rounded(to)}</Digits></>;
+  const [low, high] = [xs[0], xs.at(-1)];
+  const height = view.y === of.full.y ? null : ", but not its full height";
+  return (
+    <>
+      Showing {low === undefined || high === undefined ? <>no recorded value, of {what} {range(first, last)}</>
+        : low !== first || high !== last ? <>{what} {range(low, high)} of {range(first, last)}</>
+        : height ? <>{what} {range(first, last)}{height}</>
+        : <>the full range, {what} {range(first, last)}</>}.
+      {of.window && <> Shaded: the assessed final window, iterations {range(...of.window)}.</>}
+    </>
   );
 }
 

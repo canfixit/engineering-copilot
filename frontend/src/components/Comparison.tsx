@@ -146,6 +146,7 @@ function Refused({ error }: { error: ApiError }) {
 
 function Withheld({ of }: { of: Answer }) {
   const failed = of.compatibility.filter((c) => !c.passed);
+  const [reasons, checks] = [of.reasons.length, of.compatibility.length];
   return (
     <div className="withheld outcome">
       <strong>Comparison withheld</strong>
@@ -153,6 +154,31 @@ function Withheld({ of }: { of: Answer }) {
         The API answered, and does not compare these runs. No coefficients, differences, charts or
         fields are shown for this pair.
       </p>
+      <p>
+        {reasons === 1 ? "1 reason, listed below." : `${reasons} reasons, all listed below.`}{" "}
+        {failed.length > 0 ? `${failed.length} of ${checks} compatibility checks failed.`
+          : checks > 0 ? `All ${checks} compatibility checks passed.` : "The API reported no compatibility check."}
+      </p>
+      <ul className="run-states" aria-label="State of each run">
+        {of.runs.map((run) => (
+          <li key={run.role}>
+            <strong>{HEAD[run.role]} run</strong> <OriginBadge origin={run.origin} />{" "}
+            <span>Execution: <Badge tone={executionTone(run.execution_status)}>{words(run.execution_status)}</Badge></span>{" "}
+            <span>
+              Numerical convergence:{" "}
+              {run.numerical_convergence
+                ? <Badge tone={convergenceTone(run.numerical_convergence)}>{words(run.numerical_convergence)}</Badge>
+                : <Badge tone="neutral">Not assessed</Badge>}
+            </span>{" "}
+            <span>
+              Physical validation:{" "}
+              {run.physical_validation_status
+                ? <Badge tone="warn">{words(run.physical_validation_status)}</Badge>
+                : <Badge tone="neutral">Not assessed</Badge>}
+            </span>
+          </li>
+        ))}
+      </ul>
       <h4>Reasons</h4>
       <ul className="reasons" aria-label="Reasons for withholding">
         {of.reasons.map((reason, i) => <li key={i}>{reason}</li>)}

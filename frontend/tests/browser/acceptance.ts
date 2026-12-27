@@ -207,10 +207,11 @@ class Browser {
       await this.send("Input.dispatchMouseEvent", { type, ...place, button: "left", clickCount: 1 });
   }
 
-  async press(key: "End" | "Escape" | "ArrowRight"): Promise<void> {
-    const windowsVirtualKeyCode = { End: 35, Escape: 27, ArrowRight: 39 }[key]; // A dialog closes only with it.
+  async press(key: "End" | "Escape" | "ArrowRight" | "Enter"): Promise<void> {
+    const windowsVirtualKeyCode = { End: 35, Escape: 27, ArrowRight: 39, Enter: 13 }[key]; // A dialog closes only with it.
+    const text = key === "Enter" ? { text: "\r" } : {}; // And a button is pressed only with this.
     for (const type of ["keyDown", "keyUp"])
-      await this.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode });
+      await this.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode, ...(type === "keyDown" && text) });
   }
 
   async choose(role: "Reference run" | "Other run", field: "Case" | "Run", value: string): Promise<void> {
@@ -592,8 +593,30 @@ async function inspected(browser: Browser): Promise<void> {
     await browser.run((scope) => { document.querySelector<HTMLElement>(`${scope} .plot .canvas`)?.focus(); }, within);
     await browser.press("End");
     await onlyPanesScroll(browser, label, within);
+    await ranges(browser, label, within);
   }
   await browser.press("Escape");
+  await browser.click("Surface Cp");
+  await browser.until("the pressure chart", () => document.querySelector("main .legend")?.textContent.includes("Lower surface") === true);
+  await browser.screenshot("inspect-surface-cp");
+}
+
+/** The final window, and back to the full range with the keyboard alone. */
+async function ranges(browser: Browser, label: string, within: string): Promise<void> {
+  const shown = () => browser.run((scope) => document.querySelector(`${scope} .plot .range`)?.textContent ?? "", within);
+  const final = "Shaded: the assessed final window, iterations 1,901 to 2,000.";
+  await browser.screenshot(`${label.toLowerCase().replace(", ", "-")}-cl-history`);
+  await browser.click("Final window", within);
+  await browser.screenshot(`${label.toLowerCase().replace(", ", "-")}-cl-final-window`);
+  is(`${label}: the final window is named, with the range it is part of`, await shown(),
+    `Showing iterations 1,901 to 2,000 of 1 to 2,000. ${final}`);
+  await browser.run((scope) => {
+    [...document.querySelectorAll<HTMLElement>(`${scope} .tools button`)].find((b) => b.innerText === "Reset")?.focus();
+  }, within);
+  await browser.press("Enter");
+  is(`${label}: Reset with the keyboard shows the full range, and the chart has the focus`,
+    [await shown(), await browser.run((scope) => document.activeElement === document.querySelector(`${scope} .plot .canvas`), within)],
+    [`Showing the full range, iterations 1 to 2,000. ${final}`, true]);
 }
 
 /** The two runs of the v0.3.0 acceptance. Only in the installation that made them. */
@@ -643,6 +666,10 @@ async function withheld(browser: Browser, label: string, reference: string, othe
     [...document.querySelectorAll(`ul[aria-label="${name}"] li`)].map((li) => li.textContent)));
   is(`${label}: withheld, with every reason of the API`, [answer.status, listed[0]], ["withheld", answer.reasons]);
   is(`${label}: every failed check is listed`, listed[1]?.length, answer.compatibility.filter((c) => !c.passed).length);
+  const summary = await browser.run(() => [...document.querySelectorAll(".withheld.outcome > p, .run-states li")].map((e) => e.textContent));
+  check(`${label}: the summary counts every reason, and gives the states of both runs`, summary.length === 4 &&
+    summary[1]?.startsWith(`${answer.reasons.length} reason`) === true && summary.slice(2).every((s) =>
+    ["Execution: ", "Numerical convergence: ", "Physical validation: "].every((state) => s.includes(state))), summary);
   const shown = await shownNow(browser);
   const text = await browser.run(() => document.querySelector("main")?.innerText ?? "");
   check(`${label}: no coefficient, difference, chart or image`, stale(shown) === null && answer.differences === null &&
@@ -658,7 +685,7 @@ async function scenarioC(browser: Browser): Promise<void> {
     if (label === "C") {
       await accessible(browser, "C");
       await browser.run(() => { document.querySelector("main")?.scrollTo(0, 0); });
-      if (live) await browser.screenshot("comparison-withheld", 735);
+      await browser.screenshot("comparison-withheld", 735);
     }
     await neverStale(browser, label);
   }
