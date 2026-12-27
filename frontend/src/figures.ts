@@ -12,6 +12,9 @@ const KNOWN: [RegExp, string, boolean][] = [
   [/^mesh-revised-trailing/, "Mesh, trailing edge", false],
 ];
 
+/** The names of the pressure and velocity fields, in the order they are offered. */
+export const FIELDS = KNOWN.filter(([, , isField]) => isField).map(([, label]) => label);
+
 /** Part of a picture, as fractions of its width and height. */
 export type Region = { left: number; top: number; right: number; bottom: number };
 export type Figure = {
