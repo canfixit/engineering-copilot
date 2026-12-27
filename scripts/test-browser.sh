@@ -137,7 +137,7 @@ case $mode in
             [[ "$(scripts/db.sh fingerprint)" == "$before" ]] || die 'Reading and comparing changed a record'
             echo 'ok     every table of the database is as it was before'
             terminal "$out/$name" & answering=$!
-            check workflow "$name" "$port" "$how"
+            check decisions "$name" "$port" "$how"
             kill "$answering" 2>/dev/null || true
             launched=$(docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c \
                 "SELECT (SELECT count(*) FROM execution_events WHERE to_status IN ('CLAIMED', 'LAUNCHING', 'RUNNING', 'COMPLETED'))

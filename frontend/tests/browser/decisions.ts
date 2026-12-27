@@ -10,7 +10,7 @@ import type { Case, Execution, ExecutionEvent, Plan, Project, Proposal, Run, Tem
 import { accessible, base, Browser, check, equal, fits, get, is, known, listed, mode, observe, out, post, report, sleep } from "./browser.ts";
 
 const [, , , , , how = "pointer"] = process.argv;
-if (mode !== "isolated" || !["pointer", "keyboard"].includes(how)) throw new Error("Usage: workflow.ts isolated BASE OUT pointer|keyboard");
+if (mode !== "isolated" || !["pointer", "keyboard"].includes(how)) throw new Error("Usage: decisions.ts isolated BASE OUT pointer|keyboard");
 const keyboard = how === "keyboard";
 const MESHING = 180_000;
 const NAME = `Synthetic workflow check, ${how}`;
@@ -411,7 +411,7 @@ function audit(): void {
   observe("requests", { changes: sent.map((r) => r.path), all: browser.asked.length });
 }
 
-await report("workflow", async () => {
+await report("decisions", async () => {
   const before = await listed<Run>("/runs");
   const projectId = await newProject();
   const caseId = await newCase(projectId);

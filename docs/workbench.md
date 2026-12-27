@@ -376,7 +376,7 @@ in the working tree.
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
 | `nginx.conf` | Files, proxy rules and security headers |
-| `tests/browser/` | What `scripts/test-browser.sh` does and checks: `browser.ts` is shared, `acceptance.ts` and `inspect.ts` read and compare, `workflow.ts` proposes and decides, `outcomes.ts` watches attempts |
+| `tests/browser/` | What `scripts/test-browser.sh` does and checks: `browser.ts` is shared, `acceptance.ts` and `inspect.ts` read and compare, `decisions.ts` proposes and decides, `outcomes.ts` watches attempts |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
 
 After an API change, run `scripts/frontend-types.sh` and review the difference. To change a
