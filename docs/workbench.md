@@ -290,10 +290,6 @@ scripts/test-browser.sh          # recorded answers, no API needed
 scripts/test-browser.sh live     # the running API. B needs the installation that made its runs
 ```
 
-Both need the browser image, about 1 GB, which the script names if it is missing. They leave the
-workbench on port 8080 alone, and write their observations to a new directory in `evidence/`,
-which Git ignores.
-
 Limits:
 
 - The API cannot produce a pair that is only incompatible, because every supported case has one mesh.
@@ -304,6 +300,46 @@ Limits:
   with the arrow keys too, and nothing around it moves.
 - Only Chromium was used.
 
+## Checks in a browser
+
+`scripts/test-browser.sh` builds the workbench from the working tree and drives it in Chromium. It never starts
+the real solver and never types an approval. It leaves the workbench on port 8080 alone. Observations and
+screenshots go to a new directory in `evidence/`, which Git ignores.
+
+| Command | API and data | What it covers |
+|---|---|---|
+| `scripts/test-browser.sh` | None. Recorded answers | Inspect and Compare with archived, executed, failed, synthetic, incompatible and missing evidence. About 1 minute |
+| `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. About 5 minutes |
+| `scripts/test-browser.sh outcomes` | Those of `scripts/test-worker.sh`, which it starts unchanged | The attempts of that test as a person sees them: running, completed, not converged, failed, interrupted, refused and recovered. About 6 minutes |
+| `scripts/test-browser.sh live` | The API that is running, and so your own records | Reading and comparing only. Any other request is stopped in the browser |
+
+The browser image is about 1 GB. The script names it if it is missing. The other checks need the images of
+`scripts/build.sh openfoam`. Run them one at a time, because a busy computer makes the worker test time out.
+
+The first command can also read the original files of the two runs of the
+[v0.3.0 release](release-verification-v0.3.0.md), without their database. It checks all 170 against their recorded hashes and
+mounts them read-only:
+
+```bash
+EXECUTED_EVIDENCE=/path/to/evidence/executions scripts/test-browser.sh
+```
+
+Lines that begin with `--     known:` describe something the workbench does that is not as it should be, or a limit of
+the data. They fail nothing.
+
+**The step between queued and running is a person's.** `isolated` ends there. `outcomes` sees what comes after it, but
+in attempts that the worker test made. To see one attempt from beginning to end, do the
+[demonstration with a stub](execution-demo.md) in the workbench. After its first block of commands, in the same terminal:
+
+```bash
+export WEB_PORT=8090 WEB_IMAGE_TAG=demo
+scripts/web.sh build && scripts/web.sh up
+```
+
+Open `http://127.0.0.1:8090/?view=review`, and follow the page. Type the commands that it shows, and the approval, in that
+terminal. The result has to be marked **Synthetic**. Afterwards run `scripts/web.sh stop` before the commands that clean up
+the demonstration.
+
 ## Development
 
 ```bash
@@ -311,7 +347,7 @@ scripts/web.sh dev                       # live reload on http://127.0.0.1:5173
 scripts/test-frontend.sh                 # API types, type checking, lint, tests, build
 scripts/test-frontend.sh workbench -t synthetic   # selected tests
 scripts/test-web.sh                      # the containers, with a temporary API
-scripts/test-browser.sh                  # the comparison, in a real browser
+scripts/test-browser.sh isolated         # the whole workbench, in a real browser
 ```
 
 Everything runs in Docker. No Node.js is needed on the host, and there is no `node_modules`
@@ -340,7 +376,7 @@ in the working tree.
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
 | `nginx.conf` | Files, proxy rules and security headers |
-| `tests/browser/` | What `scripts/test-browser.sh` does and checks in the browser |
+| `tests/browser/` | What `scripts/test-browser.sh` does and checks: `browser.ts` is shared, `acceptance.ts` and `inspect.ts` read and compare, `workflow.ts` proposes and decides, `outcomes.ts` watches attempts |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
 
 After an API change, run `scripts/frontend-types.sh` and review the difference. To change a
