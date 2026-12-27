@@ -35,7 +35,7 @@ Then open <http://127.0.0.1:8000/docs>, or follow the [API example](api.md#examp
 | `scripts/web.sh build`, `up`, `dev`, `stop` | [Workbench](workbench.md#start) |
 | `scripts/test-frontend.sh` | Workbench types, lint, tests and build, offline |
 | `scripts/test-web.sh` | The workbench containers with a temporary API |
-| `scripts/test-browser.sh` | The comparison, in a real browser |
+| `scripts/test-browser.sh` | The whole workbench, in a real browser. [Modes](workbench.md#checks-in-a-browser) |
 | `scripts/test-workflow.sh` | Review & Execute, in a real browser, with a temporary API and a stub solver |
 | `scripts/frontend-types.sh` | Regenerate the API types after an API change |
 | `scripts/lock-frontend.sh` | Update the workbench's pinned dependencies |

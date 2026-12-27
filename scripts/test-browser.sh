@@ -1,68 +1,172 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Check the comparison of two runs in a real browser, with the workbench built from this tree.
-# No solver is started and nothing is stored. The workbench on port 8080 is not touched.
-# Usage: scripts/test-browser.sh [live]
+# Check the workbench in a real browser, built from this tree. The real solver is never started,
+# and the workbench on port 8080 is not touched.
+# Usage: scripts/test-browser.sh [isolated | outcomes | live]
 #
-#   (none)  Recorded API answers, served without an API. Synthetic, incompatible and missing
-#           evidence are covered here only.
-#   live    The API that scripts/app.sh started, through nginx and through the development
-#           server. Needs the two runs of the v0.3.0 acceptance, which only the installation
-#           that made them has. Also takes the screenshots.
+#   (none)    Recorded API answers, served without an API: archived, executed, failed, synthetic,
+#             incompatible and missing evidence, in Inspect and Compare. Set EXECUTED_EVIDENCE to
+#             an evidence/executions directory to read the original files of the two runs of the
+#             v0.3.0 acceptance. They are mounted read-only.
+#   isolated  A temporary API and database with the archived results, through nginx and through the
+#             development server: the same views, then Review & Execute from a new project to a
+#             queued attempt. Meshing is real. No approval is typed and nothing is launched.
+#   outcomes  Watches scripts/test-worker.sh, which runs unchanged, with its stub and its own
+#             database: attempts that run, end, fail, are refused or are interrupted.
+#   live      Reads the API that scripts/app.sh started, and so its database. For the person whose
+#             installation it is, not for a routine test.
 #
 # Writes observations and screenshots to a new directory, evidence/browser-*.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-[[ $# == 0 || "$*" == live ]] || die 'Usage: scripts/test-browser.sh [live]'
+source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
+mode=${1:-recorded}
+[[ $# -le 1 && "$mode" =~ ^(recorded|isolated|outcomes|live)$ ]] || die 'Usage: scripts/test-browser.sh [isolated | outcomes | live]'
 cd "$root"
 # Chromium with its libraries and Node.js. Playwright itself is not used. About 1 GB to download.
 browser=mcr.microsoft.com/playwright@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
 docker image inspect "$browser" >/dev/null 2>&1 || die "The browser image is missing. Run: docker pull $browser"
-project="ec-browser-$$"
-export WEB_IMAGE_TAG="browser-$$" WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK=$project
-[[ $# == 0 ]] || EC_API_NETWORK="${COMPOSE_PROJECT_NAME:-engineering-copilot}_localhost"
-web() { docker compose --project-name "$project" -f compose.web.yaml --profile dev "$@"; }
+project=$(unique ec-browser)
 work=$(mktemp -d)
+touch "$work/ids"
+export WEB_IMAGE_TAG=$project WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK=$project
+[[ $mode != live ]] || EC_API_NETWORK="${COMPOSE_PROJECT_NAME:-engineering-copilot}_localhost"
+if [[ $mode == isolated || $mode == outcomes ]]; then
+    # An image, a project, settings and a database of this run only.
+    export API_IMAGE_TAG=$project COMPOSE_PROJECT_NAME="$project-api" COMPOSE_ENV_FILES="$work/env" API_PORT=0
+    EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost"
+fi
+web() { docker compose --project-name "$project" -f compose.web.yaml --profile dev "$@"; }
+worker_test=
 cleanup() {
-    local status=$?
-    # The containers, the images' tags and the network were created by this run.
+    local status=$? id
+    trap - EXIT
+    [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
+    # The containers, the images' tags, the networks, the database and the executions were created by this run.
+    docker rm --force "$project-chromium" >/dev/null 2>&1 || true
     web down >/dev/null 2>&1 || true
-    docker image rm "engineering-copilot/web:$WEB_IMAGE_TAG" "engineering-copilot/web-dev:$WEB_IMAGE_TAG" >/dev/null 2>&1 || true
+    if [[ -n "$worker_test" ]]; then
+        # It cleans up after itself, but could not remove a network that the workbench was still on.
+        kill "$worker_test" 2>/dev/null || true
+        wait "$worker_test" 2>/dev/null || true
+        docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
+    fi
+    if [[ $mode == isolated ]]; then
+        [[ $status == 0 ]] || docker compose logs --tail 20 api || true
+        docker compose --profile worker down --volumes >/dev/null 2>&1 || true
+        while read -r id; do rm -rf -- "$(execution_dir "$id")"; done < "$work/ids"
+    fi
+    for image in web web-dev api stub-worker; do docker image rm "engineering-copilot/$image:$project" >/dev/null 2>&1 || true; done
     [[ "$EC_API_NETWORK" != "$project" ]] || docker network rm "$project" >/dev/null 2>&1 || true
     rm -rf -- "$work"
     exit "$status"
 }
 trap cleanup EXIT
+claim "$project"
 
-if [[ $# == 0 ]]; then
-    docker network create --internal "$project" >/dev/null
-else
-    docker network inspect "$EC_API_NETWORK" >/dev/null 2>&1 || die 'The API is not running. Run scripts/app.sh up first.'
-fi
+case $mode in
+    recorded) docker network create --internal "$project" >/dev/null;;
+    outcomes) touch "$COMPOSE_ENV_FILES";;  # Read by Compose for the workbench, which has no settings.
+    live) docker network inspect "$EC_API_NETWORK" >/dev/null 2>&1 || die 'The API is not running. Run scripts/app.sh up first.';;
+    isolated)
+        # The stub of scripts/test-worker.sh, and proof that it is one.
+        real=$(image_id "$OPENFOAM_IMAGE")
+        stub=engineering-copilot/stub-worker:$project
+        docker build -q -t "$stub" --build-arg "BASE=$OPENFOAM_IMAGE" --build-arg MODE=converged tests/fixtures/stub-worker >/dev/null
+        [[ $(docker image inspect --format '{{index .Config.Labels "engineering-copilot.stub-solver"}}' "$stub") == true &&
+           $(image_id "$stub") != "$real" ]] && sandbox "$stub" grep -q 'STUB SOLVER' /usr/bin/simpleFoam ||
+            die 'Stub image not confirmed. Nothing was run.'
+        export OPENFOAM_IMAGE=$stub
+        scripts/app.sh init >/dev/null
+        scripts/app.sh build >/dev/null 2>&1 || die 'The API image was not built'
+        scripts/app.sh up >/dev/null 2>&1 || die 'The temporary API did not start'
+        scripts/app.sh import-baseline >/dev/null;;
+esac
 web build web dev >/dev/null 2>&1 || die 'The workbench images were not built'
 docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \
     "engineering-copilot/web-dev:$WEB_IMAGE_TAG" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
 out=$(new_dir evidence/browser)
-{ git rev-parse HEAD 'HEAD^{tree}'; git status --porcelain; echo "$browser"; } > "$out/source.txt"
+{ git rev-parse HEAD 'HEAD^{tree}'; git status --porcelain; echo "$browser"; echo "$mode"; } > "$out/source.txt"
+executed=()
+if [[ $mode == recorded && -n "${EXECUTED_EVIDENCE:-}" ]]; then
+    executed=(--mount "type=bind,src=$(existing_dir "$EXECUTED_EVIDENCE"),dst=/executed,readonly")
+fi
 
-# check MODE SERVICE PORT: the browser shares the network of the service, so that the page has
-# the address 127.0.0.1, the only one its proxy accepts. It has no other network.
+# check SCRIPT SERVICE PORT [arguments]: the browser shares the network of the service, so that the
+# page has the address 127.0.0.1, the only one its proxy accepts. It has no other network.
 check() {
     web up --detach --wait "$2" >/dev/null 2>&1 || die "The service $2 did not start"
-    mkdir "$out/$2"
-    echo "== $2, $1"
-    docker run --rm --network "container:$(web ps --quiet "$2")" --read-only --cap-drop=ALL \
+    mkdir -p "$out/$2"
+    echo "== $2, $1, $mode"
+    docker run --rm --name "$project-chromium" --network "container:$(web ps --quiet "$2")" --read-only --cap-drop=ALL \
         --security-opt=no-new-privileges --user "$(id -u):$(id -g)" --init --shm-size=512m --env HOME=/tmp \
         --tmpfs /tmp:rw,nosuid,nodev,size=512m \
         --mount "type=bind,src=$root/frontend,dst=/app,readonly" \
         --mount "type=bind,src=$root/results/baseline,dst=/baseline,readonly" \
-        --mount "type=bind,src=$work,dst=/axe,readonly" \
+        --mount "type=bind,src=$work/axe.min.js,dst=/axe/axe.min.js,readonly" "${executed[@]}" \
         --mount "type=bind,src=$out/$2,dst=/out" \
-        "$browser" node /app/tests/browser/acceptance.ts "$1" "http://127.0.0.1:$3" /out | tee "$out/$2/checks.txt"
+        "$browser" node "/app/tests/browser/$1.ts" "$mode" "http://127.0.0.1:$3" /out "${@:4}" | tee "$out/$2/$1.txt"
 }
-if [[ $# == 0 ]]; then
-    check recorded web 8080
-else
-    check live web 8080
-    check live dev 5173
-fi
-echo "PASS: comparison in a browser. No solver was run. Written to ${out#"$root"/}"
+
+# What a person would do at the terminal while the page waits: the check leaves a note with the ID
+# of its attempt. Only these two commands exist, and neither is given an answer to type. Without
+# a terminal, "run" refuses before it claims anything, which is what the check wants to see.
+terminal() { # terminal DIRECTORY
+    local note id code
+    while sleep .3; do
+        for note in "$1"/*.prepare "$1"/*.launch; do
+            [[ -s "$note" && ! -e "${note%.*}.exit" ]] || continue
+            read -r id < "$note"
+            execution_dir "$id" >/dev/null
+            code=0
+            if [[ "$note" == *.prepare ]]; then
+                echo "$id" >> "$work/ids"
+                scripts/worker.sh prepare "$id" > "${note%.*}.log" 2>&1 < /dev/null || code=$?
+            else
+                scripts/worker.sh run "$id" > "${note%.*}.log" 2>&1 < /dev/null || code=$?
+            fi
+            echo "$code" > "${note%.*}.exit"
+        done
+    done
+}
+
+case $mode in
+    recorded) check acceptance web 8080;;
+    live) check acceptance web 8080; check acceptance dev 5173;;
+    isolated)
+        for service in 'web 8080 keyboard' 'dev 5173 pointer'; do
+            read -r name port how <<< "$service"
+            before=$(scripts/db.sh fingerprint)
+            check acceptance "$name" "$port"
+            [[ "$(scripts/db.sh fingerprint)" == "$before" ]] || die 'Reading and comparing changed a record'
+            echo 'ok     every table of the database is as it was before'
+            terminal "$out/$name" & answering=$!
+            check decisions "$name" "$port" "$how"
+            kill "$answering" 2>/dev/null || true
+            launched=$(docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c \
+                "SELECT (SELECT count(*) FROM execution_events WHERE to_status IN ('CLAIMED', 'LAUNCHING', 'RUNNING', 'COMPLETED'))
+                      + (SELECT count(*) FROM simulation_runs WHERE execution_id IS NOT NULL)")
+            [[ "$launched" == 0 ]] || die 'Something was launched'
+            while read -r id; do [[ ! -e "$(execution_dir "$id")/run" ]] || die "Something was launched: $id"; done < "$work/ids"
+            echo 'ok     nothing was claimed for launch, and no run directory exists'
+        done;;
+    outcomes)
+        scripts/test-worker.sh > "$out/test-worker.txt" 2>&1 < /dev/null & worker_test=$!
+        # Its own project name, from which the network of its API follows.
+        EC_API_NETWORK="ec-worker-check-${worker_test}_localhost"
+        for _ in {1..600}; do
+            ! docker ps --quiet --filter "name=^ec-worker-check-$worker_test-api-1\$" --filter health=healthy | grep -q . || break
+            kill -0 "$worker_test" 2>/dev/null || die "scripts/test-worker.sh ended early. See ${out#"$root"/}/test-worker.txt"
+            sleep 1
+        done
+        failed=0
+        check outcomes web 8080 || failed=1
+        web down >/dev/null 2>&1
+        code=0
+        wait "$worker_test" || code=$?
+        docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
+        worker_test=
+        cat "$out/test-worker.txt"
+        echo "scripts/test-worker.sh exit $code"
+        [[ $failed == 0 && $code == 0 ]] || die 'FAILED';;
+esac
+echo "PASS: workbench in a browser, $mode. The real solver was not run. Written to ${out#"$root"/}"

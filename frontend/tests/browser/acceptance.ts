@@ -1,248 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
-// Drives the served workbench in a real Chromium and checks the comparison of two runs, from the
-// choice of the runs to the charts and images. scripts/test-browser.sh starts it.
+// Drives the served workbench in a real Chromium and checks the evidence of single runs and the
+// comparison of two, from the choice of the runs to the charts and images.
 //
 // recorded  Every API answer is a recorded one from tests/data, given by the browser itself.
-// live      The answers come from the API behind the proxy. Nothing is stored there. Only a late
+// isolated  The answers come from a temporary API that has the archived results only.
+// live      The answers come from the API that is running. Nothing is stored there. Only a late
 //           answer or an outage is staged, by holding or refusing the browser's own request.
-//
-// Plain Node.js and the browser's debugging protocol, so no package has to be installed.
-import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { request as httpRequest } from "node:http";
+import { readFileSync } from "node:fs";
 
 import type { Artifact, Case, Comparison, Run } from "../../src/api/client";
+import {
+  accessible, type Answer, type Asked, base, BASELINE, Browser, check, COMPARED, contentOf, equal, EXECUTED, is, listed, live,
+  mode, number, observe, post, records, report, sleep,
+} from "./browser.ts";
+import { type Inspected, inspected } from "./inspect.ts";
 
-const [mode = "", base = "", out = ""] = process.argv.slice(2);
-if (!["recorded", "live"].includes(mode) || !base || !out) throw new Error("Usage: acceptance.ts recorded|live BASE OUT");
-const live = mode === "live";
-const DATA = new URL("../data/", import.meta.url);
-const BASELINE = "/baseline";
 const TIMEOUT = 30_000;
-
-// --- Results ---
-
-let failures = 0;
-const observations: Record<string, unknown> = {};
-const observe = (name: string, value: unknown) => { observations[name] = value; };
-function check(what: string, passed: boolean, found?: unknown): void {
-  console.log(passed ? `ok     ${what}` : `FAILED ${what}: ${JSON.stringify(found)}`);
-  if (!passed) failures += 1;
-}
-const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const is = (what: string, found: unknown, expected: unknown) => { check(what, equal(found, expected), { found, expected }); };
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// --- Recorded answers ---
-
-type Answer = { status: number; body: unknown };
-type Answers = Partial<Record<string, Answer>>;
-const read = (name: string) => JSON.parse(readFileSync(new URL(name, DATA), "utf8")) as Answers;
-const RECORDED = read("recorded.json");
-const COMPARED = read("comparisons.json");
-
-function recorded(method: string, path: string, asked: string | null): Answer | Buffer | undefined {
-  if (method === "POST") return asked === null ? undefined : COMPARED[asked];
-  if (path === "/health/ready") return { status: 200, body: { status: "ready", checks: { database: true } } };
-  const id = /^\/artifacts\/([^/]+)\/content$/.exec(path)?.[1];
-  if (id === undefined) return RECORDED[path];
-  const files = Object.keys(RECORDED).filter((key) => key.includes("/artifacts"))
-    .flatMap((key) => (RECORDED[key]?.body as { items: Artifact[] }).items);
-  const file = files.find((a) => a.id === id && a.name.startsWith("baseline/"));
-  return file && readFileSync(file.name.replace(/^baseline/, BASELINE));
-}
-
-// --- The browser ---
-
-type Json = Record<string, unknown>;
-type Asked = { id: string; method: string; url: string; path: string; pair: string | null };
-/** What to do with a request, instead of letting it through. */
-type Staged = "hold" | "offline" | Answer;
-
-class Browser {
-  readonly #socket: WebSocket;
-  readonly #waiting = new Map<number, (message: Json) => void>();
-  #next = 0;
-  #session = "";
-  /** Every request of the whole check. Only added to, so that the last checks see all of them. */
-  readonly #asked: Asked[] = [];
-  readonly held: Asked[] = [];
-  readonly complaints: string[] = [];
-  stage: (request: Asked) => Staged | undefined = () => undefined;
-
-  get asked(): readonly Asked[] { return this.#asked; }
-
-  private constructor(socket: WebSocket) {
-    this.#socket = socket;
-    socket.addEventListener("message", ({ data }) => { this.#receive(JSON.parse(String(data)) as Json); });
-  }
-
-  static async open(process: ChildProcess): Promise<Browser> {
-    const address = await new Promise<string>((resolve, reject) => {
-      let text = "";
-      process.stderr?.on("data", (data: Buffer) => {
-        text += data.toString();
-        const found = /DevTools listening on (ws:\S+)/.exec(text)?.[1];
-        if (found) resolve(found);
-      });
-      process.on("exit", () => { reject(new Error(`Chromium ended: ${text}`)); });
-    });
-    const socket = new WebSocket(address);
-    await new Promise((resolve) => { socket.addEventListener("open", resolve); });
-    const browser = new Browser(socket);
-    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
-    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
-    browser.#session = String(sessionId);
-    for (const domain of ["Page", "Runtime", "Log", "Network"]) await browser.send(`${domain}.enable`);
-    await browser.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
-    await browser.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${watch.toString()})(${look.toString()})` });
-    return browser;
-  }
-
-  async send(method: string, params: Json = {}): Promise<Json> {
-    this.#next += 1;
-    const id = this.#next;
-    const answer = new Promise<Json>((resolve) => { this.#waiting.set(id, resolve); });
-    this.#socket.send(JSON.stringify({ id, method, params, ...(this.#session && { sessionId: this.#session }) }));
-    const message = await answer;
-    if (message.error) throw new Error(`${method}: ${JSON.stringify(message.error)}`);
-    return message.result as Json;
-  }
-
-  #receive(message: Json): void {
-    if (typeof message.id === "number") {
-      this.#waiting.get(message.id)?.(message);
-      this.#waiting.delete(message.id);
-      return;
-    }
-    const params = message.params as Json;
-    if (message.method === "Fetch.requestPaused") void this.#paused(params);
-    if (message.method === "Runtime.exceptionThrown") this.complaints.push(JSON.stringify(params.exceptionDetails));
-    if (message.method === "Log.entryAdded") {
-      const { level, text, url } = params.entry as Record<string, string>;
-      if (level === "error") this.complaints.push(`${text ?? ""} ${url ?? ""}`);
-    }
-  }
-
-  async #paused(params: Json): Promise<void> {
-    const { url, method, postData } = params.request as { url: string; method: string; postData?: string };
-    const { pathname, search } = new URL(url);
-    const question = method === "POST" && postData ? JSON.parse(postData) as Record<string, string> : null;
-    const request: Asked = {
-      id: String(params.requestId),
-      method,
-      url,
-      path: pathname.replace(/^\/api\/v1/, "") + search,
-      pair: question && `${question.reference_run_id ?? ""} ${question.other_run_id ?? ""}`,
-    };
-    this.#asked.push(request);
-    const staged = this.stage(request);
-    if (staged === "hold") this.held.push(request);
-    else if (staged === "offline") await this.#answer("Fetch.failRequest", { requestId: request.id, errorReason: "ConnectionRefused" });
-    else if (staged) await this.#fulfil(request, staged);
-    else await this.release(request);
-  }
-
-  /** Let a request through. False if the page no longer waits for it. */
-  async release(request: Asked): Promise<boolean> {
-    const api = /^\/(api\/v1|health)\//.test(new URL(request.url).pathname);
-    if (live || !api) return this.#answer("Fetch.continueRequest", { requestId: request.id });
-    return this.#fulfil(request, recorded(request.method, request.path, request.pair) ?? { status: 404, body: null });
-  }
-
-  #fulfil({ id, path }: Asked, answer: Answer | Buffer): Promise<boolean> {
-    const file = Buffer.isBuffer(answer);
-    const name = file ? recordedName(path) : "";
-    const type = !file ? "application/json" : name.endsWith(".csv") ? "text/csv; charset=utf-8"
-      : name.endsWith(".svg") ? "image/svg+xml" : "image/png";
-    return this.#answer("Fetch.fulfillRequest", {
-      requestId: id,
-      responseCode: file ? 200 : answer.status,
-      responseHeaders: [{ name: "Content-Type", value: type }],
-      body: (file ? answer : Buffer.from(JSON.stringify(answer.body))).toString("base64"),
-    });
-  }
-
-  async #answer(method: string, params: Json): Promise<boolean> {
-    try {
-      await this.send(method, params);
-      return true;
-    } catch (error) {
-      // The page has given this request up.
-      if (String(error).includes("Invalid InterceptionId")) return false;
-      throw error;
-    }
-  }
-
-  /** Run a function in the page. It can use nothing from this file but its arguments. */
-  async run<A extends unknown[], R>(what: (...args: A) => R, ...args: A): Promise<Awaited<R>> {
-    const expression = `(${what.toString()})(...${JSON.stringify(args)})`;
-    const { result, exceptionDetails } = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-    if (exceptionDetails) throw new Error(JSON.stringify(exceptionDetails));
-    return (result as { value: Awaited<R> }).value;
-  }
-
-  async until<A extends unknown[]>(what: string, test: (...args: A) => boolean, ...args: A): Promise<void> {
-    for (const start = Date.now(); Date.now() - start < TIMEOUT; await sleep(25))
-      if (await this.run(test, ...args)) return;
-    throw new Error(`Nothing after ${TIMEOUT / 1000} s: ${what}. The page: ${await this.run(() => document.body.innerText.slice(0, 1500))}`);
-  }
-
-  async size(width: number, height = 900): Promise<void> {
-    await this.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-  }
-
-  /** Click a button as a person does, with the pointer at its centre. */
-  async click(name: string, within = "body"): Promise<void> {
-    const place = await this.run((label, scope) => {
-      const buttons = [...document.querySelectorAll<HTMLElement>(`${scope} button`)];
-      const found = buttons.find((b) => (b.getAttribute("aria-label") ?? b.innerText).replace("⇄", "").trim() === label);
-      found?.scrollIntoView({ block: "center" });
-      const box = found?.getBoundingClientRect();
-      return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
-    }, name, within);
-    if (!place) throw new Error(`No button ${name} in ${within}`);
-    for (const type of ["mousePressed", "mouseReleased"])
-      await this.send("Input.dispatchMouseEvent", { type, ...place, button: "left", clickCount: 1 });
-  }
-
-  async press(key: "End" | "Escape" | "ArrowRight" | "Enter"): Promise<void> {
-    const windowsVirtualKeyCode = { End: 35, Escape: 27, ArrowRight: 39, Enter: 13 }[key]; // A dialog closes only with it.
-    const text = key === "Enter" ? { text: "\r" } : {}; // And a button is pressed only with this.
-    for (const type of ["keyDown", "keyUp"])
-      await this.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode, ...(type === "keyDown" && text) });
-  }
-
-  async choose(role: "Reference run" | "Other run", field: "Case" | "Run", value: string): Promise<void> {
-    const ready = `the choice ${field} of the ${role}`;
-    await this.until(ready, (legend, label, option) => {
-      const group = [...document.querySelectorAll("fieldset")].find((f) => f.querySelector("legend")?.textContent === legend);
-      const labelled = [...group?.querySelectorAll("label") ?? []].find((l) => l.firstChild?.textContent?.trim() === label);
-      const select = labelled?.querySelector("select");
-      if (!select || ![...select.options].some((o) => o.value === option)) return false;
-      select.value = option;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-      return true;
-    }, role, field, value);
-  }
-
-  /** The window from its top left corner. WebP, because the repository has a size limit. */
-  async screenshot(name: string, height = 900, width = 1440): Promise<void> {
-    await sleep(300); // Fonts and the last frame of the charts.
-    const y = await this.run(() => scrollY); // Below 1100 px the page scrolls, not its panes.
-    const clip = { x: 0, y, width, height, scale: 1 };
-    const { data } = await this.send("Page.captureScreenshot", { format: "webp", quality: 75, clip });
-    writeFileSync(`${out}/${name}.webp`, Buffer.from(String(data), "base64"));
-  }
-}
-
-function recordedName(path: string): string {
-  for (const key of Object.keys(RECORDED).filter((k) => k.includes("/artifacts")))
-    for (const a of (RECORDED[key]?.body as { items: Artifact[] }).items)
-      if (path.includes(a.id)) return a.name;
-  return "";
-}
 
 // --- What the page shows. These functions run in the page. ---
 
@@ -305,33 +79,6 @@ const EXECUTED_0 = "0385b9c6-ed25-456c-9913-fc71b8a28693";
 const EXECUTED_5 = "12dac6e5-7d01-4fab-9265-194be9e7381c";
 const EXECUTIONS = { [EXECUTED_0]: "7ca52e1f-8b3d-482f-a26f-15b2fc453566", [EXECUTED_5]: "bb811afa-76e6-4d55-afb8-f8f196141232" };
 
-async function get<T>(path: string): Promise<T> {
-  if (!live) return RECORDED[path]?.body as T;
-  const response = await fetch(`${base}/api/v1${path}`);
-  if (!response.ok) throw new Error(`${path}: status ${response.status}`);
-  return await response.json() as T;
-}
-const LIST = "?limit=100&offset=0";
-type List<T> = { items: T[]; total: number };
-
-/** A comparison asked for outside the browser: through the proxy, or from the API itself. */
-function ask(pair: string, direct: boolean): Promise<Answer & { text: string }> {
-  const [reference_run_id, other_run_id] = pair.split(" ");
-  const target = direct ? new URL("http://api:8000") : new URL(base);
-  return new Promise((resolve, reject) => {
-    const request = httpRequest({
-      host: target.hostname, port: target.port, method: "POST", path: "/api/v1/comparisons",
-      headers: { Host: direct ? "localhost" : target.host, "Content-Type": "application/json" },
-    }, (response) => {
-      let text = "";
-      response.on("data", (data: Buffer) => { text += data.toString(); });
-      response.on("end", () => { resolve({ status: response.statusCode ?? 0, text, body: JSON.parse(text) }); });
-    });
-    request.on("error", reject);
-    request.end(JSON.stringify({ reference_run_id, other_run_id }));
-  });
-}
-
 const runs = new Map<string, Run>();
 const expected = new Map<string, Comparison>();
 const nameOf = (id: string) => runs.get(id)?.archive_reference ?? `Run ${id.slice(0, 8)}`;
@@ -340,7 +87,8 @@ async function answerTo(reference: string, other: string): Promise<Answer> {
   const pair = `${reference} ${other}`;
   let answer = COMPARED[pair];
   if (live) {
-    const [proxied, direct] = [await ask(pair, false), await ask(pair, true)];
+    const body = { reference_run_id: reference, other_run_id: other };
+    const [proxied, direct] = [await post("/comparisons", body, false), await post("/comparisons", body, true)];
     check(`the proxy gives the API's answer: ${nameOf(reference)} and ${nameOf(other)}, status ${direct.status}`,
       proxied.status === direct.status && proxied.text === direct.text, proxied.text.slice(0, 200));
     answer = { status: direct.status, body: direct.body };
@@ -358,9 +106,6 @@ const address = (reference: string, other: string) => `/?${new URLSearchParams({
 })}`;
 
 // --- Checks of the page ---
-
-/** An exact value back from the way the page writes it. */
-const number = (text = "") => Number(text.replace(" × 10^", "e").replaceAll("−", "-").replaceAll(",", ""));
 
 /** Whether what is shown belongs to the runs in the address, in their order, and to nothing else. */
 function stale(shown: Shown): string | null {
@@ -401,10 +146,6 @@ const loadedImages = (browser: Browser, count: number) =>
     const images = [...document.querySelectorAll<HTMLImageElement>(".field-side img")];
     return images.length === n && images.every((i) => i.complete && i.naturalWidth > 0);
   }, count);
-async function open(browser: Browser, path: string): Promise<void> {
-  await browser.send("Page.navigate", { url: base + path });
-  await browser.until("the page", (wanted) => location.pathname + location.search === wanted && document.querySelector("main") !== null, path);
-}
 /** The pairs that were asked for, from one place in the list of requests on. */
 const posts = (browser: Browser, from: number) => browser.asked.slice(from).filter((r) => r.method === "POST").map((r) => r.pair);
 
@@ -420,17 +161,6 @@ const painted = (browser: Browser) => browser.run(() =>
     };
     return { reference: count(0x0a, 0x78, 0xa6), other: count(0xc5, 0x49, 0x18) };
   }));
-
-async function accessible(browser: Browser, what: string): Promise<void> {
-  await browser.send("Runtime.evaluate", { expression: readFileSync("/axe/axe.min.js", "utf8") });
-  const found = await browser.run(async () => {
-    const { axe } = globalThis as unknown as { axe: { run: () => Promise<{ passes: unknown[]; violations: { id: string; nodes: { target: unknown }[] }[] }> } };
-    const { passes, violations } = await axe.run();
-    return { passes: passes.length, violations: violations.map((v) => [v.id, v.nodes.map((n) => n.target)]) };
-  });
-  check(`axe finds no violation, contrast included: ${what} (${found.passes} rules passed)`,
-    found.passes > 0 && found.violations.length === 0, found.violations);
-}
 
 /** With a reading in scientific notation, whose "^" is hidden but still there to read and copy. */
 async function onlyPanesScroll(browser: Browser, label: string, within = "main"): Promise<void> {
@@ -490,8 +220,24 @@ async function compared(browser: Browser, label: string, reference: string, othe
   return answer;
 }
 
+// What the API answered in the M10.4 review, docs/reviews/M10.4-review.md: 5° minus 0°, and reversed.
+const REVIEWED = {
+  cl: { reference: 6.00465653565e-10, other: 0.527213642142, absolute_difference: 0.5272136415415343, relative_difference: null },
+  cd: { reference: 0.00880579891091, other: 0.0116358902154, absolute_difference: 0.002830091304489999, relative_difference: 0.32138949947898987 },
+};
+const REVERSED = {
+  cl: { reference: 0.527213642142, other: 6.00465653565e-10, absolute_difference: -0.5272136415415343, relative_difference: -0.9999999988610582 },
+  cd: { reference: 0.0116358902154, other: 0.00880579891091, absolute_difference: -0.002830091304489999, relative_difference: -0.2432208668267081 },
+};
+function asReviewed(label: string, { differences }: Comparison, expected: typeof REVIEWED | typeof REVERSED): void {
+  const values = (of: Record<keyof typeof REVIEWED.cl, number | null> | undefined) => of &&
+    [of.reference, of.other, of.absolute_difference, of.relative_difference];
+  is(`${label}: exactly the values, differences and signs of the M10.4 review`,
+    [values(differences?.cl), values(differences?.cd)], [values(expected.cl), values(expected.cd)]);
+}
+
 async function scenarioA(browser: Browser): Promise<Comparison> {
-  await open(browser, "/?view=compare");
+  await browser.open("/?view=compare");
   for (const [role, run] of [["Reference run", ARCHIVED_0], ["Other run", ARCHIVED_5]] as const) {
     await browser.choose(role, "Case", caseOf.get(run) ?? "");
     await browser.choose(role, "Run", run);
@@ -501,6 +247,7 @@ async function scenarioA(browser: Browser): Promise<Comparison> {
   check("A: ΔCl ≈ +0.527214, ΔCd ≈ +0.00283009, relative Cd ≈ +32.14%, no Cl ratio",
     cl?.absolute_difference.toFixed(6) === "0.527214" && cd?.absolute_difference.toFixed(8) === "0.00283009" &&
     ((cd.relative_difference ?? 0) * 100).toFixed(2) === "32.14" && cl.relative_difference === null, answer.differences);
+  asReviewed("A", answer, REVIEWED);
   check("A: the page says why Cl has no ratio", (await shownNow(browser)).cl[3]?.includes("zero within") === true);
   await loadedImages(browser, 2);
   for (const quantity of ["Speed", "Velocity vectors", "Pressure"]) {
@@ -583,8 +330,8 @@ async function narrowTable(browser: Browser): Promise<void> {
 }
 
 /** The same reading in the individual view, and in its expanded chart. */
-async function inspected(browser: Browser): Promise<void> {
-  await open(browser, `/?${new URLSearchParams({ case: caseOf.get(ARCHIVED_0) ?? "", run: ARCHIVED_0 })}`);
+async function readingInInspect(browser: Browser): Promise<void> {
+  await browser.open(`/?${new URLSearchParams({ case: caseOf.get(ARCHIVED_0) ?? "", run: ARCHIVED_0 })}`);
   await browser.until("the choice of charts", () => document.querySelector("[aria-label='Interactive charts of this run'] button") !== null);
   await browser.click("Cl history");
   for (const [label, within] of [["Inspect", "main"], ["Inspect, expanded", "dialog[open]"]] as const) {
@@ -626,31 +373,32 @@ async function scenarioB(browser: Browser, archived: Comparison): Promise<void> 
     check("B: both executed runs are in this installation", false, missing);
     return;
   }
-  await open(browser, address(EXECUTED_0, EXECUTED_5));
+  await browser.open(address(EXECUTED_0, EXECUTED_5));
   const answer = await compared(browser, "B", EXECUTED_0, EXECUTED_5);
   is("B: the differences are those of the archived runs", answer.differences, archived.differences);
-  const records = [];
+  asReviewed("B", answer, REVIEWED);
+  const provenance = [];
   for (const id of [EXECUTED_0, EXECUTED_5] as const) {
     const run = runs.get(id);
-    const { items } = await get<List<Artifact>>(`/runs/${id}/artifacts${LIST}`);
+    const items = await listed<Artifact>(`/runs/${id}/artifacts`);
     is(`B: ${id} was executed by the packaged solver, and is not a fixture`,
       [run?.origin, run?.status, run?.exit_code, run?.execution_id, run?.provenance.statement],
       ["executed", "COMPLETED", 0, EXECUTIONS[id], "The installed solver matches its OpenFOAM package."]);
     const files = [];
     for (const a of items.filter(({ name }) => /^assessment\/(history|wall)-\d\.csv$/.test(name))) {
-      const content = Buffer.from(await (await fetch(`${base}/api/v1/artifacts/${a.id}/content`)).arrayBuffer());
+      const content = await contentOf(a);
       const sha256 = createHash("sha256").update(content).digest("hex");
       const archive = createHash("sha256").update(readFileSync(`${BASELINE}/data/${a.name.replace("assessment/", "")}`)).digest("hex");
       files.push({ name: a.name, sha256, recorded: a.sha256 === sha256, sameAsBaseline: archive === sha256 });
     }
     check(`B: the CSV files of ${id} have their recorded hashes`, files.length === 2 && files.every((f) => f.recorded), files);
-    records.push({
+    provenance.push({
       run: id, execution: run?.execution_id, origin: run?.origin, solver: run?.solver_version, image: run?.environment_image,
       manifest: run?.input_manifest_sha256, started: run?.started_at, completed: run?.completed_at,
       plan: run?.provenance.plan_sha256, statement: run?.provenance.statement, artifacts: items.length, files,
     });
   }
-  observe("B provenance", records);
+  observe("B provenance", provenance);
   const sides = await browser.run(() => [...document.querySelectorAll<HTMLElement>(".field-side")].map((e) => e.innerText));
   check("B: no field image is recorded, and none of another run is shown",
     sides.length === 2 && sides.every((s) => s.includes("No pressure or velocity image is recorded")) &&
@@ -680,7 +428,7 @@ async function withheld(browser: Browser, label: string, reference: string, othe
 async function scenarioC(browser: Browser): Promise<void> {
   for (const [label, reference, other] of [["C", FAILED, ARCHIVED_5], ["C reversed", ARCHIVED_5, FAILED]] as const) {
     const answer = (await answerTo(reference, other)).body as Comparison;
-    await open(browser, address(reference, other));
+    await browser.open(address(reference, other));
     await withheld(browser, label, reference, other, answer);
     if (label === "C") {
       await accessible(browser, "C");
@@ -695,7 +443,7 @@ async function scenarioD(browser: Browser): Promise<void> {
   // The API refuses this pair with an error. Also asked of the real API in the live mode.
   const same = await answerTo(ARCHIVED_5, ARCHIVED_5);
   is("D same run: the API answers 422 same_run", [same.status, (same.body as { error: { code: string } }).error.code], [422, "same_run"]);
-  await open(browser, address(ARCHIVED_5, ARCHIVED_5));
+  await browser.open(address(ARCHIVED_5, ARCHIVED_5));
   await outcome(browser, "error");
   const alert = await browser.run(() => document.querySelector<HTMLElement>("[aria-labelledby=outcome] [role=alert]")?.innerText ?? "");
   check("D same run: shown as an error with status, message and code, not as withheld",
@@ -718,7 +466,7 @@ async function scenarioD(browser: Browser): Promise<void> {
     ["D incompatible, edited answer", ARCHIVED_0, ARCHIVED_5, incompatible],
   ] as const) {
     browser.stage = (request) => request.pair && answer ? { status: 200, body: answer } : undefined;
-    await open(browser, address(reference, other));
+    await browser.open(address(reference, other));
     await withheld(browser, label, reference, other, answer ?? (await answerTo(reference, other)).body as Comparison);
     if (label.includes("synthetic") || label.includes("missing"))
       check(`${label}: labelled as synthetic test data`, await browser.run(() => document.querySelector(".synthetic-notice") !== null));
@@ -742,7 +490,7 @@ async function scenarioE(browser: Browser): Promise<(string | null)[]> {
   };
 
   // Reversed: held first, so that the time without an answer can be seen.
-  await open(browser, address(ARCHIVED_0, ARCHIVED_5));
+  await browser.open(address(ARCHIVED_0, ARCHIVED_5));
   await outcome(browser, "compared");
   await loadedImages(browser, 2);
   const beforeSwap = browser.asked.length;
@@ -757,6 +505,7 @@ async function scenarioE(browser: Browser): Promise<(string | null)[]> {
   if (first) await browser.release(first);
   const answer = await compared(browser, "E reversed", ARCHIVED_5, ARCHIVED_0);
   await loadedImages(browser, 2);
+  asReviewed("E reversed", answer, REVERSED);
   const { cl, cd } = answer.differences ?? {};
   check("E: the reversed answer has the opposite signs and its own ratios",
     (cl?.absolute_difference ?? 0) < 0 && (cd?.absolute_difference ?? 0) < 0 && ((cd?.relative_difference ?? 0) * 100).toFixed(2) === "-24.32" &&
@@ -789,7 +538,7 @@ async function scenarioE(browser: Browser): Promise<(string | null)[]> {
   await neverStale(browser, "E, swapped, switched rapidly and answered late");
 
   // Refresh, an error, a retry without an API, and a retry that succeeds.
-  await open(browser, address(ARCHIVED_0, ARCHIVED_5));
+  await browser.open(address(ARCHIVED_0, ARCHIVED_5));
   await loadedImages(browser, 2);
   const beforeRefresh = browser.asked.length;
   browser.stage = (request) => request.pair ? "hold" : undefined;
@@ -831,7 +580,7 @@ async function scenarioE(browser: Browser): Promise<(string | null)[]> {
   await loadedImages(browser, 2);
   const back = await shownNow(browser);
   check("E: going back shows the first pair again", back.reference === ARCHIVED_0 && stale(back) === null, back);
-  if (runs.has(EXECUTED_0) && live) {
+  if (runs.has(EXECUTED_0)) {
     // Equal numbers, so only the names and images can tell these pairs apart.
     await browser.run((path) => { history.pushState(null, "", path); dispatchEvent(new PopStateEvent("popstate")); }, address(EXECUTED_0, EXECUTED_5));
     await outcome(browser, "compared");
@@ -845,50 +594,58 @@ async function scenarioE(browser: Browser): Promise<(string | null)[]> {
 }
 
 async function imageTest(run: string, name: string): Promise<(request: Asked) => boolean> {
-  const { items } = await get<List<Artifact>>(`/runs/${run}/artifacts${LIST}`);
+  const items = await listed<Artifact>(`/runs/${run}/artifacts`);
   const id = items.find((a) => a.name.endsWith(name))?.id;
   if (!id) throw new Error(`No ${name}`);
   return (request) => request.path === `/artifacts/${id}/content`;
 }
 
-/** Everything the API lists, to show that nothing was added or changed. */
-async function records(): Promise<string> {
-  const parts = [];
-  for (const path of ["projects", "cases", "proposals", "executions", "runs", "templates"]) {
-    const response = await fetch(`${base}/api/v1/${path}${path === "templates" ? "" : LIST}`);
-    parts.push(`${path} ${response.status} ${await response.text()}`);
+/** Every file of the two real executions, as it is on this computer, against its recorded hash. */
+async function executedFiles(): Promise<void> {
+  if (EXECUTED === null) {
+    console.log("--     B: the original files of the two executions are not here. Their CSV files equal the archived ones.");
+    return;
   }
-  return createHash("sha256").update(parts.join("\n")).digest("hex");
+  for (const id of [EXECUTED_0, EXECUTED_5]) {
+    const files = await listed<Artifact>(`/runs/${id}/artifacts`);
+    const wrong = files.filter(({ relative_path, sha256 }) =>
+      createHash("sha256").update(readFileSync(`${EXECUTED}/${relative_path ?? ""}`)).digest("hex") !== sha256);
+    check(`B: all ${files.length} original files of ${id} have their recorded hashes`, files.length === 85 && wrong.length === 0, wrong);
+  }
 }
 
 // --- All of it ---
 
-const cases = await get<List<Case>>(`/cases${LIST}`);
-for (const { id } of cases.items)
-  for (const run of (await get<List<Run>>(`/runs?case_id=${id}&limit=100&offset=0`)).items) {
-    runs.set(run.id, run);
-    caseOf.set(run.id, id);
-  }
-const before = live ? await records() : "";
-
-const [chromium = ""] = readdirSync("/ms-playwright").filter((name) => name.startsWith("chromium_headless_shell-"));
-// The container has no capabilities, which Chromium's own sandbox would need. It loads one page,
-// served by this repository, and has no route to the internet.
-const process_ = spawn(`/ms-playwright/${chromium}/chrome-headless-shell-linux64/chrome-headless-shell`, [
-  "--no-sandbox", "--disable-gpu", "--remote-debugging-port=0", "--user-data-dir=/tmp/chromium", "--window-size=1440,900", "about:blank",
-], { stdio: ["ignore", "ignore", "pipe"] });
-try {
-  const browser = await Browser.open(process_);
-  const { userAgent } = await browser.run(() => ({ userAgent: navigator.userAgent }));
-  Object.assign(observations, { mode, base, browser: userAgent, at: new Date().toISOString() });
-  await browser.size(1440);
+await report("evidence", async () => {
+  for (const { id } of await listed<Case>("/cases"))
+    for (const run of await listed<Run>(`/runs?case_id=${id}`)) {
+      runs.set(run.id, run);
+      caseOf.set(run.id, id);
+    }
+  const before = live ? await records() : "";
+  // This page may only read and compare. Anything else is stopped before it leaves the browser.
+  const browser = await Browser.open({ writes: false, script: `(${watch.toString()})(${look.toString()})` });
+  const hasExecuted = [EXECUTED_0, EXECUTED_5].every((id) => runs.has(id));
   const archived = await scenarioA(browser);
-  await inspected(browser);
-  const quiet = [...browser.complaints];
-  if (live) await scenarioB(browser, archived);
-  else console.log("--     B: not possible with recorded answers. Use the live mode.");
+  await readingInInspect(browser);
+  const single = (id: string, angle: 0 | 5): Inspected => ({
+    run: runs.get(id) as Run, caseId: caseOf.get(id) ?? "", angle, files: true,
+  });
+  await inspected(browser, single(ARCHIVED_0, 0));
+  await inspected(browser, single(ARCHIVED_5, 5));
+  await inspected(browser, { ...single(FAILED, 0), files: false });
+  if (hasExecuted) {
+    await executedFiles();
+    await inspected(browser, single(EXECUTED_0, 0));
+    await inspected(browser, single(EXECUTED_5, 5));
+  }
+  if (mode === "isolated") console.log("--     B: this temporary API has no executed run. Use recorded answers, or the live mode.");
+  else await scenarioB(browser, archived);
   await scenarioC(browser);
-  is("no error or policy violation in the console in A to C", [...quiet, ...browser.complaints], []);
+  is("no error, warning or policy violation in the console before D", browser.complaints, []);
+  // The files of the recorded synthetic run were not kept, which the browser reports as an error.
+  // The mode "outcomes" draws such files.
+  if (mode === "recorded") await inspected(browser, { ...single(SYNTHETIC, 5), files: false });
   await scenarioD(browser);
   const beforeE = browser.asked.length;
   const askedInE = await scenarioE(browser);
@@ -902,12 +659,5 @@ try {
   is("the page asks nobody but its own server", all.filter((r) => !r.url.startsWith(`${base}/`) && !r.url.startsWith("blob:")).map((r) => r.url), []);
   observe("requests", { comparisons: all.filter((r) => r.pair).length, all: all.length });
   observe("states watched", watchedStates);
-  if (live) is("the API lists the same records as before", await records(), before);
-} catch (error) {
-  check("the scenarios ran to the end", false, String(error));
-} finally {
-  process_.kill();
-  writeFileSync(`${out}/observations.json`, `${JSON.stringify(observations, null, 2)}\n`);
-}
-console.log(failures === 0 ? `PASS: ${mode}` : `FAILED: ${failures} checks, ${mode}`);
-process.exit(failures === 0 ? 0 : 1);
+  if (live) check("the API lists the same records as before", await records() === before);
+});
