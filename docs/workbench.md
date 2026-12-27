@@ -2,7 +2,8 @@
 
 A web interface to the [API](api.md), for one person on one computer. **Inspect** and
 [**Compare**](#comparison) only read. [**Review & Execute**](#review--execute) records projects,
-cases and draft proposals. Nothing in it can start a solver or record a decision.
+cases, proposals and decisions about their configurations. Nothing in it can start a solver or
+permit a run.
 
 ![The archived 5 degree run](images/workbench/archived-pressure.png)
 
@@ -125,7 +126,8 @@ its own colour scale, so the same colour can stand for different values.
 
 ### Review & Execute
 
-Choose or create a project and a case in it, then write a proposal. The header says **Local
+Choose or create a project and a case in it, write a proposal, have it checked, and approve or reject
+the configuration that came of it. The header says **Local
 development · unauthenticated**, because nobody signs in. The rules are in
 [ADR 0002](adr/0002-workbench-workflow.md).
 
@@ -134,17 +136,35 @@ development · unauthenticated**, because nobody signs in. The rules are in
 | Project, Case | Choose one, or create one. A new case uses the NACA 0012 template that the API lists. With none, or several versions, no case can be created. |
 | New proposal | Offers only the values, units and defaults of the case's template. An option that is not stated is not sent. The original request is kept word for word, and nothing interprets it. |
 | Proposals | Every proposal of the case with its status and decision, and the chosen one in full |
+| Check this draft | Asks the API to check it. A valid one gets a fixed configuration and waits for a decision, and replaces another one that waits. An invalid one is closed, with every reason. |
+| Configuration review | The revisions and their hashes, the values that change and those that stay the same with units, template defaults, reference values and axes, assumptions, warnings, and the hashes of the input files |
+| Decision | Approve or reject, with an optional comment |
 | Stored configurations | The revisions, which never change |
 
-A draft is not checked, approved or run. Checking a draft, decisions and executions are not in this
-view yet. Until then use the [API](api.md).
+A draft is not checked, approved or run. Executions are not in this view yet. Until then use the
+[API](api.md).
+
+**Decisions.** The current values are those the API compared with when it checked the proposal: the
+approved configuration, or the latest one if none was approved. The workbench shows the API's differences only if
+they are exactly those between the two stored configurations. Otherwise it says so, and nothing can be
+decided there.
+
+A decision needs a confirmation that names the decision, the proposal and all 64 digits of the
+configuration's hash. It is discarded if one of these changes, and after a refusal. The request has that
+hash, and the API refuses any other. The API records the decision under its own local label, so it does
+not show who decided.
+
+An approval covers one configuration. It ends the previous approval of the case and cancels attempts that no
+worker holds yet. It never permits a solver run. [That](execution.md) needs a plan, an authorisation and the
+approval typed at the terminal.
 
 The address contains the chosen project, case and proposal. Choosing another project or case clears
 what was chosen below it. Nothing is sent by opening a link, going back or refreshing.
 
 **Lost answers.** Each time a form is sent it gets a key of its own, and until the API answers nothing
 else can be sent from it. If the answer is lost, the workbench says that the outcome is unknown, reads the
-records again and shows a new one that has what was sent. **Send the same request again** repeats the
+records again and shows what they have now: a new record with what was sent, or the state of the proposal.
+Until that is settled, nothing else in the same case can be checked or decided. **Send the same request again** repeats the
 identical request with its key, so the API records it at most once. An open outcome is kept while you
 look at something else in the workbench, but not after the page is reloaded. Look at the lists first then.
 
@@ -262,7 +282,8 @@ in the working tree.
 | `src/useIntent.ts` | One change that a person asked for: its key, its outcome, and repeating it safely |
 | `src/template.ts` | The choices of a proposal, from the API's template |
 | `src/components/forms.tsx` | Fields, forms and the notice of an outcome |
-| `src/components/Workflow.tsx`, `Proposals.tsx` | Review & Execute |
+| `src/components/Workflow.tsx`, `Proposals.tsx`, `Review.tsx` | Review & Execute |
+| `src/review.ts` | What has to be in view before a decision, and whether it fits together |
 | `src/format.ts` | How values are written |
 | `src/evidence.ts` | Reads the CSV files and refuses malformed ones |
 | `src/plots.ts`, `src/view.ts` | What a chart shows, and zooming |

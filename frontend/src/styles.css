@@ -230,6 +230,10 @@ figcaption button { margin-left: auto; }
 .field [aria-invalid] { border-color: var(--bad); }
 .field label { font-size: 13px; font-weight: 600; }
 .optional { color: var(--muted); font-weight: 400; }
+.field .confirm { display: flex; align-items: flex-start; gap: 9px; max-width: 760px; font-weight: 400; overflow-wrap: anywhere; }
+.field .confirm input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; }
+.reviewing table { margin-top: 8px; }
+.reviewing .warnings, .reviewing section > .fields { max-width: 1000px; }
 .problem { margin-top: 3px; color: var(--bad); font-size: 13px; }
 .intent fieldset { display: grid; gap: 10px; min-width: 0; max-width: 1000px; margin: 8px 0 0; padding: 0; border: 0; }
 .parameters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px 20px; }
@@ -238,6 +242,7 @@ figcaption button { margin-left: auto; }
 .secondary { margin-top: 8px; padding: 4px 12px; border: 1px solid #9fb0c1; border-radius: 4px; background: #fff; }
 .secondary:hover { border-color: var(--teal); }
 .recorded { margin-top: 10px; padding: 9px 12px; border-left: 3px solid var(--good); background: var(--good-soft); overflow-wrap: anywhere; }
+.recorded.withheld { border-left-color: #b9770e; background: var(--warn-soft); }
 .actions { display: flex; flex-wrap: wrap; gap: 0 8px; }
 .error button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
 .reviewing .place { margin-top: 14px; }

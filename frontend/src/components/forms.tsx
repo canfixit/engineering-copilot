@@ -43,6 +43,10 @@ export function useFields<K extends string>(
   };
 }
 
+function Problem({ id, children }: { id: string; children: string }) {
+  return <p className="problem" id={id}><span aria-hidden="true">✕</span> {children}</p>;
+}
+
 function Labelled({ label, optional, hint, problem, children }: {
   label: string;
   optional: boolean;
@@ -57,7 +61,7 @@ function Labelled({ label, optional, hint, problem, children }: {
       <label htmlFor={id}>{label}{optional && <span className="optional"> (optional)</span>}</label>
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       {children({ id, "aria-describedby": described || undefined, "aria-invalid": problem ? true : undefined })}
-      {problem && <p className="problem" id={`${id}-problem`}><span aria-hidden="true">✕</span> {problem}</p>}
+      {problem && <Problem id={`${id}-problem`}>{problem}</Problem>}
     </div>
   );
 }
@@ -93,6 +97,24 @@ export function SelectField({ label, of, hint, optional = false, unset, options 
         </select>
       )}
     </Labelled>
+  );
+}
+
+/** A statement to confirm. It is confirmed only while the field holds exactly this `value`. */
+export function CheckField({ of, value, children }: { of: FieldState; value: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label className="confirm">
+        <input
+          type="checkbox" required checked={of.value === value}
+          aria-invalid={of.problem ? true : undefined} aria-describedby={of.problem ? `${id}-problem` : undefined}
+          onChange={(e) => { of.change(e.target.checked ? value : ""); }}
+        />
+        <span>{children}</span>
+      </label>
+      {of.problem && <Problem id={`${id}-problem`}>{of.problem}</Problem>}
+    </div>
   );
 }
 
@@ -143,14 +165,19 @@ export function IntentForm({ label, action, intent, blocked, onSubmit, children 
 export type Match = { id: string; label: string; open: () => void };
 
 /** What became of an intent. It gets the focus, because the button that sent it may be gone. */
-export function Outcome<B, T>({ of, what, done, current, matches, onRepeat, onDismiss }: {
+export function Outcome<B, T>({ of, what, done, current, matches = [], found, bad = false, onRepeat, onDismiss }: {
   of: Intent<B, T>;
   /** Such as "The project". */
   what: string;
   done: (value: T) => ReactNode;
   /** Whether the records were read again since. */
   current: boolean;
-  matches: Match[];
+  /** For a request that creates a record: the ones it could have created. */
+  matches?: Match[];
+  /** For a request that changes one: what the records say about it now. */
+  found?: string;
+  /** Whether what was recorded is bad news, such as a proposal that is invalid. */
+  bad?: boolean;
   onRepeat: () => void;
   onDismiss: () => void;
 }) {
@@ -171,7 +198,7 @@ export function Outcome<B, T>({ of, what, done, current, matches, onRepeat, onDi
       {of.state === "pending" && <p role="status" className="loading">Sending. Nothing else can be sent here until the API answers.</p>}
       {of.state === "refused" && <Failure title={`${what} was not recorded.`} error={of.error} />}
       {of.state === "done" && (
-        <div role="status" className="recorded">
+        <div role="status" className={bad ? "recorded withheld" : "recorded"}>
           {done(of.value)}
           {of.replayed && <p>The API had already recorded it, and repeated its first answer. Nothing was recorded twice.</p>}
         </div>
@@ -180,7 +207,8 @@ export function Outcome<B, T>({ of, what, done, current, matches, onRepeat, onDi
         <Failure title={`It is not known whether ${what.charAt(0).toLowerCase() + what.slice(1)} was recorded.`} error={of.error}>
           <p>
             {!current && "The records have not been read again yet. "}
-            {current && matches.length === 0 && "The records were read again and do not have it. It could still arrive. "}
+            {current && found}
+            {current && found === undefined && matches.length === 0 && "The records were read again and do not have it. It could still arrive. "}
             {current && matches.length > 0 && "The records were read again. This one is new and has what was sent: "}
           </p>
           {current && matches.length > 0 && (

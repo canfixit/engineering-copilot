@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // The proposals of one case: a new draft, all that were made before, and one of them in full.
-import { type Case, createProposal, loadProposals, type Proposal, type Template } from "../api/client";
+import type { ReactNode } from "react";
+
+import { type Case, type CaseRecords, createProposal, loadProposals, type Proposal, type Template } from "../api/client";
 import { at, entriesAt, numberAt, textAt, time, words } from "../format";
 import { chosenIn, type Choice, parametersOf, templateOf, type Understood, written } from "../template";
-import { useIntent } from "../useIntent";
+import { type Intent, useIntent } from "../useIntent";
 import { type Resource, useCurrent } from "../useResource";
 import { IntentForm, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
+import { act, type Act, Acted, Approved, CheckDraft, ConfigurationReview, Decide, Issues } from "./Review";
 import { Badge, Empty, Field, Fields, Hash, Loaded, LOCAL, Table, type Tone } from "./ui";
 
 // Approved is not green: it is about a configuration, and permits no run.
@@ -31,9 +34,12 @@ function isSent(proposal: Proposal, { parameters, original_request }: Body): boo
     entriesAt(proposal.requested_parameters).every(([name]) => name === "mesh" || at(parameters, name) !== undefined);
 }
 
-export function Proposals({ item, templates, recordsCurrent, chosen, onChoose }: {
+export function Proposals({ item, templates, listsCurrent, records, recordsCurrent, chosen, onChoose }: {
   item: Case;
   templates: Resource<Template[]>;
+  /** Of the projects, cases and templates. */
+  listsCurrent: boolean;
+  records: Resource<CaseRecords>;
   recordsCurrent: boolean;
   chosen: string | null;
   onChoose: (proposalId: string | null) => void;
@@ -41,6 +47,8 @@ export function Proposals({ item, templates, recordsCurrent, chosen, onChoose }:
   const { resource: proposals, current } = useCurrent(loadProposals, item.id);
   const { intent, completed, submit, repeat, dismiss } =
     useIntent<Body, Proposal>(`proposal:${item.id}`, (proposal) => { onChoose(proposal.id); });
+  // One for the whole case: a check or an approval also changes other proposals of it.
+  const decision = useIntent<Act, Proposal>(`configuration:${item.id}`, () => {});
   const all = proposals.state === "ready" ? proposals.value : [];
   const matches = intent.state === "unknown"
     ? all.filter((p) => !intent.request.known.includes(p.id) && isSent(p, intent.request.body)) : [];
@@ -68,7 +76,7 @@ export function Proposals({ item, templates, recordsCurrent, chosen, onChoose }:
               template={understood}
               sent={intent.state === "idle" || intent.state === "done" ? undefined : intent.request.body}
               state={intent.state}
-              current={current && recordsCurrent}
+              current={current && listsCurrent}
               onSubmit={(body) => { submit(createProposal, body, all.map((p) => p.id)); }}
             />
           ) : <Empty>No proposal can be written. {found && "problem" in found && found.problem}</Empty>}
@@ -87,7 +95,17 @@ export function Proposals({ item, templates, recordsCurrent, chosen, onChoose }:
           )}
         </Loaded>
       </section>
-      {selected && <Selected of={selected} choices={understood?.choices ?? []} />}
+      <Acted
+        of={decision.intent} all={all} current={current} chosen={chosen}
+        onRepeat={decision.repeat} onDismiss={decision.dismiss} onOpen={onChoose}
+      />
+      {selected && (
+        <Selected
+          key={selected.id} of={selected} choices={understood?.choices ?? []} all={all} records={records}
+          intent={decision.intent} current={current && recordsCurrent}
+          onSubmit={(of) => { decision.submit(act, of); }}
+        />
+      )}
     </>
   );
 }
@@ -201,7 +219,39 @@ function History({ of, choices, chosen, onChoose }: {
   );
 }
 
-function Selected({ of, choices }: { of: Proposal; choices: Choice[] }) {
+function Selected({ of, choices, all, records, intent, current, onSubmit }: {
+  of: Proposal;
+  choices: Choice[];
+  all: Proposal[];
+  records: Resource<CaseRecords>;
+  intent: Intent<Act, Proposal>;
+  current: boolean;
+  onSubmit: (of: Act) => void;
+}) {
+  const revision = of.proposed_revision;
+  const action = { proposal: of, all, intent, current, onSubmit };
+  return (
+    <>
+      <Request of={of} choices={choices}>
+        {of.status === "DRAFT" && <CheckDraft {...action} />}
+      </Request>
+      {revision && (
+        <ConfigurationReview of={of} records={records}>
+          {of.status === "AWAITING_APPROVAL" && (
+            // Another request, or another state of it, starts with nothing confirmed.
+            <Decide
+              key={intent.state === "idle" ? "" : `${intent.state} ${intent.request.key}`}
+              {...action} digest={revision.configuration_sha256}
+            />
+          )}
+        </ConfigurationReview>
+      )}
+      {of.status === "APPROVED" && <Approved proposal={of} current={current} />}
+    </>
+  );
+}
+
+function Request({ of, choices, children }: { of: Proposal; choices: Choice[]; children: ReactNode }) {
   const { decision, proposed_revision: revision } = of;
   const omitted = choices.filter(({ name }) => at(of.requested_parameters, name) === undefined);
   return (
@@ -216,11 +266,11 @@ function Selected({ of, choices }: { of: Proposal; choices: Choice[] }) {
       {of.status === "INVALID" && (
         <div className="withheld">
           <p>The API found this proposal invalid. It cannot be changed. Write a new one instead.</p>
-          <ul className="reasons">
-            {of.validation && (at(of.validation, "issues") as unknown[]).map((issue, i) =>
-              <li key={i}>{textAt(issue, "message") ?? JSON.stringify(issue)}</li>)}
-          </ul>
+          <Issues of={of} />
         </div>
+      )}
+      {of.status === "SUPERSEDED" && (
+        <p className="withheld">Another proposal of this case replaced this one. For this configuration, write a new proposal.</p>
       )}
       <div className="sides">
         <Fields>
@@ -254,6 +304,7 @@ function Selected({ of, choices }: { of: Proposal; choices: Choice[] }) {
       {of.original_request === null
         ? <Empty>None was recorded.</Empty>
         : <pre className="verbatim">{of.original_request}</pre>}
+      {children}
     </section>
   );
 }

@@ -9,7 +9,7 @@ import {
 import { review, select, type Steps } from "../selection";
 import { templateForNew } from "../template";
 import { useIntent, useSettled } from "../useIntent";
-import { RefreshContext, type Resource, useCurrent, useResource } from "../useResource";
+import { RefreshContext, type Resource, useCurrent } from "../useResource";
 import { Revisions } from "./Details";
 import { IntentForm, Outcome, TextField, textProblem, useFields } from "./forms";
 import { Proposals } from "./Proposals";
@@ -25,8 +25,8 @@ export function Workflow({ steps }: { steps: Steps }) {
       <main tabIndex={0}>
         <h2 className="title">Review & Execute</h2>
         <p className="lead">
-          Write down what should be simulated, as a proposal for one case. A draft checks nothing,
-          approves nothing and starts nothing.
+          Write down what should be simulated, as a proposal for one case. Have it checked, review the exact
+          configuration, and approve or reject it. Nothing here starts a solver or permits a run.
         </p>
         <p className="local"><strong>{LOCAL}.</strong> Anyone who uses this computer can record things here.</p>
         <Chosen steps={steps} />
@@ -253,13 +253,14 @@ function CaseWork({ project, item, templates, current, proposalId }: {
   current: boolean;
   proposalId: string | null;
 }) {
-  const records = useResource(loadCase, item.id);
+  const { resource: records, current: recordsCurrent } = useCurrent(loadCase, item.id);
   return (
     <>
       <p className="place">{project.name} <span aria-hidden="true">›</span> {item.name}</p>
       {item.description && <p>{item.description}</p>}
       <Proposals
-        item={item} templates={templates} recordsCurrent={current} chosen={proposalId}
+        item={item} templates={templates} listsCurrent={current} records={records} recordsCurrent={recordsCurrent}
+        chosen={proposalId}
         onChoose={(id) => { review({ projectId: project.id, caseId: item.id, proposalId: id }); }}
       />
       <section aria-label="Stored configurations">
