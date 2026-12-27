@@ -12,7 +12,7 @@ const expectMalformed = (read: () => unknown, message: RegExp) => {
 
 test("a history is read exactly", () => {
   const history = parseHistory(HISTORY);
-  expect(history.iteration).toHaveLength(200);
+  expect(history.iteration).toHaveLength(2000);
   expect(history.p[0]).toBe(1);
   expect(history.Cl.at(-1)).toBe(0.527213642142);
   expect(parseHistory(HISTORY.replaceAll("\n", "\r\n"))).toEqual(history);
@@ -23,11 +23,14 @@ test.each([
   ["a missing column", HISTORY.replace(",Cl,", ",lift,"), /column “Cl”/],
   ["a repeated column", HISTORY.replace(",Ux,", ",p,"), /column “p”/],
   ["no rows", `${HISTORY.split("\n")[0] ?? ""}\n`, /no rows/],
-  ["a truncated line", HISTORY.slice(0, -40), /Line 201 has/],
+  ["a truncated line", HISTORY.slice(0, -40), /Line 2001 has/],
   ["text for a number", HISTORY.replace("\n5,", "\n5x,"), /Line 6, column “iteration”/],
   ["NaN", HISTORY.replace(/\n5,[^,]+/, "\n5,nan"), /Line 6, column “p”/],
   ["an empty value", HISTORY.replace(/\n5,[^,]+/, "\n5,"), /Line 6, column “p”/],
-  ["a repeated iteration", HISTORY.replace("\n5,", "\n4,"), /out of order at line 6/],
+  ["a repeated iteration", HISTORY.replace("\n5,", "\n4,"), /Line 6 has iteration 4 instead of 5/],
+  ["a missing iteration", HISTORY.replace(/\n1946,.*/, ""), /Line 1947 has iteration 1947 instead of 1946/],
+  ["a missing start", HISTORY.replace(/\n1,.*/, ""), /Line 2 has iteration 2 instead of 1/],
+  ["a fractional iteration", HISTORY.replace("\n5,", "\n5.5,"), /Line 6 has iteration 5.5 instead of 5/],
 ])("a history with %s is refused completely", (_, text, message) => {
   expectMalformed(() => parseHistory(text), message);
 });

@@ -17,7 +17,7 @@ export type Plot = {
   full: View;
   guides: { y: number; label: string }[];
   markers: { x: number; y: number; label: string }[];
-  /** The recorded final window, if the chart is over iterations. */
+  /** The iterations of the recorded final window, if the history covers them. */
   window: Range | null;
   notes: string[];
 };
@@ -42,6 +42,12 @@ const series = (name: string, i: number, points: Point[]): Series => {
 
 /** Zero has no place on a logarithmic axis. */
 export const drawable = (y: number, axis: Axis) => !axis.log || y > 0;
+
+/** Points with nothing drawable on either side. No line reaches them, so they need a mark. */
+export const isolated = (points: Point[], axis: Axis): boolean[] => {
+  const drawn = points.map(({ y }) => drawable(y, axis));
+  return drawn.map((own, i) => own && !drawn[i - 1] && !drawn[i + 1]);
+};
 
 /** The height that holds everything drawn between two x values, or null if nothing is. */
 export function fit(of: Pick<Plot, "series" | "y" | "guides" | "markers">, x: Range, padded = true): Range | null {
@@ -69,12 +75,30 @@ function complete(plot: Omit<Plot, "full">, x: Range): Plot {
   return { ...plot, full: { x, y } };
 }
 
+/**
+ * The iterations the criteria were applied to, or why they cannot be shown. The last rows of a
+ * history are not a final window unless the assessment recorded one, for as many iterations.
+ */
+function finalWindow(last: number, assessment: Assessment): { range: Range } | { missing: string } {
+  if (entriesAt(assessment.final_window).length === 0)
+    return { missing: "This run has no assessed final window, so none is offered." };
+  const iterations = numberAt(assessment.criteria, "iterations");
+  const length = numberAt(assessment.criteria, "window");
+  if (iterations === null || length === null)
+    return { missing: "The assessment does not say which iterations its final window has, so none is offered." };
+  if (last !== iterations)
+    return {
+      missing: `The file ends at iteration ${exact(last)}, but the criteria were applied to ${exact(iterations)} iterations, so the final window is not offered.`,
+    };
+  return { range: [iterations - length + 1, iterations] };
+}
+
 export function historyPlot(id: "residuals" | "Cl" | "Cd", of: History, assessment: Assessment | null): Plot {
   const first = of.iteration[0] ?? 0;
   const last = of.iteration.at(-1) ?? 1;
   const points = (name: keyof History) =>
     of.iteration.map((x, i) => ({ x, y: of[name][i] ?? NaN }));
-  const length = numberAt(assessment?.criteria, "window");
+  const assessed = assessment && finalWindow(last, assessment);
   const names = id === "residuals" ? RESIDUALS : [id];
   const zeros = id === "residuals" ? RESIDUALS.reduce((n, r) => n + of[r].filter((v) => v <= 0).length, 0) : 0;
   return complete({
@@ -84,9 +108,12 @@ export function historyPlot(id: "residuals" | "Cl" | "Cd", of: History, assessme
     series: names.map((name, i) => series(name, i, points(name))),
     guides: [],
     markers: [],
-    window: length !== null && last - first >= length ? [last - length + 1, last] : null,
-    notes: zeros === 0 ? [] : [
-      `${exact(zeros)} recorded ${zeros === 1 ? "value is" : "values are"} zero or below and cannot be drawn on a logarithmic scale.`,
+    window: assessed && "range" in assessed ? assessed.range : null,
+    notes: [
+      ...(zeros === 0 ? [] : [
+        `${exact(zeros)} recorded ${zeros === 1 ? "value is" : "values are"} zero or below and cannot be drawn on a logarithmic scale.`,
+      ]),
+      ...(assessed && "missing" in assessed ? [assessed.missing] : []),
     ],
   }, last > first ? [first, last] : [first - 1, last + 1]);
 }

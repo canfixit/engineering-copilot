@@ -8,5 +8,15 @@ URL.revokeObjectURL = () => {};
 // jsdom's dialogs may lack these.
 HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 HTMLDialogElement.prototype.close = function () { this.open = false; };
+// jsdom lays nothing out, so nothing changes its size until a test calls `resized`.
+const observers = new Set<() => void>();
+export const resized = () => { observers.forEach((notify) => { notify(); }); };
+globalThis.ResizeObserver = class {
+  readonly #notify: () => void;
+  constructor(callback: ResizeObserverCallback) { this.#notify = () => { callback([], this); }; }
+  observe() { observers.add(this.#notify); }
+  unobserve() { observers.delete(this.#notify); }
+  disconnect() { observers.delete(this.#notify); }
+};
 beforeEach(() => { window.history.replaceState(null, "", "/"); });
 afterEach(cleanup);

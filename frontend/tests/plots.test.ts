@@ -5,7 +5,7 @@ import type { Assessment, Revision } from "../src/api/client";
 import { logTick, tick } from "../src/chartjs";
 import { parseHistory, parseWall } from "../src/evidence";
 import { fitted, historyPlot, wallPlot } from "../src/plots";
-import { archived0, archived5, body } from "./api";
+import { archived0, archived5, body, syntheticUnconverged } from "./api";
 import { HISTORY, WALL } from "./csv";
 
 const at5 = body(archived5.assessment) as Assessment;
@@ -29,11 +29,33 @@ test("residuals share a logarithmic axis, Cl and Cd have one each", () => {
 
 test("the final window has the recorded length", () => {
   expect(historyPlot("Cl", history, at5).window).toEqual([1901, 2000]);
-  expect(historyPlot("Cl", history, null).window).toBeNull();
   const plot = historyPlot("Cl", history, at5);
   const view = fitted(plot, [1901, 2000]);
   expect(view.x).toEqual([1901, 2000]);
   expect(view.y[1] - view.y[0]).toBeLessThan(1e-6);
+});
+
+const upTo = (last: number) =>
+  parseHistory(HISTORY.split("\n").slice(0, last + 1).join("\n"));
+
+test("an assessed window that did not converge is still offered", () => {
+  const unconverged = body(syntheticUnconverged.assessment) as Assessment;
+  expect(unconverged.numerical_convergence).toBe("not_converged");
+  expect(historyPlot("Cl", history, unconverged)).toMatchObject({ window: [1901, 2000], notes: [] });
+});
+
+test.each<[string, number, Partial<Assessment>, RegExp]>([
+  ["a short run was not assessed", 1950, { final_window: null }, /no assessed final window/],
+  ["a run barely longer than the window was not assessed", 101, { final_window: null }, /no assessed final window/],
+  ["a complete run was not assessed", 2000, { final_window: null }, /no assessed final window/],
+  ["the file is truncated", 1999, {}, /ends at iteration 1,999.*applied to 2,000 iterations/],
+  ["the assessment names no length", 2000, { criteria: { window: 100 } }, /does not say which iterations/],
+])("no final window is offered if %s, and the history stays", (_, last, changes, why) => {
+  const plot = historyPlot("Cl", upTo(last), { ...at5, ...changes });
+  expect(plot.window).toBeNull();
+  expect(plot.notes.join()).toMatch(why);
+  expect(plot.series[0]?.points).toHaveLength(last);
+  expect(plot.full.x).toEqual([1, last]);
 });
 
 test("zero residuals are reported and never replaced", () => {

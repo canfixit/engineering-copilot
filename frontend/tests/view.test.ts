@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "vitest";
 
-import { digitsFor, limit, nearest, pan, type Range, valueAt, zoom } from "../src/view";
+import { digitsFor, limit, nearest, pan, type Range, valueAt, within, zoom } from "../src/view";
 
 const near = (actual: Range, expected: Range) => {
   actual.forEach((v, i) => { expect(v / (expected[i] ?? NaN)).toBeCloseTo(1, 9); });
@@ -36,4 +36,10 @@ test("a narrow view reads more digits", () => {
   expect(digitsFor([-1.8, 1])).toBe(6);
   expect(digitsFor([0.01163589, 0.0116358906])).toBe(11);
   expect(digitsFor([1, 1 + 1e-13])).toBe(12);
+});
+
+test("the edge of a view belongs to it, also after panning there", () => {
+  const edge = pan([334.17, 1666.83], -50, [1, 2000]);
+  expect([0.99, 1, 1333, 1334].map((v) => within(v, edge))).toEqual([false, true, true, false]);
+  expect([1950, 1951, 1952].map((v) => within(v, [1951, 1951.9]))).toEqual([false, true, false]);
 });

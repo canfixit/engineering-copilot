@@ -42,8 +42,9 @@ const HISTORY = ["iteration", ...RESIDUALS, "Cl", "Cd"] as const;
 export function parseHistory(text: string): History {
   const cells = columns(text, HISTORY);
   const history = Object.fromEntries(HISTORY.map((n) => [n, numbers(cells[n], n)])) as History;
-  history.iteration.forEach((value, i, all) => {
-    if (i > 0 && value <= (all[i - 1] ?? 0)) throw malformed(`The iterations are out of order at line ${i + 2}.`);
+  // The solver's history counts 1, 2, 3. A line across a gap would claim what was not recorded.
+  history.iteration.forEach((value, i) => {
+    if (value !== i + 1) throw malformed(`Line ${i + 2} has iteration ${value} instead of ${i + 1}.`);
   });
   return history;
 }

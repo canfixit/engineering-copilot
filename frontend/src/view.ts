@@ -13,6 +13,12 @@ export function valueAt([low, high]: Range, fraction: number, log = false): numb
   return from(a + (b - a) * fraction, log);
 }
 
+/** Whether a value is visible. A view moved to the edge of the data may miss it by rounding. */
+export function within(value: number, [low, high]: Range): boolean {
+  const rounding = (high - low) * 1e-9;
+  return value >= low - rounding && value <= high + rounding;
+}
+
 /** Keep a range inside the full one, and wide enough for numbers to tell its ends apart. */
 export function limit(range: Range, full: Range, log = false): Range {
   const [min, max] = [to(full[0], log), to(full[1], log)];
