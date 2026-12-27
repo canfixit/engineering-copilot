@@ -65,10 +65,13 @@ class Browser {
   readonly #waiting = new Map<number, (message: Json) => void>();
   #next = 0;
   #session = "";
-  readonly asked: Asked[] = [];
+  /** Every request of the whole check. Only added to, so that the last checks see all of them. */
+  readonly #asked: Asked[] = [];
   readonly held: Asked[] = [];
   readonly complaints: string[] = [];
   stage: (request: Asked) => Staged | undefined = () => undefined;
+
+  get asked(): readonly Asked[] { return this.#asked; }
 
   private constructor(socket: WebSocket) {
     this.#socket = socket;
@@ -133,7 +136,7 @@ class Browser {
       path: pathname.replace(/^\/api\/v1/, "") + search,
       pair: question && `${question.reference_run_id ?? ""} ${question.other_run_id ?? ""}`,
     };
-    this.asked.push(request);
+    this.#asked.push(request);
     const staged = this.stage(request);
     if (staged === "hold") this.held.push(request);
     else if (staged === "offline") await this.#answer("Fetch.failRequest", { requestId: request.id, errorReason: "ConnectionRefused" });
@@ -400,7 +403,8 @@ async function open(browser: Browser, path: string): Promise<void> {
   await browser.send("Page.navigate", { url: base + path });
   await browser.until("the page", (wanted) => location.pathname + location.search === wanted && document.querySelector("main") !== null, path);
 }
-const posts = (browser: Browser) => browser.asked.filter((r) => r.method === "POST").map((r) => r.pair);
+/** The pairs that were asked for, from one place in the list of requests on. */
+const posts = (browser: Browser, from: number) => browser.asked.slice(from).filter((r) => r.method === "POST").map((r) => r.pair);
 
 /** Whether each chart has the colours of both runs in its pixels. */
 const painted = (browser: Browser) => browser.run(() =>
@@ -629,7 +633,8 @@ async function scenarioD(browser: Browser): Promise<void> {
   browser.stage = () => undefined;
 }
 
-async function scenarioE(browser: Browser): Promise<void> {
+/** Returns the pairs that each phase asked for, in order. */
+async function scenarioE(browser: Browser): Promise<(string | null)[]> {
   const [forward, reverse, failed] = [`${ARCHIVED_0} ${ARCHIVED_5}`, `${ARCHIVED_5} ${ARCHIVED_0}`, `${FAILED} ${ARCHIVED_5}`];
   await answerTo(ARCHIVED_0, ARCHIVED_5);
   await answerTo(ARCHIVED_5, ARCHIVED_0);
@@ -647,12 +652,13 @@ async function scenarioE(browser: Browser): Promise<void> {
   await open(browser, address(ARCHIVED_0, ARCHIVED_5));
   await outcome(browser, "compared");
   await loadedImages(browser, 2);
-  browser.asked.length = 0;
+  const beforeSwap = browser.asked.length;
   browser.stage = (request) => request.pair ? "hold" : undefined;
   await browser.click("Swap");
   await holding("the reverse", (held) => held.length === 1);
   await cleared("a swap");
-  is("E: a swap asks the API again, once, in the new order", posts(browser), [reverse]);
+  const swapped = posts(browser, beforeSwap);
+  is("E: a swap asks the API again, once, in the new order", swapped, [reverse]);
   const [first] = browser.held.splice(0);
   browser.stage = () => undefined;
   if (first) await browser.release(first);
@@ -665,7 +671,7 @@ async function scenarioE(browser: Browser): Promise<void> {
 
   // Three swaps that are each asked for, then some faster than their runs can be looked up, then
   // another run. Every answer is still on its way, and then they arrive in the opposite order.
-  browser.asked.length = 0;
+  const beforeRapid = browser.asked.length;
   browser.stage = (request) => request.pair ? "hold" : undefined;
   for (let i = 1; i <= 3; i += 1) {
     await browser.click("Swap");
@@ -675,7 +681,7 @@ async function scenarioE(browser: Browser): Promise<void> {
   await browser.choose("Reference run", "Case", caseOf.get(FAILED) ?? "");
   await browser.choose("Reference run", "Run", FAILED);
   await holding("the last pair", (held) => held.at(-1)?.pair === failed);
-  const asked = posts(browser);
+  const asked = posts(browser, beforeRapid);
   check("E: rapid switches ask for each pair in turn, the last one last", equal(asked.slice(0, 3), [forward, reverse, forward]) &&
     asked.slice(3, -1).every((pair) => pair === forward || pair === reverse), asked);
   await cleared("a rapid switch");
@@ -686,13 +692,13 @@ async function scenarioE(browser: Browser): Promise<void> {
   await outcome(browser, "withheld");
   await sleep(300);
   check("E: only the answer about the last pair counts", (await shownNow(browser)).outcome === "withheld", used);
-  observe("E rapid", { asked: posts(browser), stillWaitedFor: used.toReversed() });
+  observe("E rapid", { asked: posts(browser, beforeRapid), stillWaitedFor: used.toReversed() });
   await neverStale(browser, "E, swapped, switched rapidly and answered late");
 
   // Refresh, an error, a retry without an API, and a retry that succeeds.
   await open(browser, address(ARCHIVED_0, ARCHIVED_5));
   await loadedImages(browser, 2);
-  browser.asked.length = 0;
+  const beforeRefresh = browser.asked.length;
   browser.stage = (request) => request.pair ? "hold" : undefined;
   await browser.click("Refresh");
   await holding("the refresh", (held) => held.length === 1);
@@ -711,7 +717,8 @@ async function scenarioE(browser: Browser): Promise<void> {
   await browser.click("Try again", "[aria-labelledby=outcome]");
   await outcome(browser, "compared");
   await loadedImages(browser, 2);
-  is("E: a refresh and each retry ask the API again", posts(browser), Array(4).fill(forward));
+  const refreshed = posts(browser, beforeRefresh);
+  is("E: a refresh and each retry ask the API again", refreshed, Array(4).fill(forward));
 
   // An image that arrives after its pair is gone.
   const isImage = await imageTest(ARCHIVED_5, "pressure-aoa5.png");
@@ -741,6 +748,7 @@ async function scenarioE(browser: Browser): Promise<void> {
       stale(now) === null && now.charts.length === 4 && now.images.length === 0, now);
   }
   await neverStale(browser, "E, refreshed, failed, retried, late image and back");
+  return [...swapped, ...asked, ...refreshed];
 }
 
 async function imageTest(run: string, name: string): Promise<(request: Asked) => boolean> {
@@ -781,20 +789,20 @@ try {
   const { userAgent } = await browser.run(() => ({ userAgent: navigator.userAgent }));
   Object.assign(observations, { mode, base, browser: userAgent, at: new Date().toISOString() });
   await browser.size(1440);
-  const all: Asked[] = [];
-  const keep = () => { all.push(...browser.asked.splice(0)); };
   const archived = await scenarioA(browser);
   const quiet = [...browser.complaints];
-  keep();
   if (live) await scenarioB(browser, archived);
   else console.log("--     B: not possible with recorded answers. Use the live mode.");
   await scenarioC(browser);
   is("no error or policy violation in the console in A to C", [...quiet, ...browser.complaints], []);
-  keep();
   await scenarioD(browser);
-  keep();
-  await scenarioE(browser);
-  keep();
+  const beforeE = browser.asked.length;
+  const askedInE = await scenarioE(browser);
+  const all = browser.asked;
+  const audited = posts(browser, beforeE);
+  let next = 0;
+  for (const pair of audited) if (pair === askedInE[next]) next += 1;
+  is("the requests checked below include every comparison that E asked for", next, askedInE.length);
   const writes = all.filter((r) => r.method !== "GET" && !(r.method === "POST" && r.url === `${base}/api/v1/comparisons`));
   is("the page only reads and asks for comparisons", writes, []);
   is("the page asks nobody but its own server", all.filter((r) => !r.url.startsWith(`${base}/`) && !r.url.startsWith("blob:")).map((r) => r.url), []);
