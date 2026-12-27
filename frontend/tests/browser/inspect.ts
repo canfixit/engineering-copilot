@@ -106,8 +106,8 @@ async function histories(browser: Browser, label: string, artifact: Artifact, as
     await read("after a reset", 1);
     check(`${label}, ${name}: readings by keyboard are the values of the run's file, also in the final window, zoomed and reset`,
       wrong.length === 0, wrong);
-    // The stub writes the same numbers for several residuals, and the first of equal curves covers the others.
-    const covered = columns.filter((own, i) => columns.slice(0, i).some((earlier) => rows.every((row) => row[own] === row[earlier])));
+    // The stub writes the same numbers for several residuals, and the last of equal curves is drawn over the others.
+    const covered = columns.filter((own, i) => columns.slice(i + 1).some((later) => rows.every((row) => row[own] === row[later])));
     check(`${label}, ${name}: every curve is drawn${covered.length > 0 ? `, but for ${covered.join(", ")}, equal to another` : ""}`,
       columns.every((column, i) => covered.includes(column) || (colours[i] ?? 0) > 50), colours);
   }
