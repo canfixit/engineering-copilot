@@ -55,6 +55,20 @@ test("an attempt is requested only when asked, once, and is then selected", asyn
   expect(writes).toHaveLength(1);
 });
 
+test("the notice of a request stays true after the attempt was prepared", async () => {
+  const { answers } = open(atProposal, withAttempts());
+  answers["POST /executions"] = { status: 201, body: DONE.request.body };
+  await form("Request an attempt");
+  record(answers, "preparing");
+  await click("Request an attempt");
+  await selected();
+  record(answers, "awaiting");
+  await click("Refresh");
+  await (await region("Plan")).findByText("Plan SHA-256");
+  const notice = await region("Request about an attempt");
+  expect(notice.getByText(/was requested/).textContent).toBe(`Attempt ${ID} was requested. This prepared and started nothing.`);
+});
+
 test("a retry is a new attempt, and those before it stay on record", async () => {
   open(atProposal, withAttempts("cancelled", "rejected", "preparationFailed"));
   const part = await region("Attempts");

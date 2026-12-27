@@ -6,10 +6,14 @@
 # Never touches the development services.
 # Usage: scripts/test-web.sh [proxies]   proxies: only the checks with the stand-in
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 [[ $# == 0 || "$*" == proxies ]] || die 'Usage: scripts/test-web.sh [proxies]'
 cd "$root"
 work=$(mktemp -d)
-export COMPOSE_PROJECT_NAME="ec-web-check-$$" COMPOSE_ENV_FILES="$work/env" API_PORT=0 WEB_PORT=0
+COMPOSE_PROJECT_NAME=$(unique ec-web-check)
+export COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES="$work/env" API_PORT=0 WEB_PORT=0
+# The tags of an installation stay as they are.
+export API_IMAGE_TAG=$COMPOSE_PROJECT_NAME WEB_IMAGE_TAG=$COMPOSE_PROJECT_NAME
 web() { EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost" \
     docker compose --project-name "$COMPOSE_PROJECT_NAME-web" -f compose.web.yaml "$@"; }
 # Each proxy once more, on a network of its own where the stand-in is called "api".
@@ -18,9 +22,10 @@ lab() { EC_API_NETWORK=$lab WEB_DEV_PORT=0 \
     docker compose --project-name "$lab" -f compose.web.yaml --profile dev "$@"; }
 cleanup() {
     local status=$?
-    [[ ${#checking[@]} == 0 ]] || wait "${checking[@]}" || true  # They may still be starting containers.
+    [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
+    wait || true  # The checks and builds may still be making something.
     [[ $status == 0 ]] || { web logs --tail 40; docker compose logs --tail 20 api; } || true
-    # The projects, the networks, the stand-ins and the volume were created by this run.
+    # The projects, the networks, the stand-ins, the volume and the image tags were created by this run.
     for lab in "${labs[@]}"; do
         [[ $status == 0 ]] || lab logs --tail 20 || true
         lab down >/dev/null 2>&1 || true
@@ -29,11 +34,13 @@ cleanup() {
     done
     scripts/web.sh stop >/dev/null 2>&1 || true
     docker compose down --volumes >/dev/null 2>&1 || true
+    for image in api web web-dev; do docker image rm "engineering-copilot/$image:$COMPOSE_PROJECT_NAME" >/dev/null 2>&1 || true; done
     rm -rf -- "$work"
     exit "$status"
 }
 checking=()
 trap cleanup EXIT
+claim "$COMPOSE_PROJECT_NAME"
 pass() { echo "ok     $*"; }
 is() { [[ "$2" == "$3" ]] || die "$1: expected $3, found $2"; pass "$1"; }
 
@@ -140,6 +147,7 @@ check_proxy() { # check_proxy NAME ADDRESS
     passes_on 'HEAD' 'HEAD /api/v1/runs host=localhost body=' HEAD /api/v1/runs
     passes_on 'readiness' 'GET /health/ready host=localhost body=' GET /health/ready
     passes_on 'localhost' 'GET /api/v1/runs host=localhost body=' GET /api/v1/runs -H 'Host: localhost:8080'
+    passes_on 'LocalHost' 'GET /api/v1/runs host=localhost body=' GET /api/v1/runs -H 'Host: LocalHost:8080'
     [[ $bad != 0 ]] || pass "$proxy: passes on GET and HEAD, as localhost"
 
     # The one exception to reading. The body has to arrive unchanged.
@@ -178,9 +186,8 @@ check_proxy() { # check_proxy NAME ADDRESS
             -H "Host: $1" -H "Origin: $2" -H "Content-Type: $3" -d '{}' "${@:4}"
     }
     # Port 80 is the default, so a browser leaves it out of the origin.
-    # Vite's own check refuses a host name in capitals, which no browser sends.
-    [[ "$proxy" != nginx ]] || allows LocalHost:8080 http://localhost:8080 application/json
-    for row in 'localhost:8080 http://localhost:8080' 'localhost http://localhost' \
+    # A host name in capitals is the same name, and arrives as it was sent.
+    for row in 'localhost:8080 http://localhost:8080' 'LocalHost:8080 http://localhost:8080' 'LOCALHOST http://localhost' 'localhost http://localhost' \
         'localhost:80 http://localhost' 'localhost http://localhost:80' '127.0.0.1 http://127.0.0.1' \
         '127.0.0.1:1 http://127.0.0.1:1' 'localhost:65535 http://localhost:65535'; do
         allows "${row% *}" "${row#* }" application/json
@@ -199,7 +206,7 @@ check_proxy() { # check_proxy NAME ADDRESS
     nothing_received 'other paths are not passed on'
 
     # 403 is the development server's own answer to a foreign name, 400 to a malformed request.
-    for host in example.com localhost.example.com example.localhost localhost.. 127.0.0.2 192.0.2.1 0.0.0.0 '[::1]' \
+    for host in example.com LocalHost.example.com example.LocalHost localhost.example.com example.localhost localhost.. 127.0.0.2 192.0.2.1 0.0.0.0 '[::1]' \
         '[::1]:8080' 'localhost:x' 'localhost@example.com' 'file:x' 'x-extension:y' '127.1'; do
         refuses '421|403|400' GET /api/v1/runs -H "Host: $host"
     done
@@ -284,8 +291,9 @@ check_proxy() { # check_proxy NAME ADDRESS
         refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site: cross-site' -H 'Sec-Fetch-Site: same-origin'
         refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Origin: http://example.com' \
             -H 'X-Forwarded-Host: example.com' -H 'X-Forwarded-Proto: http' -H 'Forwarded: host=example.com;proto=http'
-        # nginx cannot tell an empty header from none. No browser sends one.
-        [[ "$proxy" == nginx ]] || refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site;'
+        refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site;'
+        refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site;' -H 'Sec-Fetch-Site: same-origin'
+        refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site: same-origin' -H 'Sec-Fetch-Site: same-origin'
     done
     refuses 403 POST /api/v1/projects -H 'Content-Type: application/json' -d '{}' -H 'Origin;'
     refuses 403 POST /api/v1/projects "${json[@]}" -H 'Host: localhost:8080'
@@ -349,7 +357,7 @@ start_proxy() { # start_proxy NETWORK SERVICE PORT NAME: one proxy with its own 
     docker network create --opt com.docker.network.bridge.enable_ip_masquerade=false "$lab" >/dev/null
     docker run --detach --name "$lab-api" --network "$lab" --network-alias api --read-only --cap-drop=ALL \
         --security-opt=no-new-privileges --user 10001:10001 --init \
-        "engineering-copilot/web-dev:${WEB_IMAGE_TAG:-dev}" node -e "$recorder" >/dev/null
+        "engineering-copilot/web-dev:$WEB_IMAGE_TAG" node -e "$recorder" >/dev/null
     lab up --detach --wait "$2" >/dev/null 2>&1 || die "$4 did not start"
     address=$(lab port "$2" "$3")
     for _ in {1..120}; do [[ "$(send GET /)" != 200 ]] || break; sleep .5; done

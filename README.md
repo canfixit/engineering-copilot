@@ -131,7 +131,7 @@ scripts/web.sh build
 scripts/web.sh up                # http://127.0.0.1:8080
 ```
 
-![Workbench with the archived 5 degree run](docs/images/workbench/archived-pressure.png)
+![Workbench with the archived 5 degree run](docs/images/workbench/archived-pressure.webp)
 
 [Workbench](docs/workbench.md) explains what it shows and how to develop it.
 

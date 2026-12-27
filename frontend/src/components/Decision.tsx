@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // The form of the two decisions that are recorded here: about a configuration, and about a plan.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { CheckField, IntentForm, isOpen, SelectField, TextField, textProblem, useFields } from "./forms";
 import { LOCAL } from "./ui";
 
 /**
  * Asks for a decision, and for a confirmation that names the decision, the record and the
- * digest. The confirmation is that text, so it is gone as soon as one of the three changes.
+ * digest. It is gone as soon as one of the three changes, and does not come back with it.
  */
 export function DecisionForm<D extends string>({ about, record, digest, choices, sent, intent, blocked, last, onSubmit }: {
   /** Such as "configuration". */
@@ -24,9 +24,10 @@ export function DecisionForm<D extends string>({ about, record, digest, choices,
   last: string;
   onSubmit: (decision: D, comment: { comment?: string }) => void;
 }) {
-  const confirmation = (decision: string) => `${decision} ${record.id} ${digest}`;
+  const inView = `${record.id} ${digest}`;
+  const confirmation = (decision: string) => `${decision} ${inView}`;
   const open = isOpen({ state: intent }) ? sent : undefined;
-  const { values, field, ready } = useFields(
+  const { values, field, change, ready } = useFields(
     {
       // After a refusal the decision has to be made again. Only the words are kept.
       decision: open?.decision ?? "",
@@ -39,6 +40,11 @@ export function DecisionForm<D extends string>({ about, record, digest, choices,
       confirmed: decision && confirmed !== confirmation(decision) ? "Confirm what you reviewed." : undefined,
     }),
   );
+  const [reviewed, setReviewed] = useState(inView);
+  if (reviewed !== inView) {
+    setReviewed(inView);
+    change({ confirmed: "" });
+  }
   const all = Object.keys(choices) as D[];
   const chosen = all.find((decision) => decision === values.decision);
   const title = about.charAt(0).toUpperCase() + about.slice(1);
@@ -58,7 +64,8 @@ export function DecisionForm<D extends string>({ about, record, digest, choices,
         is verified.
       </p>
       <SelectField
-        label="Decision" of={field("decision")} unset="Choose a decision"
+        label="Decision" unset="Choose a decision"
+        of={{ ...field("decision"), change: (decision) => { change({ decision, confirmed: "" }); } }}
         options={all.map((value) => ({ value, label: choices[value].label }))}
       />
       {chosen && choices[chosen].effect}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { IncomingMessage } from "node:http";
 import react from "@vitejs/plugin-react";
-import type { ProxyOptions } from "vite";
+import type { Plugin, ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
 
 const ID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
@@ -46,6 +46,17 @@ function refusal({ method, url = "", headersDistinct: headers }: IncomingMessage
   return write && !json ? 415 : undefined;
 }
 
+// Host names are not case-sensitive, but Vite's own check refuses "LocalHost" before the proxy sees it.
+// It gets this one name in the case it expects. Every other name stays as it is, for Vite to refuse.
+const anyCaseOfLocalhost: Plugin = {
+  name: "any-case-of-localhost",
+  configureServer({ httpServer }) {
+    httpServer?.prependListener("request", ({ headers }: IncomingMessage) => {
+      if (/^localhost(?::\d+)?$/i.test(headers.host ?? "")) headers.host = headers.host?.toLowerCase();
+    });
+  },
+};
+
 const api: ProxyOptions = {
   target: "http://api:8000",
   bypass(request, response) {
@@ -55,13 +66,14 @@ const api: ProxyOptions = {
       return false;
     }
     // The API repeats the check of a write, which needs the host name the browser used.
-    if (request.method !== "POST" || !WRITES.test(request.url ?? "")) request.headers.host = "localhost";
+    const isWrite = request.method === "POST" && WRITES.test(request.url ?? "");
+    request.headers.host = isWrite ? request.headersDistinct.host?.[0] : "localhost";
     return undefined;
   },
 };
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), anyCaseOfLocalhost],
   cacheDir: "/tmp/vite", // Everything else in the container is read-only.
   server: {
     cors: false, // Vite would let pages on every other local port read the answers.

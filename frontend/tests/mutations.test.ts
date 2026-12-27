@@ -104,6 +104,34 @@ test("an answer with another decision, or about another configuration, is no suc
   }
 });
 
+test("a check has to come back as invalid with its reasons, or as a configuration to review", async () => {
+  const invalid = bodyOf("validate-invalid") as { id: string; validation: object };
+  const waiting = bodyOf("validate-approved") as { validation: object };
+  const at = (id: string, body: unknown) => {
+    serve({ [`POST /proposals/${id}/validate`]: { status: 200, body } });
+    return validateProposal(id, sending).catch((e: unknown) => e);
+  };
+  expect(await at(invalid.id, invalid)).toEqual({ value: invalid, replayed: false });
+  for (const [id, body] of [
+    // The draft itself, as it was before the check, and what only a later decision makes of it.
+    [P, bodyOf("proposalApproved")],
+    [P, bodyOf("approve-approved")],
+    [P, { ...waiting, status: "SUPERSEDED" }],
+    [P, { ...waiting, validation: null }],
+    [P, { ...waiting, validation: { ...waiting.validation, valid: false } }],
+    [P, { ...waiting, differences: null }],
+    [P, { ...waiting, proposed_revision: null }],
+    [P, { ...waiting, proposed_revision_id: E }],
+    [invalid.id, { ...invalid, validation: null }],
+    [invalid.id, { ...invalid, validation: { ...invalid.validation, issues: [] } }],
+    [invalid.id, { ...invalid, status: "AWAITING_APPROVAL" }],
+  ] as const) {
+    const error = await at(id, body);
+    expect(error).toMatchObject({ code: "unexpected_response" });
+    expect(isUncertain(error)).toBe(true);
+  }
+});
+
 test("an answer about another plan, decision or state of an execution is no success", async () => {
   const { authorisation } = authorise.body;
   const other = "0".repeat(64);

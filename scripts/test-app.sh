@@ -4,21 +4,27 @@
 # restart, back up and restore. Never touches the development services or their data.
 # Usage: scripts/test-app.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 [[ $# == 0 ]] || die 'Usage: scripts/test-app.sh'
 cd "$root"
 work=$(mktemp -d)
-export COMPOSE_PROJECT_NAME="ec-check-$$" COMPOSE_ENV_FILES="$work/env" API_PORT=0
+COMPOSE_PROJECT_NAME=$(unique ec-check)
+# The tag of an installation stays as it is.
+export COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES="$work/env" API_PORT=0 API_IMAGE_TAG=$COMPOSE_PROJECT_NAME
 cleanup() {
     local status=$?
+    [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
     [[ $status == 0 ]] || docker compose logs --tail 40 || true
-    # This project, its volume and its files were all created by this run.
+    # This project, its volume, its image tag and its files were all created by this run.
     docker compose down --volumes >/dev/null 2>&1 || true
     docker compose --project-name "$COMPOSE_PROJECT_NAME-new" down --volumes >/dev/null 2>&1 || true
+    docker image rm "engineering-copilot/api:$API_IMAGE_TAG" >/dev/null 2>&1 || true
     [[ -z "${backup:-}" ]] || rm -f -- "$backup"
     rm -rf -- "$work"
     exit "$status"
 }
 trap cleanup EXIT
+claim "$COMPOSE_PROJECT_NAME"
 pass() { echo "ok     $*"; }
 
 scripts/app.sh init

@@ -168,6 +168,10 @@ database, as described above.
 | Review & Execute | `scripts/test-workflow.sh` | Every decision in Chromium through both proxies, lost answers, stale hashes, other websites, and that nothing starts without the typed approval |
 | Execution | `scripts/test-worker.sh` | Request to outcome, refusals, Ctrl-C, killed worker, outages, recovery, with a stub solver |
 
+`test-app.sh`, `test-web.sh` and `test-workflow.sh` give everything they make one name that is new for each run:
+Compose projects, containers, volumes, networks and image tags. If anything has that name already, they stop
+and remove nothing. The `dev` image tags of an installation stay as they are.
+
 API tests use a real PostgreSQL 17 in a separate Compose project with its data in
 memory. Each test gets its own database, and connects with the restricted role. None of
 the tests runs the solver.
