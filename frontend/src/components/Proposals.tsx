@@ -65,7 +65,7 @@ export function Proposals({ item, templates, listsCurrent, records, recordsCurre
         <Outcome
           of={intent}
           what="The draft"
-          done={(proposal) => <p>A draft was recorded, <code>{proposal.id}</code>. It has not been checked or approved.</p>}
+          done={(proposal) => <p>A draft was recorded, <code>{proposal.id}</code>. This checked and approved nothing.</p>}
           current={current}
           matches={matches.map((p) => ({ id: p.id, label: "the new draft", open: () => { onChoose(p.id); } }))}
           onRepeat={repeat}

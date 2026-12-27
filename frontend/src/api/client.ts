@@ -336,20 +336,35 @@ export function createProposal(body: Schemas["ProposalCreate"], sending: Sending
 }
 
 async function changeProposal(
-  proposalId: string, action: "validate" | "approve" | "reject", body: object, sending: Sending, more: Record<string, Check> = {},
+  proposalId: string, action: "validate" | "approve" | "reject", body: object, sending: Sending, expected: Check,
 ): Promise<Answered<Proposal>> {
-  const check = shaped({ ...PROPOSAL, id: exactly(proposalId), ...more });
-  return change(`/proposals/${segment(proposalId)}/${action}`, body, sending, 200, check);
+  const check = shaped({ ...PROPOSAL, id: exactly(proposalId) });
+  return change(`/proposals/${segment(proposalId)}/${action}`, body, sending, 200, (value) => check(value) && expected(value));
 }
+
+/**
+ * The two results of a check: invalid, with the reasons, or a configuration to review. A repeated
+ * answer is the first one, so it is one of these too. A draft that comes back says nothing.
+ */
+const isChecked: Check = (value) => isInvalid(value) || (isReviewable(value) && isObject(value) &&
+  isObject(value.proposed_revision) && value.proposed_revision.id === value.proposed_revision_id);
+const isInvalid = shaped({
+  status: exactly("INVALID"), proposed_revision: exactly(null), decision: exactly(null),
+  validation: shaped({ valid: exactly(false), issues: (value) => Array.isArray(value) && value.length > 0 && value.every(isObject) }),
+});
+const isReviewable = shaped({
+  status: exactly("AWAITING_APPROVAL"), differences: Array.isArray, decision: exactly(null),
+  validation: shaped({ valid: exactly(true) }),
+});
 
 /** The answer can be a proposal that is INVALID, with the reasons. */
 export function validateProposal(proposalId: string, sending: Sending): Promise<Answered<Proposal>> {
-  return changeProposal(proposalId, "validate", {}, sending);
+  return changeProposal(proposalId, "validate", {}, sending, isChecked);
 }
 
 /** The answer has to have this very decision, about the hash that was sent. */
 const decided = (decision: Schemas["Decision"], { configuration_sha256 }: Schemas["DecisionCreate"]) =>
-  ({ decision: shaped({ decision: exactly(decision), configuration_sha256: exactly(configuration_sha256) }) });
+  shaped({ decision: shaped({ decision: exactly(decision), configuration_sha256: exactly(configuration_sha256) }) });
 
 /** `configuration_sha256` is the hash that was reviewed. Never one that was calculated or read later. */
 export function approveProposal(proposalId: string, body: Schemas["DecisionCreate"], sending: Sending): Promise<Answered<Proposal>> {

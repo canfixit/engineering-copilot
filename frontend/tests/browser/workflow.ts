@@ -252,6 +252,22 @@ async function decide(browser: Browser, within: string, decision: string, button
   await browser.click(`${within} button`, button);
 }
 
+/** Confirm one decision, choose the other, and come back: the first confirmation must not. */
+async function reconsidered(browser: Browser, within: string, first: string, other: string, button: string): Promise<void> {
+  await settled(browser);
+  const from = browser.asked.length;
+  await browser.choose(within, "Decision", first);
+  await browser.click(`${within} .confirm`, (await browser.text(`${within} .confirm`) ?? "").trim());
+  const confirmed = () => browser.run((query) => document.querySelector<HTMLInputElement>(`${query} .confirm input`)?.checked, within);
+  const before = await confirmed();
+  await browser.choose(within, "Decision", other);
+  await browser.choose(within, "Decision", first);
+  is(`${button}: a confirmation is gone after choosing something else and coming back`, [before, await confirmed()], [true, false]);
+  await browser.click(`${within} button`, button);
+  await browser.says(within, "Confirm what you reviewed.");
+  is(`${button}: without a new one, nothing is sent`, writes(browser, from).length, 0);
+}
+
 // --- Scenarios ---
 
 async function created(browser: Browser): Promise<{ project: Project; item: Case }> {
@@ -361,6 +377,7 @@ async function configurations(browser: Browser, item: Case): Promise<{ approved:
   const digest = await checked(browser, first);
   await accessible(browser, "configuration review");
   await screenshot(browser, "configuration-review", part("Configuration review"), 1300);
+  await reconsidered(browser, DECIDE, "Approve", "Reject", "Approve this configuration");
   await sends(browser, "reject the configuration", `/proposals/${first}/reject`, { configuration_sha256: digest, comment: "Synthetic rejection" },
     () => decide(browser, DECIDE, "Reject", "Reject this configuration", "Synthetic rejection", digest));
   await status(browser, "Selected proposal", "Rejected");
@@ -485,6 +502,7 @@ async function attempts(browser: Browser, { approved, digest }: { approved: stri
     const direct = await terminal("launcher-directly", second);
     check("scripts/run-case.sh refuses a plan that nobody authorised", direct.exit !== 0 && direct.output.includes("No authorisation.json"), direct);
   });
+  await reconsidered(browser, DECIDE_PLAN, "Authorise", "Reject", "Authorise this plan");
   await sends(browser, "reject the plan", `/executions/${second}/reject`, { plan_sha256: plan, comment: "Synthetic rejection" },
     () => decide(browser, DECIDE_PLAN, "Reject", "Reject this plan", "Synthetic rejection", plan));
   await status(browser, "Selected attempt", "Rejected");

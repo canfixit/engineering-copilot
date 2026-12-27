@@ -95,6 +95,12 @@ test.each<[string, Edit, RegExp]>([
   ["has another manifest", (p) => { Object.assign(p.inputs ?? {}, { manifest_sha256: OTHER }); }, /The input manifest is not the one/],
   ["has an input that was not approved", (p) => { Object.assign(p.inputs?.files ?? {}, { "0/U": OTHER }); }, /The input files are not the ones/],
   ["lacks an approved input", (p) => { delete (p.inputs?.files as Record<string, string>)["0/U"]; }, /The input files are not the ones/],
+  ["has no mesh file", (p) => {
+    const files = Object.entries(p.inputs?.files ?? {}).filter(([path]) => !path.startsWith("constant/polyMesh/"));
+    Object.assign(p.inputs ?? {}, { files: Object.fromEntries(files) });
+  }, /The hash of the mesh file constant\/polyMesh\/points is missing/],
+  ["lacks one file of the mesh", (p) => { delete (p.inputs?.files as Record<string, string>)["constant/polyMesh/neighbour"]; },
+    /The hash of the mesh file constant\/polyMesh\/neighbour is missing/],
   ["has another origin", (p) => { Object.assign(p, { result_origin: "executed" }); }, /The origin of the result is not the one/],
   ["has a command this workbench does not know", (p) => { Object.assign(p.command ?? {}, { container: ["sh", "-c", "true"] }); }, /The command is not the one/],
   ["has other limits text", (p) => { Object.assign(p.command ?? {}, { limits: "--memory=4g; true" }); }, /The command is not the one/],
@@ -145,6 +151,12 @@ test("an authorisation needs a choice and a confirmation of the exact attempt an
   await userEvent.selectOptions(part.getByRole("combobox", { name: "Decision" }), "Reject");
   expect((await checkbox())?.checked).toBe(false);
   await click("Reject this plan");
+  expect(writes).toHaveLength(0);
+  // Nor does it come back with the first choice.
+  await userEvent.selectOptions(part.getByRole("combobox", { name: "Decision" }), "Authorise");
+  expect((await checkbox())?.checked).toBe(false);
+  await click("Authorise this plan");
+  expect(part.getByText("Confirm what you reviewed.")).toBeTruthy();
   expect(writes).toHaveLength(0);
 });
 
@@ -208,6 +220,13 @@ test("another plan under the same attempt has to be confirmed again", async () =
   answers[PLAN] = { status: 200, body: { ...planIn("awaiting"), plan_sha256: OTHER } };
   await click("Refresh");
   await waitFor(async () => { expect((await checkbox())?.closest("label")?.textContent).toContain(OTHER); });
+  expect((await checkbox())?.checked).toBe(false);
+  await click("Authorise this plan");
+  expect(writes).toHaveLength(0);
+  // The first one again is another change, and not what was confirmed before it.
+  record(answers, "awaiting");
+  await click("Refresh");
+  await waitFor(async () => { expect((await checkbox())?.closest("label")?.textContent).toContain(PLAN_SHA); });
   expect((await checkbox())?.checked).toBe(false);
   await click("Authorise this plan");
   expect(writes).toHaveLength(0);

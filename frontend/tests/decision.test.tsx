@@ -40,7 +40,8 @@ test("a draft is checked only when asked, after saying what that can replace", a
   await click("Check this draft");
   expect(writes.map(({ path, body }) => ({ path, body }))).toEqual([{ path: `/proposals/${DRAFT.id}/validate`, body: "{}" }]);
   const outcome = await region("Check and decision");
-  expect(outcome.getByText(/waits for a decision/).textContent).toContain(DRAFT.id);
+  // The notice stays, whoever decides about it later.
+  expect(outcome.getByText(/The API checked/).textContent).toBe(`The API checked proposal ${DRAFT.id} and found it valid. This decided nothing.`);
   expect(screen.queryByRole("form", { name: "Check this draft" })).toBeNull();
 });
 
@@ -183,6 +184,12 @@ test("an approval needs a choice and a confirmation of the exact proposal and di
   expect((await checkbox())?.checked).toBe(false);
   await click("Reject this configuration");
   expect(writes).toHaveLength(0);
+  // Nor does it come back with the first choice.
+  await userEvent.selectOptions(part.getByRole("combobox", { name: "Decision" }), "Approve");
+  expect((await checkbox())?.checked).toBe(false);
+  await click("Approve this configuration");
+  expect(part.getByText("Confirm what you reviewed.")).toBeTruthy();
+  expect(writes).toHaveLength(0);
 });
 
 test("an approval sends the reviewed hash once, and is shown as no permission to run", async () => {
@@ -252,6 +259,13 @@ test("another digest under the same proposal has to be confirmed again", async (
   record(answers, { ...WAITING, proposed_revision: { ...WAITING.proposed_revision as Revision, configuration_sha256: other } });
   await click("Refresh");
   await waitFor(async () => { expect((await checkbox())?.closest("label")?.textContent).toContain(other); });
+  expect((await checkbox())?.checked).toBe(false);
+  await click("Approve this configuration");
+  expect(writes).toHaveLength(0);
+  // The first one again is another change, and not what was confirmed before it.
+  record(answers, WAITING);
+  await click("Refresh");
+  await waitFor(async () => { expect((await checkbox())?.closest("label")?.textContent).toContain(DIGEST); });
   expect((await checkbox())?.checked).toBe(false);
   await click("Approve this configuration");
   expect(writes).toHaveLength(0);
@@ -348,6 +362,21 @@ test("a lost check is found by what became of the draft", async () => {
   expect(await screen.findByText("It is not known whether the check was recorded.")).toBeTruthy();
   expect(await screen.findByText(/The proposal has been checked, and is now awaiting approval/)).toBeTruthy();
   expect(writes).toHaveLength(1);
+});
+
+test("a draft that comes back from its check is no success, and the same request recovers the result", async () => {
+  const { answers } = open(at(DRAFT));
+  answers[`POST /proposals/${DRAFT.id}/validate`] = { status: 200, body: DRAFT };
+  await click("Check this draft");
+  expect(await screen.findByText("It is not known whether the check was recorded.")).toBeTruthy();
+  expect(screen.getByText("unexpected_response")).toBeTruthy();
+  answers[`POST /proposals/${DRAFT.id}/validate`] = { status: 200, body: CHECKED };
+  record(answers, CHECKED, { ...WAITING, status: "SUPERSEDED" });
+  await click("Send the same request again");
+  expect(await decision()).toBeTruthy();
+  expect(screen.queryByText(/It is not known/)).toBeNull();
+  expect(writes).toHaveLength(2);
+  expect(writes[1]).toMatchObject({ path: writes[0]?.path, key: writes[0]?.key, body: writes[0]?.body });
 });
 
 test.each([
