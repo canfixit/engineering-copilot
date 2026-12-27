@@ -6,8 +6,8 @@ Three parts share one set of engineering rules:
   approval, runs the solver and assesses results.
 - The **application** in `backend/` stores projects, configurations, decisions, executions
   and results in PostgreSQL. Its API cannot run a solver.
-- The **workbench** in `frontend/` shows those records in a browser. It can read them, and
-  ask the API to compare two runs. It cannot change anything.
+- The **workbench** in `frontend/` shows those records and asks the API to compare runs.
+  M10.5 adds a controlled local workflow for proposals and execution decisions.
 
 `scripts/worker.sh` joins them. It runs in the engineer's terminal, takes authorised
 executions from the database and passes them to the command-line workflow.
@@ -16,7 +16,7 @@ executions from the database and passes them to the command-line workflow.
 flowchart LR
     U[Engineer] -->|localhost| API
     U -->|localhost, browser| WEB[Workbench, nginx]
-    WEB -->|GET, HEAD, POST comparisons| API
+    WEB -->|Reads, comparison, ADR 0002 workflow| API
     U -->|terminal, typed approval| CLI[scripts/ and src/]
     subgraph Compose
         API[FastAPI] -->|ec_app role| DB[(PostgreSQL)]
@@ -76,17 +76,18 @@ the API could leave localhost.
 
 ## Workbench
 
-A React application, built to static files. nginx serves them and passes `GET` and `HEAD`
-requests for `/api/v1/` and `/health/ready` on to the API, and `POST /api/v1/comparisons`.
-The development server, Vite, applies the same rules. [Workbench](workbench.md) describes the
-interface.
+A React application, built to static files. nginx and the development server, Vite,
+share one policy. The [M10.4 implementation](reviews/M10.4-review.md) passes reads
+(`GET` and `HEAD` under `/api/v1/` and at `/health/ready`) and the comparison
+below. [ADR 0002](adr/0002-workbench-workflow.md) defines the M10.5 extension
+and its acceptance tests. [Workbench](workbench.md) describes the interface.
 
 | Decision | Reason |
 |---|---|
-| A proxy instead of CORS | The browser sees one origin, and the API needs no change. |
-| The proxy refuses every other method, with one exception | Read-only holds even if the interface has a defect. |
-| The exception is `POST /api/v1/comparisons` | The API is the only authority on whether two runs can be compared, and on the differences. It calculates them for each request and stores nothing. |
-| The proxy checks the host name | It replaces the `Host` header, so it has to repeat the API's protection against DNS rebinding. Vite's own check is not enough: it accepts any IP address and any name under `.localhost`. |
+| A same-origin proxy with CORS disabled | The browser uses one local origin. Direct API clients still need independent checks. |
+| Explicit raw POST targets | A new endpoint cannot become a workbench action by accident. |
+| Separate `POST /api/v1/comparisons` | The API alone decides eligibility and differences. It stores nothing. |
+| Check Host before any rewrite | Both proxies must preserve protection against DNS rebinding. Vite's default accepts other IP addresses and subdomains of localhost. |
 | `compose.web.yaml`, separate from `compose.yaml` | Execution plans bind `compose.yaml`. A change to the interface must not end an authorisation. |
 | Types generated from the API's OpenAPI description | The client cannot drift from the API unnoticed. A test compares them. |
 | Each part loads and fails on its own | A missing assessment does not hide the evidence, and nothing takes its place. |
@@ -100,10 +101,23 @@ trailing slash, an encoded character, `..`, a doubled slash, a full URL or a dif
 refused, even where a server would resolve it to the same endpoint. The host name has to be
 `localhost` or `127.0.0.1`, as for reading. A request that is refused never reaches the API.
 
-This does not open the way for other writes. Creating, approving, authorising and queueing are
-still refused, and each needs an architecture decision of its own. `scripts/test-web.sh` checks
-both proxies against a stand-in that records what it receives, and confirms with a temporary
-API that comparing changes no record.
+`scripts/test-web.sh` checks both proxies against a recording stand-in and confirms
+with a temporary API that comparing changes no record.
+
+### M10.5 local workflow
+
+ADR 0002 allows project and case creation, proposal drafting, validation and
+configuration decisions, then a separate execution request, plan decision, queue
+or cancellation. Validation supplies the revision. Standalone revision writes stay
+outside the workbench. Local decisions are unauthenticated. The API owns template
+choices, validation, state transitions, audit records and idempotent replay.
+
+Before enabling writes, require matching browser Origin and original Host including
+port, JSON even for empty actions, and independent protection at the published API.
+Direct nonbrowser clients retain the existing bodyless validate and queue calls.
+The browser submits only the configuration or plan digest the engineer reviewed.
+Queueing waits for a person at the worker terminal. ADR 0001 still requires typed
+approval for every launch and evidence-based recovery after interruption.
 
 ## Command-line workflow
 

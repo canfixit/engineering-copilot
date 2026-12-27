@@ -4,8 +4,8 @@ A small, reproducible OpenFOAM workflow for a mechanical engineer, built around 
 public NACA 0012 case. It is the engineering core for a planned AI-assisted
 simulation application. `backend/` holds its local API, which reviews configurations and
 executions and serves results but cannot run a solver. `scripts/worker.sh` launches
-authorised executions from a person's terminal. `frontend/` is a read-only web interface to
-the API. The AI is not started.
+authorised executions from a person's terminal. `frontend/` is the local workbench.
+The AI is not started.
 See `docs/architecture.md`, `docs/execution.md`, `docs/workbench.md` and `docs/roadmap.md`.
 
 ## Approval
@@ -55,12 +55,18 @@ See `docs/architecture.md`, `docs/execution.md`, `docs/workbench.md` and `docs/r
 
 ## Workbench
 
-- Keep `frontend/` read-only. Its proxies pass on `GET` and `HEAD`, and one other request:
-  `POST` on the literal path `/api/v1/comparisons`, which stores nothing. Any further
-  exception, decision or launch in the interface needs a new architecture decision.
-- Keep the rules in `frontend/nginx.conf` and `frontend/vite.config.ts` the same: the host
-  name is checked before it is replaced, and no other spelling of the comparison path is
-  accepted. `scripts/test-web.sh` checks both.
+- Follow [ADR 0002](docs/adr/0002-workbench-workflow.md). Keep GET and HEAD reads
+  and literal non-storing `POST /api/v1/comparisons`. Permit only the listed M10.5
+  workflow POSTs once the proxy and direct API controls pass. Any extension needs
+  a new ADR. Never give the interface worker or launch access.
+- Enforce identical raw targets, canonical IDs, original Host, same-origin and JSON
+  rules in `frontend/nginx.conf` and `frontend/vite.config.ts`. Test both with
+  `scripts/test-web.sh`. Keep legitimate direct nonbrowser clients working.
+- Show the unauthenticated local label. Use API template data and reviewed hashes.
+  Keep one idempotency key per intent and reconcile uncertain outcomes before acting.
+- For M10.5 check BOUND before edits. Stop for Haibin before changes affecting
+  pending authorisations. Use disposable isolated test databases only.
+  Codex alone maintains `docs/reviews/STATUS.md` from task handoffs.
 - Only the API decides whether two runs can be compared, and only it calculates differences.
 - Show only what the API returned. Never add sample values, restate engineering limits or
   calculate results in the browser. Say when something is missing, and why.
