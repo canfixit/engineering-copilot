@@ -211,6 +211,11 @@ figcaption button { margin-left: auto; }
 .source { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 2px 14px; }
 .viewer-head .of { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
 
+/* Fields of a comparison */
+.field-side { min-width: 0; }
+.field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 6px; }
+.field-head h4 { margin: 0; overflow-wrap: anywhere; }
+
 /* Right */
 .inspector { padding: 10px; }
 .panel { padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }

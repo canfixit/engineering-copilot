@@ -176,7 +176,7 @@ function FigureView({ figure, shown }: { figure: Figure; shown: Shown }) {
 }
 
 /** A figure with its provenance, which stays with it when it is expanded. */
-function Frame({ label, artifact, shown, note, children }: {
+export function Frame({ label, artifact, shown, note, children }: {
   label: string;
   artifact: Artifact;
   shown: Shown;
