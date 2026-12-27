@@ -2,8 +2,8 @@
 
 A web interface to the [API](api.md), for one person on one computer. **Inspect** and
 [**Compare**](#comparison) only read. [**Review & Execute**](#review--execute) records projects,
-cases, proposals and decisions about their configurations. Nothing in it can start a solver or
-permit a run.
+cases, proposals, attempts and the decisions about them. Nothing in it can start a solver. A person
+does that at a terminal, with an approval typed there.
 
 ![The archived 5 degree run](images/workbench/archived-pressure.png)
 
@@ -127,7 +127,8 @@ its own colour scale, so the same colour can stand for different values.
 ### Review & Execute
 
 Choose or create a project and a case in it, write a proposal, have it checked, and approve or reject
-the configuration that came of it. The header says **Local
+the configuration that came of it. Then request an [attempt](#attempts) to run it, and authorise or reject
+its plan. The header says **Local
 development · unauthenticated**, because nobody signs in. The rules are in
 [ADR 0002](adr/0002-workbench-workflow.md).
 
@@ -141,8 +142,13 @@ development · unauthenticated**, because nobody signs in. The rules are in
 | Decision | Approve or reject, with an optional comment |
 | Stored configurations | The revisions, which never change |
 
-A draft is not checked, approved or run. Executions are not in this view yet. Until then use the
-[API](api.md).
+| Attempts | Every attempt with the approved configuration, and the request for another one |
+| Selected attempt | What it waits for, with the command for the terminal, the recorded reason, the worker, and cancelling |
+| Recorded run | Origin, outcome, numerical convergence and physical validation, each on its own, and the way to **Inspect** |
+| Plan | Everything an authorisation covers, with complete hashes, and the decision about it or the queue |
+| Attempt events | Every recorded change of state |
+
+A draft is not checked, approved or run.
 
 **Decisions.** The current values are those the API compared with when it checked the proposal: the
 approved configuration, or the latest one if none was approved. The workbench shows the API's differences only if
@@ -158,18 +164,55 @@ An approval covers one configuration. It ends the previous approval of the case 
 worker holds yet. It never permits a solver run. [That](execution.md) needs a plan, an authorisation and the
 approval typed at the terminal.
 
-The address contains the chosen project, case and proposal. Choosing another project or case clears
+The address contains the chosen project, case, proposal and attempt. Choosing another project or case clears
 what was chosen below it. Nothing is sent by opening a link, going back or refreshing.
 
 **Lost answers.** Each time a form is sent it gets a key of its own, and until the API answers nothing
 else can be sent from it. If the answer is lost, the workbench says that the outcome is unknown, reads the
 records again and shows what they have now: a new record with what was sent, or the state of the proposal.
-Until that is settled, nothing else in the same case can be checked or decided. **Send the same request again** repeats the
+Until that is settled, nothing else in the same case can be checked, decided, requested, queued or cancelled. **Send the same request again** repeats the
 identical request with its key, so the API records it at most once. An open outcome is kept while you
 look at something else in the workbench, but not after the page is reloaded. Look at the lists first then.
 
 The proxies pass these requests on only from the workbench's own page. If one refuses, with status 403,
 405, 415 or 421, nothing is recorded.
+
+#### Attempts
+
+An attempt is what the API calls an execution. One goes through these steps, and the
+[three decisions](execution.md#approvals) among them are separate:
+
+| Step | Who | Where |
+|---|---|---|
+| Request an attempt for the approved configuration | You | Workbench |
+| `scripts/worker.sh prepare <id>`: mesh and plan, no flow solver | You | Terminal |
+| Review the plan, then **authorise** or **reject** it | You | Workbench |
+| Queue the authorised attempt | You | Workbench |
+| `scripts/worker.sh run <id>`, and the **approval typed** there | You | Terminal |
+| Checks, solver, assessment and records | Worker | Terminal |
+| Inspect the recorded run | You | Workbench |
+
+The workbench shows these commands as text, with the ID of the attempt. It cannot run them, and it knows
+nothing about the typed approval but what the worker records afterwards.
+
+**Plan.** It is shown only if it belongs to this attempt: the execution, case, proposal, configuration, approval,
+image, mesh, manifest, solver and origin have to be the recorded ones, the input files those of the approved
+configuration, and the commands the known ones. Otherwise the workbench names the first difference, and
+the plan cannot be authorised, rejected or queued there. The confirmation names the decision, the execution and all 64
+digits of the plan's hash. It works like the one for a configuration.
+
+**Following it.** While an attempt is unfinished, the workbench looks at it every 10 seconds, and reads everything
+again only if it changed. It shows the recorded state and the last sign of the worker. It has no progress bar
+and no estimate, because nothing records that. How far a solver is can be seen only at its terminal.
+
+**Cancelling** is possible until a worker claims the attempt for launch. After that, press Ctrl-C at the worker's
+terminal. If the worker is faster, the API refuses the cancellation.
+
+**Retrying.** A failed, rejected or cancelled attempt is never launched again. A retry is a new attempt with a new plan,
+authorisation and typed approval. Only one can be unfinished for a configuration.
+
+A completed attempt means that the solver ended and its evidence matches the plan. Convergence is stated
+separately, and nothing here is physical validation.
 
 ### Missing data
 
@@ -282,8 +325,11 @@ in the working tree.
 | `src/useIntent.ts` | One change that a person asked for: its key, its outcome, and repeating it safely |
 | `src/template.ts` | The choices of a proposal, from the API's template |
 | `src/components/forms.tsx` | Fields, forms and the notice of an outcome |
-| `src/components/Workflow.tsx`, `Proposals.tsx`, `Review.tsx` | Review & Execute |
-| `src/review.ts` | What has to be in view before a decision, and whether it fits together |
+| `src/components/Workflow.tsx`, `Proposals.tsx`, `Review.tsx`, `Attempts.tsx`, `PlanReview.tsx` | Review & Execute |
+| `src/components/Decision.tsx` | The form of both decisions, with the confirmation |
+| `src/review.ts`, `src/plan.ts` | What has to be in view before a decision, and whether it fits together |
+| `src/terminal.ts` | The only commands that are shown for the terminal |
+| `src/shape.ts` | Checks of what an answer contains |
 | `src/format.ts` | How values are written |
 | `src/evidence.ts` | Reads the CSV files and refuses malformed ones |
 | `src/plots.ts`, `src/view.ts` | What a chart shows, and zooming |

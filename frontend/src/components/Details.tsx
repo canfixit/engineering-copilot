@@ -206,7 +206,7 @@ function Events({ runId }: { runId: string }) {
 }
 
 /** Any recorded structure, complete and unedited. */
-function Tree({ value }: { value: unknown }) {
+export function Tree({ value }: { value: unknown }) {
   if (value === null || value === undefined) return <span className="missing">{MISSING}</span>;
   if (typeof value !== "object") return <>{typeof value === "string" ? value : JSON.stringify(value)}</>;
   if (Array.isArray(value) && value.every((v) => typeof v !== "object")) return <>{value.join(", ")}</>;

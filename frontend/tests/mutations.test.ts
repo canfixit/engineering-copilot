@@ -25,6 +25,7 @@ import {
   validateProposal,
 } from "../src/api/client";
 import { answered, bodyOf, EXCHANGES, failed, LIST, page, serve, withWorkflow, writes } from "./api";
+import { attemptIn, DONE, planIn } from "./attempts";
 
 const signal = new AbortController().signal;
 const sending: Sending = { key: "2b0a3a36-4b6e-4d0c-a5df-0b9b3a1f8d11", signal };
@@ -42,6 +43,9 @@ const proposal = {
   parameters: { angle_of_attack: { value: 5, unit: "deg" as const } },
 };
 const execution = bodyOf("execution") as object;
+// These were recorded in another installation, with the stub.
+const { authorise, reject, queue, cancel } = DONE;
+const [A, B] = [attemptIn("authorised").id, attemptIn("rejected").id];
 const table: [string, () => Promise<Answered<unknown>>, string, object, number, unknown][] = [
   ["createProject", () => createProject(project, sending), "/projects", project, 201, bodyOf("project")],
   ["createCase", () => createCase(newCase, sending), "/cases", newCase, 201, bodyOf("case")],
@@ -52,12 +56,12 @@ const table: [string, () => Promise<Answered<unknown>>, string, object, number, 
   ["rejectProposal", () => rejectProposal(R, { configuration_sha256: SHA, comment: "No" }, sending),
     `/proposals/${R}/reject`, { configuration_sha256: SHA, comment: "No" }, 200, bodyOf("reject-rejected")],
   ["requestExecution", () => requestExecution({ proposal_id: P }, sending), "/executions", { proposal_id: P }, 201, execution],
-  ["authoriseExecution", () => authoriseExecution(E, { plan_sha256: SHA }, sending),
-    `/executions/${E}/authorise`, { plan_sha256: SHA }, 200, execution],
-  ["rejectExecution", () => rejectExecution(E, { plan_sha256: SHA }, sending),
-    `/executions/${E}/reject`, { plan_sha256: SHA }, 200, execution],
-  ["queueExecution", () => queueExecution(E, sending), `/executions/${E}/queue`, {}, 200, execution],
-  ["cancelExecution", () => cancelExecution(E, {}, sending), `/executions/${E}/cancel`, {}, 200, bodyOf("cancelled")],
+  ["authoriseExecution", () => authoriseExecution(A, authorise.request, sending),
+    `/executions/${A}/authorise`, authorise.request, 200, authorise.body],
+  ["rejectExecution", () => rejectExecution(B, reject.request, sending),
+    `/executions/${B}/reject`, reject.request, 200, reject.body],
+  ["queueExecution", () => queueExecution(A, sending), `/executions/${A}/queue`, {}, 200, queue.body],
+  ["cancelExecution", () => cancelExecution(A, cancel.request, sending), `/executions/${A}/cancel`, cancel.request, 200, cancel.body],
 ];
 
 test.each(table)("%s sends one JSON request with its key", async (_, send, path, body, status, answer) => {
@@ -100,9 +104,30 @@ test("an answer with another decision, or about another configuration, is no suc
   }
 });
 
+test("an answer about another plan, decision or state of an execution is no success", async () => {
+  const { authorisation } = authorise.body;
+  const other = "0".repeat(64);
+  for (const [path, send, answer] of [
+    ["authorise", () => authoriseExecution(A, authorise.request, sending), { ...authorise.body, authorisation: null }],
+    ["authorise", () => authoriseExecution(A, authorise.request, sending), { ...authorise.body, plan_sha256: other }],
+    ["authorise", () => authoriseExecution(A, authorise.request, sending),
+      { ...authorise.body, authorisation: { ...authorisation, plan_sha256: other } }],
+    ["authorise", () => authoriseExecution(A, authorise.request, sending),
+      { ...authorise.body, authorisation: { ...authorisation, decision: "rejected" } }],
+    ["authorise", () => authoriseExecution(A, authorise.request, sending), { ...authorise.body, status: "QUEUED" }],
+    ["queue", () => queueExecution(A, sending), authorise.body],
+    ["cancel", () => cancelExecution(A, {}, sending), queue.body],
+  ] as const) {
+    serve({ [`POST /executions/${A}/${path}`]: { status: 200, body: answer } });
+    const error: unknown = await send().catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "unexpected_response" });
+    expect(isUncertain(error)).toBe(true);
+  }
+});
+
 test.each([
   ["validate", () => validateProposal(P, sending), `/proposals/${P}/validate`, (bodyOf("validate-approved") as object)],
-  ["queue", () => queueExecution(E, sending), `/executions/${E}/queue`, execution],
+  ["queue", () => queueExecution(A, sending), `/executions/${A}/queue`, queue.body],
 ])("%s sends the JSON object {}, never an empty body", async (_, send, path, answer) => {
   serve({ [`POST ${path}`]: { status: 200, body: answer } });
   await send();
@@ -178,13 +203,12 @@ test("executions are read with their events, and a plan that is not ready is mis
   expect((await loadExecution(E, signal)).status).toBe("PREPARING");
   expect((await loadExecutionEvents(E, signal)).map((e) => e.to_status)).toEqual(["PREPARING"]);
   expect(await loadPlan(E, signal)).toBeNull();
-  // Made up for this test. The recorded execution was never prepared.
-  const plan = { execution_id: E, plan_sha256: SHA, plan: { schema: 1 } };
-  serve({ [`/executions/${E}/plan`]: { status: 200, body: plan } });
-  expect(await loadPlan(E, signal)).toEqual(plan);
+  const plan = planIn("awaiting");
+  serve({ [`/executions/${plan.execution_id}/plan`]: { status: 200, body: plan } });
+  expect(await loadPlan(plan.execution_id, signal)).toEqual(plan);
   for (const change of [{ execution_id: P }, { plan_sha256: "x" }, { plan: null }]) {
-    serve({ [`/executions/${E}/plan`]: { status: 200, body: { ...plan, ...change } } });
-    await expect(loadPlan(E, signal)).rejects.toMatchObject({ code: "unexpected_response" });
+    serve({ [`/executions/${plan.execution_id}/plan`]: { status: 200, body: { ...plan, ...change } } });
+    await expect(loadPlan(plan.execution_id, signal)).rejects.toMatchObject({ code: "unexpected_response" });
   }
   serve({ [`/executions/${E}`]: { status: 200, body: { ...EXCHANGES.execution.body as object, id: P } } });
   await expect(loadExecution(E, signal)).rejects.toMatchObject({ code: "unexpected_response" });

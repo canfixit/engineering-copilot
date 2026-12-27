@@ -19,7 +19,7 @@ approval. The AI part does not exist yet.
 | Plots and ParaView views, all in Docker | GPU acceleration, production deployment |
 | [Local API](#application-api): proposals, decisions, evidence, comparison | Unattended solver runs |
 | [Controlled execution](docs/execution.md): plan, authorisation, worker, recorded outcome | |
-| [Workbench](docs/workbench.md): web interface to runs, evidence and comparisons of two runs, and to proposals and decisions about them | |
+| [Workbench](docs/workbench.md): web interface to runs, evidence and comparisons of two runs, and to proposals, execution plans and decisions about them | |
 
 | Pressure, 5° | Speed, 5° |
 |---|---|
@@ -103,11 +103,11 @@ scripts/app.sh import-baseline   # verify and import the results above
 scripts/app.sh stop              # the data is kept
 ```
 
-An approved configuration can be run once it has been requested through the API:
+An approved configuration can be run once that has been requested in the workbench or through the API:
 
 ```bash
 scripts/worker.sh prepare        # mesh it and write an execution plan to review
-scripts/worker.sh run            # after authorising and queueing the plan in the API
+scripts/worker.sh run            # after authorising and queueing the plan
 ```
 
 The second command must be run from a terminal and asks for the same typed approval as
@@ -122,9 +122,9 @@ explains proposals, approvals and withheld comparisons, and the
 
 ### Workbench
 
-A web interface to the same records. It can record projects, cases, proposals and the
-decision about a configuration, but no run. It can also ask the API to compare two runs, which stores nothing. It needs the
-API above.
+A web interface to the same records. It can record projects, cases, proposals, requests for an
+execution, and the decisions about a configuration and a plan. It cannot start a solver. It can also ask the API to
+compare two runs, which stores nothing. It needs the API above.
 
 ```bash
 scripts/web.sh build
@@ -230,7 +230,7 @@ condition was corrected, and pre-launch verification now checks for it.
 
 ## Next steps
 
-A mesh-independence study, comparison with experiment, and reviews in the workbench. See the
+A mesh-independence study and comparison with experiment. See the
 [roadmap](docs/roadmap.md).
 
 ## Licence

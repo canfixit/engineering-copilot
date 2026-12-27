@@ -11,7 +11,7 @@ import { templateForNew } from "../template";
 import { useIntent, useSettled } from "../useIntent";
 import { RefreshContext, type Resource, useCurrent } from "../useResource";
 import { Revisions } from "./Details";
-import { IntentForm, Outcome, TextField, textProblem, useFields } from "./forms";
+import { IntentForm, NOT_CURRENT, Outcome, TextField, textProblem, useFields } from "./forms";
 import { Proposals } from "./Proposals";
 import { Empty, Loaded, LOCAL } from "./ui";
 
@@ -26,7 +26,8 @@ export function Workflow({ steps }: { steps: Steps }) {
         <h2 className="title">Review & Execute</h2>
         <p className="lead">
           Write down what should be simulated, as a proposal for one case. Have it checked, review the exact
-          configuration, and approve or reject it. Nothing here starts a solver or permits a run.
+          configuration, and approve or reject it. Then ask for an attempt, and authorise or reject its plan. Nothing here
+          starts a solver: a person does that at the terminal, with an approval typed there.
         </p>
         <p className="local"><strong>{LOCAL}.</strong> Anyone who uses this computer can record things here.</p>
         <Chosen steps={steps} />
@@ -68,7 +69,7 @@ function Chosen({ steps }: { steps: Steps }) {
       {branch && item && (
         <CaseWork
           key={item.id} project={branch.project} item={item} templates={templates}
-          current={current && templatesCurrent} proposalId={steps.proposalId}
+          current={current && templatesCurrent} proposalId={steps.proposalId} executionId={steps.executionId}
         />
       )}
     </>
@@ -103,7 +104,6 @@ function Chooser({ label, items, chosen, onChoose }: {
   );
 }
 
-const NOT_CURRENT = "The records are being read. Nothing can be sent until they have been.";
 type NewRecord = { name: string; description?: string | null };
 /** The two fields that a new project and a new case have in common. */
 function useNewRecord(sent: NewRecord | undefined) {
@@ -246,12 +246,13 @@ function NewCase({ template, projectId, sent, state, current, onSubmit }: {
   );
 }
 
-function CaseWork({ project, item, templates, current, proposalId }: {
+function CaseWork({ project, item, templates, current, proposalId, executionId }: {
   project: Project;
   item: Case;
   templates: Resource<Template[]>;
   current: boolean;
   proposalId: string | null;
+  executionId: string | null;
 }) {
   const { resource: records, current: recordsCurrent } = useCurrent(loadCase, item.id);
   return (
@@ -260,8 +261,10 @@ function CaseWork({ project, item, templates, current, proposalId }: {
       {item.description && <p>{item.description}</p>}
       <Proposals
         item={item} templates={templates} listsCurrent={current} records={records} recordsCurrent={recordsCurrent}
-        chosen={proposalId}
-        onChoose={(id) => { review({ projectId: project.id, caseId: item.id, proposalId: id }); }}
+        chosen={{ proposalId, executionId }}
+        onChoose={(id, attemptId) => {
+          review({ projectId: project.id, caseId: item.id, proposalId: id, executionId: attemptId ?? null });
+        }}
       />
       <section aria-label="Stored configurations">
         <h3>Stored configurations</h3>

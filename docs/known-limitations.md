@@ -54,9 +54,9 @@ workbench's own proxy is also localhost only. It passes on reading, the request 
 runs, and the writes listed in [ADR 0002](adr/0002-workbench-workflow.md) if they come from its
 own page. That stops other websites, not other programs.
 
-**The workbench shows recorded runs, and comparisons of two of them.** Proposals, plans and
-decisions are in the API alone. An execution that never launched a solver, or has not ended, has
-no run and does not appear.
+**The workbench cannot prepare, launch, stop or recover an execution.** It records requests and
+decisions, and shows the commands for the terminal. An execution that never launched a solver, or has
+not ended, has no run. It appears in Review & Execute, not in Inspect or Compare.
 
 **Runs from the application have no pressure or velocity image.** The worker draws residuals,
 forces and surface data. Only the archived runs have field images. The workbench says so.
