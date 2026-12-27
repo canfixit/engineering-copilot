@@ -156,6 +156,22 @@ test("zoom, final window, hidden curves and the expanded chart work as for one r
   expect(cl.getByRole<HTMLButtonElement>("button", { name: "Reset" }).disabled).toBe(true);
 });
 
+test("the final window fits the curves that are shown, so that one run's changes can be seen", async () => {
+  compare(archived0, archived5);
+  const cl = await figure(CL);
+  await userEvent.click(cl.getByRole("button", { name: "Reference, 0°" }));
+  await userEvent.click(cl.getByRole("button", { name: "Final window" }));
+  expect(on(CL).view?.x).toEqual([1901, 2000]);
+  // In history-5.csv, Cl is 0.5272 throughout iterations 1901 to 2000.
+  expect(on(CL).view?.y[0]).toBeGreaterThan(0.527);
+  expect(on(CL).view?.y[1]).toBeLessThan(0.528);
+  // Showing the other run again does not move the view. The button fits both.
+  await userEvent.click(cl.getByRole("button", { name: "Reference, 0°" }));
+  expect(on(CL).view?.y[0]).toBeGreaterThan(0.527);
+  await userEvent.click(cl.getByRole("button", { name: "Final window" }));
+  expect(on(CL).view?.y[0]).toBeLessThan(0);
+});
+
 test("a run without a value at an iteration is not read as its last one", async () => {
   compare(archived0, archived5, {
     [file(archived5, "history-5.csv")]: csv(HISTORY.split("\n").slice(0, 1951).join("\n")),

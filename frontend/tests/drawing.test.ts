@@ -5,11 +5,12 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Drawing, draw } from "../src/chartjs";
 import { type History, parseHistory } from "../src/evidence";
 import { overlay } from "../src/overlay";
-import { historyPlot, type Plot } from "../src/plots";
+import { historyPlot, type Plot, wallPlot } from "../src/plots";
 
 type Mark = { colour: string; x: number; y: number };
 let dots: Mark[] = [];
 let lines: { colour: string; from: [number, number]; to: [number, number] }[] = [];
+let boxes: { colour: string; left: number; right: number; top: number; bottom: number }[] = [];
 let texts: { text: string; x: number; y: number }[] = [];
 let drawing: Drawing | undefined;
 
@@ -20,9 +21,12 @@ function recorder(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const own: Record<string, unknown> = {
     canvas,
     beginPath: begin,
-    clearRect: () => { dots = []; lines = []; texts = []; }, // Each frame begins with this.
+    clearRect: () => { dots = []; lines = []; texts = []; boxes = []; }, // Each frame begins with this.
     measureText: (text: string) => ({ width: text.length * 6 }),
     fillText: (text: string, x: number, y: number) => { texts.push({ text, x, y }); },
+    fillRect: (left: number, top: number, width: number, height: number) => {
+      boxes.push({ colour: String(own.fillStyle), left, right: left + width, top, bottom: top + height });
+    },
     moveTo: (x: number, y: number) => { path.at = [x, y]; },
     lineTo: (x: number, y: number) => {
       if (path.at) path.segments.push([path.at, [x, y]]);
@@ -105,6 +109,31 @@ test("where two runs coincide, the dashed curve is painted over the solid one", 
   expect(both.series.map((s) => s.dash.length > 0)).toEqual([false, true]);
   expect(solid).toBeGreaterThanOrEqual(0);
   expect(dashed).toBeGreaterThan(solid ?? NaN);
+});
+
+test("where the surfaces of one run coincide, the dashed curve is painted over the solid one", () => {
+  // As at 0 degrees, where the upper and the lower surface have the same Cp.
+  const point = (xc: number, Cp: number) => ({ xc, Cp, yPlus: 40 });
+  const side = [point(0, 1), point(0.5, -0.4), point(1, 0.2)];
+  const plot = wallPlot("Cp", { angles: [0], sides: { upper: side, lower: side } }, null, undefined);
+  paint(plot);
+  const [upper, lower] = plot.series.map((s) => lines.findLastIndex((l) => l.colour === s.colour));
+  expect(plot.series.map((s) => s.dash.length > 0)).toEqual([false, true]);
+  expect(upper).toBeGreaterThanOrEqual(0);
+  expect(lower).toBeGreaterThan(upper ?? NaN);
+});
+
+test("the final window is shaded over its own iterations, and nothing is without one", () => {
+  const plot = historyPlot("Cl", historyOf([1, 1, 1, 1, 1]), null); // Iterations 1 to 5.
+  paint(plot);
+  expect(boxes).toEqual([]);
+  drawing?.destroy();
+  const { area } = paint({ ...plot, window: [4, 5] });
+  expect(boxes).toHaveLength(1);
+  expect(boxes[0]?.left).toBeCloseTo(area.left + (area.right - area.left) * 0.75, 0);
+  expect(boxes[0]?.right).toBeCloseTo(area.right, 0);
+  expect(boxes[0]?.colour).toMatch(/^rgba\(.*, 0?\.[12]\d*\)$/); // The grid below it stays visible.
+  expect([boxes[0]?.top, boxes[0]?.bottom]).toEqual([area.top, area.bottom]);
 });
 
 test("two warnings at the same place have labels that do not cover each other", () => {
