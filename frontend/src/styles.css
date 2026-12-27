@@ -203,6 +203,11 @@ figcaption button { margin-left: auto; }
 .link { padding: 0 2px; border: 0; background: none; color: var(--teal); font-size: 12px; text-decoration: underline; }
 .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 8px 32px; }
 
+/* Fields of a comparison */
+.field-side { min-width: 0; }
+.field-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 6px; }
+.field-head h4 { margin: 0; overflow-wrap: anywhere; }
+
 /* Right */
 .inspector { padding: 10px; }
 .panel { padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
