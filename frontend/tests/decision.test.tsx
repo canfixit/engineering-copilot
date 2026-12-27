@@ -61,6 +61,51 @@ test("an invalid proposal is not a success: every reason is given and nothing ca
   expect(screen.queryByRole("form", { name: /Decision/ })).toBeNull();
 });
 
+test("a reason that says nothing is no result of a check, and the same request recovers the result", async () => {
+  const { answers } = open(at(DRAFT));
+  const invalid: Proposal = { ...INVALID, ...pick(DRAFT) };
+  const empty: Proposal = { ...invalid, validation: { ...invalid.validation as NonNullable<Proposal["validation"]>, issues: [{}] } };
+  answers[`POST /proposals/${DRAFT.id}/validate`] = { status: 200, body: empty };
+  await form("Check this draft");
+  record(answers, empty);
+  await click("Check this draft");
+  expect(await screen.findByText("It is not known whether the check was recorded.")).toBeTruthy();
+  const selected = await region("Selected proposal");
+  expect(await selected.findByText("The API gave a reason that cannot be read.")).toBeTruthy();
+  expect(selected.queryByText(/\{\}/)).toBeNull();
+  answers[`POST /proposals/${DRAFT.id}/validate`] = { status: 200, body: invalid };
+  record(answers, invalid);
+  await click("Send the same request again");
+  expect(await selected.findByText(/supports angle_of_attack of 0 or 5 deg only/)).toBeTruthy();
+  expect(screen.queryByText(/It is not known/)).toBeNull();
+  expect(writes).toHaveLength(2);
+  expect(writes[1]).toMatchObject({ path: writes[0]?.path, key: writes[0]?.key, body: writes[0]?.body });
+});
+
+test("a configuration without the hash of an input file is not offered for a decision, and the same request recovers it", async () => {
+  const { answers } = open(at(DRAFT));
+  // The differences and the digest stay as they were recorded.
+  const incomplete = structuredClone(CHECKED);
+  const { input_sha256: hashes } = incomplete.proposed_revision?.configuration as { input_sha256: Record<string, string> };
+  expect(incomplete.differences).toContainEqual(expect.objectContaining({ field: "input_sha256/0/U", proposed: hashes["0/U"] }));
+  delete hashes["0/U"];
+  answers[`POST /proposals/${DRAFT.id}/validate`] = { status: 200, body: incomplete };
+  await form("Check this draft");
+  record(answers, incomplete, { ...WAITING, status: "SUPERSEDED" });
+  await click("Check this draft");
+  expect(await screen.findByText("It is not known whether the check was recorded.")).toBeTruthy();
+  const review = await region("Configuration review");
+  expect(await review.findByText(/did not give everything that has to be reviewed/)).toBeTruthy();
+  expect(screen.queryByRole("form", { name: /Decision/ })).toBeNull();
+  answers[`POST /proposals/${DRAFT.id}/validate`] = { status: 200, body: CHECKED };
+  record(answers, CHECKED, { ...WAITING, status: "SUPERSEDED" });
+  await click("Send the same request again");
+  expect(await decision()).toBeTruthy();
+  expect(screen.queryByText(/It is not known/)).toBeNull();
+  expect(writes).toHaveLength(2);
+  expect(writes[1]).toMatchObject({ path: writes[0]?.path, key: writes[0]?.key, body: writes[0]?.body });
+});
+
 // --- Reviewing the configuration ---
 
 const DIGEST = "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4";
@@ -128,6 +173,11 @@ test.each<[string, (answers: Record<string, Override>) => void, RegExp]>([
   ["a difference is about nothing in them", (answers) => {
     record(answers, { ...WAITING, differences: [...WAITING.differences ?? [], { field: "physical/camber", previous: 1, proposed: 2 }] });
   }, /are not those between the two stored configurations/],
+  ["the revision it was compared with has no hash of an input file", (answers) => {
+    const { body } = answers[REVISIONS] as { body: { items: Revision[] } };
+    const base = body.items.find((r) => r.id === WAITING.base_revision_id);
+    delete (base?.configuration as { input_sha256: Record<string, string> }).input_sha256["0/U"];
+  }, /The revision it was compared with, .* is incomplete/],
   ["there is no check result", (answers) => { record(answers, { ...WAITING, validation: null }); }, /did not give everything/],
 ])("nothing can be decided if %s", async (_, change, message) => {
   const answers = withWorkflow();

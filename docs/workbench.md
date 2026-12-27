@@ -367,7 +367,7 @@ in the working tree.
 | `src/components/forms.tsx` | Fields, forms and the notice of an outcome |
 | `src/components/Workflow.tsx`, `Proposals.tsx`, `Review.tsx`, `Attempts.tsx`, `PlanReview.tsx` | Review & Execute |
 | `src/components/Decision.tsx` | The form of both decisions, with the confirmation |
-| `src/review.ts`, `src/plan.ts` | What has to be in view before a decision, and whether it fits together |
+| `src/configuration.ts`, `src/review.ts`, `src/plan.ts` | What has to be in view before a decision, and whether it fits together |
 | `src/terminal.ts` | The only commands that are shown for the terminal |
 | `src/shape.ts` | Checks of what an answer contains |
 | `src/format.ts` | How values are written |
@@ -379,7 +379,7 @@ in the working tree.
 | `src/pair.ts` | What the charts and fields of a comparison receive: two runs in order, each with its own files |
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
-| `nginx.conf`, `nginx.js` | Files, proxy rules and security headers, and the one check that needs a script |
+| `nginx.conf`, `nginx.js` | Files, proxy rules and security headers, and the checks that need a script |
 | `tests/browser/acceptance.ts` | What `scripts/test-browser.sh` does and checks in the browser |
 | `tests/browser/workflow.ts`, `chromium.ts` | The same for `scripts/test-workflow.sh`, and the browser it drives |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |

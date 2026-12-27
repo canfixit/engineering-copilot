@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The only place that talks to the API. It reads, asks the API to compare two runs, which
 // changes nothing, and has one function for each change that ADR 0002 allows.
+import { areReasons, isComplete } from "../configuration";
 import { type Check, exactly, isId, isObject, isSha256, isText, orNull, shaped } from "../shape";
 import type { components } from "./schema";
 
@@ -346,16 +347,13 @@ async function changeProposal(
  * The two results of a check: invalid, with the reasons, or a configuration to review. A repeated
  * answer is the first one, so it is one of these too. A draft that comes back says nothing.
  */
-const isChecked: Check = (value) => isInvalid(value) || (isReviewable(value) && isObject(value) &&
+const isChecked: Check = (value) => isInvalid(value) || (isReviewable(value) && isComplete(value) && isObject(value) &&
   isObject(value.proposed_revision) && value.proposed_revision.id === value.proposed_revision_id);
 const isInvalid = shaped({
   status: exactly("INVALID"), proposed_revision: exactly(null), decision: exactly(null),
-  validation: shaped({ valid: exactly(false), issues: (value) => Array.isArray(value) && value.length > 0 && value.every(isObject) }),
+  validation: shaped({ valid: exactly(false), issues: areReasons }),
 });
-const isReviewable = shaped({
-  status: exactly("AWAITING_APPROVAL"), differences: Array.isArray, decision: exactly(null),
-  validation: shaped({ valid: exactly(true) }),
-});
+const isReviewable = shaped({ status: exactly("AWAITING_APPROVAL"), decision: exactly(null) });
 
 /** The answer can be a proposal that is INVALID, with the reasons. */
 export function validateProposal(proposalId: string, sending: Sending): Promise<Answered<Proposal>> {
