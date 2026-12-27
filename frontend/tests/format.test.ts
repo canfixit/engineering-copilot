@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from "vitest";
 
-import { bytes, exact, numberAt, rounded, time, vectorAt, words } from "../src/format";
+import { bytes, exact, numberAt, percent, rounded, signed, time, vectorAt, words } from "../src/format";
 
 test("computed values keep six significant digits and never look like zero", () => {
   expect(rounded(0.527213642142)).toBe("0.527214");
@@ -37,4 +37,14 @@ test("times are in UTC, and codes are readable", () => {
   expect(time("2026-12-23T07:09:21+10:00")).toBe("2026-12-22 21:09:21 UTC");
   expect(words("not_converged")).toBe("Not converged");
   expect(bytes(81082)).toBe("81.1 kB");
+});
+
+test("differences keep their sign, and never look like zero", () => {
+  expect(signed(0.5272136415415343)).toBe("+0.527214");
+  expect(signed(-0.002830091304489999, exact)).toBe("−0.002830091304489999");
+  expect(signed(0)).toBe("0");
+  expect(percent(0.32138949947898987)).toBe("+32.14%");
+  expect(percent(-0.2432208668267081)).toBe("−24.32%");
+  expect(percent(0.0000012)).toBe("+0.0001200%");
+  expect(percent(0)).toBe("0.000%");
 });

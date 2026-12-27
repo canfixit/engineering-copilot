@@ -1,0 +1,2038 @@
+{
+ "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "reference run 0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453: the result is synthetic test data, not CFD",
+    "reference run 0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453: numerical convergence is not_converged (0 degrees failed the final window {'p': 0.001, 'Ux': 0.001, 'Uy': 0.001, 'k': 0.001, 'omega': 0.001, 'Cl': 0.039999999999999994, 'Cd': 0.004})",
+    "reference run 0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453: required evidence is unavailable: wall_data",
+    "other run 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b: the result is synthetic test data, not CFD"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": null,
+     "case_id": "9f540e2c-1a99-43a0-86f3-5b799293be64",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "e312f9b5-f7a7-4be9-9ecf-327972716537",
+       "name": "assessment/assessment.json",
+       "sha256": "d5f80e62aff2173eadbb0d4d832b817bfb460ad721416ccb4ee5b6b711f4702a"
+      },
+      {
+       "artifact_id": "7c91f74b-6338-4d36-9e93-8f4cd30d9a92",
+       "name": "assessment/history-0.csv",
+       "sha256": "bacae497edd511f22d7bbab125b51eb77b457aa55f527e64331adde584783eea"
+      },
+      {
+       "artifact_id": "76a89ee9-8bfc-49bd-a7dd-4eb988a03ef1",
+       "name": "provenance.json",
+       "sha256": "f5bd0caa3e10dd4f6989c4efe0c18c1f1f6f45816d1efe76b9505dad7a56db73"
+      },
+      {
+       "artifact_id": "253f6220-c0a8-4eda-84af-2386ae908c26",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "not_converged",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "88f1e314-2174-42cb-b286-5b2892528cef",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453"
+    },
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": null,
+     "case_id": "d85165c3-8e10-41d3-a4dc-e7e17ba5d818",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "d17b6e1a-276c-490c-98c9-a7f09c77a7d8",
+       "name": "assessment/assessment.json",
+       "sha256": "9d2b0c487ae7218d79dc160a555e6ec142c466ae3c69ed73dd159bf7cb147b42"
+      },
+      {
+       "artifact_id": "706cea3c-7def-4d42-89a6-36571aa469b8",
+       "name": "assessment/history-5.csv",
+       "sha256": "5fcbd54c74c89d45a19239a4f8446273666db0dbfbd7bcd19d3aca9cbfb2e2a1"
+      },
+      {
+       "artifact_id": "90f8f64f-d911-49b0-85ef-df5b6cfab8ed",
+       "name": "assessment/wall-5.csv",
+       "sha256": "d06e026c4b5fb6f03d59bedd8098db2a9c1dae42f671b34dbb61cf540bcd6d09"
+      },
+      {
+       "artifact_id": "dadcb516-9501-42cd-b23e-a5ee49addaad",
+       "name": "provenance.json",
+       "sha256": "c5b80eaf56d0df7dd109b2c6f108aea2645e940ff0183c2dfea8fad8ff7ddfba"
+      },
+      {
+       "artifact_id": "431bf4ce-74f3-43ea-bd49-e8135d5fafd7",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "5ecbcac4-13d9-42d0-bd50-6525f16731b4",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "35d712be-6eb8-5abb-ba9a-23f6bff55631 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "other run 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b: the result is synthetic test data, not CFD"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": "v0.1.0/aoa0",
+     "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "c05e451c-134f-5825-a3ab-f41cf9d9140c",
+       "name": "baseline/data/history-0.csv",
+       "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+      },
+      {
+       "artifact_id": "f4df36b3-80cf-5be4-af6e-828ab9855935",
+       "name": "baseline/data/wall-0.csv",
+       "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+      },
+      {
+       "artifact_id": "5e79f3b3-e991-51a8-8113-614ccc4b043a",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "58fa8064-d041-5c9a-b379-700fadc3b439",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "a0289a80-4ade-5175-a2e7-04e8caba4427",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "b5b45bfa-1041-506e-aa60-5286de2bdb7b",
+     "revision_number": 2,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+    },
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": null,
+     "case_id": "d85165c3-8e10-41d3-a4dc-e7e17ba5d818",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "d17b6e1a-276c-490c-98c9-a7f09c77a7d8",
+       "name": "assessment/assessment.json",
+       "sha256": "9d2b0c487ae7218d79dc160a555e6ec142c466ae3c69ed73dd159bf7cb147b42"
+      },
+      {
+       "artifact_id": "706cea3c-7def-4d42-89a6-36571aa469b8",
+       "name": "assessment/history-5.csv",
+       "sha256": "5fcbd54c74c89d45a19239a4f8446273666db0dbfbd7bcd19d3aca9cbfb2e2a1"
+      },
+      {
+       "artifact_id": "90f8f64f-d911-49b0-85ef-df5b6cfab8ed",
+       "name": "assessment/wall-5.csv",
+       "sha256": "d06e026c4b5fb6f03d59bedd8098db2a9c1dae42f671b34dbb61cf540bcd6d09"
+      },
+      {
+       "artifact_id": "dadcb516-9501-42cd-b23e-a5ee49addaad",
+       "name": "provenance.json",
+       "sha256": "c5b80eaf56d0df7dd109b2c6f108aea2645e940ff0183c2dfea8fad8ff7ddfba"
+      },
+      {
+       "artifact_id": "431bf4ce-74f3-43ea-bd49-e8135d5fafd7",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "5ecbcac4-13d9-42d0-bd50-6525f16731b4",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "35d712be-6eb8-5abb-ba9a-23f6bff55631 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b evidence-removed": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "other run 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b: the result is synthetic test data, not CFD",
+    "other run 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b: Evidence is missing: executions/95b877f1-d074-46cd-8238-05088a2a1cc8/assessment/wall-5.csv"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": "v0.1.0/aoa0",
+     "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "c05e451c-134f-5825-a3ab-f41cf9d9140c",
+       "name": "baseline/data/history-0.csv",
+       "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+      },
+      {
+       "artifact_id": "f4df36b3-80cf-5be4-af6e-828ab9855935",
+       "name": "baseline/data/wall-0.csv",
+       "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+      },
+      {
+       "artifact_id": "5e79f3b3-e991-51a8-8113-614ccc4b043a",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "58fa8064-d041-5c9a-b379-700fadc3b439",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "a0289a80-4ade-5175-a2e7-04e8caba4427",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "b5b45bfa-1041-506e-aa60-5286de2bdb7b",
+     "revision_number": 2,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+    },
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": null,
+     "case_id": "d85165c3-8e10-41d3-a4dc-e7e17ba5d818",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "d17b6e1a-276c-490c-98c9-a7f09c77a7d8",
+       "name": "assessment/assessment.json",
+       "sha256": "9d2b0c487ae7218d79dc160a555e6ec142c466ae3c69ed73dd159bf7cb147b42"
+      },
+      {
+       "artifact_id": "706cea3c-7def-4d42-89a6-36571aa469b8",
+       "name": "assessment/history-5.csv",
+       "sha256": "5fcbd54c74c89d45a19239a4f8446273666db0dbfbd7bcd19d3aca9cbfb2e2a1"
+      },
+      {
+       "artifact_id": "90f8f64f-d911-49b0-85ef-df5b6cfab8ed",
+       "name": "assessment/wall-5.csv",
+       "sha256": "d06e026c4b5fb6f03d59bedd8098db2a9c1dae42f671b34dbb61cf540bcd6d09"
+      },
+      {
+       "artifact_id": "dadcb516-9501-42cd-b23e-a5ee49addaad",
+       "name": "provenance.json",
+       "sha256": "c5b80eaf56d0df7dd109b2c6f108aea2645e940ff0183c2dfea8fad8ff7ddfba"
+      },
+      {
+       "artifact_id": "431bf4ce-74f3-43ea-bd49-e8135d5fafd7",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "5ecbcac4-13d9-42d0-bd50-6525f16731b4",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "35d712be-6eb8-5abb-ba9a-23f6bff55631 a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": {
+    "cd": {
+     "absolute_difference": 0.002830091304489999,
+     "other": 0.0116358902154,
+     "reference": 0.00880579891091,
+     "relative_difference": 0.32138949947898987,
+     "relative_difference_note": null
+    },
+    "cl": {
+     "absolute_difference": 0.5272136415415343,
+     "other": 0.527213642142,
+     "reference": 6.00465653565e-10,
+     "relative_difference": null,
+     "relative_difference_note": "Not reported. The reference Cl is zero within 1e-05."
+    }
+   },
+   "reasons": [],
+   "runs": [
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": "v0.1.0/aoa0",
+     "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+     "cd": 0.00880579891091,
+     "cl": 6.00465653565e-10,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "c05e451c-134f-5825-a3ab-f41cf9d9140c",
+       "name": "baseline/data/history-0.csv",
+       "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+      },
+      {
+       "artifact_id": "f4df36b3-80cf-5be4-af6e-828ab9855935",
+       "name": "baseline/data/wall-0.csv",
+       "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+      },
+      {
+       "artifact_id": "5e79f3b3-e991-51a8-8113-614ccc4b043a",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "58fa8064-d041-5c9a-b379-700fadc3b439",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "a0289a80-4ade-5175-a2e7-04e8caba4427",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "b5b45bfa-1041-506e-aa60-5286de2bdb7b",
+     "revision_number": 2,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+    },
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": "v0.1.0/aoa5",
+     "case_id": "6796e4a1-655b-52ad-b775-e5c1a398b9d7",
+     "cd": 0.0116358902154,
+     "cl": 0.527213642142,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "a3146fdd-74cd-509b-890d-33a6bf90229a",
+       "name": "baseline/data/history-5.csv",
+       "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+      },
+      {
+       "artifact_id": "02c5456d-559b-5b61-af93-12c036de8c55",
+       "name": "baseline/data/wall-5.csv",
+       "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+      },
+      {
+       "artifact_id": "9385342c-bd19-59ca-84c0-1b4feef73153",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "11078ef9-9274-5aab-ac24-5ed54b11f4b4",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "dc4c1a5d-7100-595b-ad4b-434299f1629e",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "32f94bba-0435-5afe-a03c-c86a1b401e5b",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+    }
+   ],
+   "status": "compared",
+   "warnings": [
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "suction_peak_low_yplus",
+      "field": "mesh",
+      "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+      "values": {
+       "cp_min": -1.7558779622533331,
+       "x_over_c": 0.008697037876715,
+       "yplus": 3.36454986166
+      }
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b 0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "reference run 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b: the result is synthetic test data, not CFD",
+    "other run 0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453: the result is synthetic test data, not CFD",
+    "other run 0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453: numerical convergence is not_converged (0 degrees failed the final window {'p': 0.001, 'Ux': 0.001, 'Uy': 0.001, 'k': 0.001, 'omega': 0.001, 'Cl': 0.039999999999999994, 'Cd': 0.004})",
+    "other run 0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453: required evidence is unavailable: wall_data"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": null,
+     "case_id": "d85165c3-8e10-41d3-a4dc-e7e17ba5d818",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "d17b6e1a-276c-490c-98c9-a7f09c77a7d8",
+       "name": "assessment/assessment.json",
+       "sha256": "9d2b0c487ae7218d79dc160a555e6ec142c466ae3c69ed73dd159bf7cb147b42"
+      },
+      {
+       "artifact_id": "706cea3c-7def-4d42-89a6-36571aa469b8",
+       "name": "assessment/history-5.csv",
+       "sha256": "5fcbd54c74c89d45a19239a4f8446273666db0dbfbd7bcd19d3aca9cbfb2e2a1"
+      },
+      {
+       "artifact_id": "90f8f64f-d911-49b0-85ef-df5b6cfab8ed",
+       "name": "assessment/wall-5.csv",
+       "sha256": "d06e026c4b5fb6f03d59bedd8098db2a9c1dae42f671b34dbb61cf540bcd6d09"
+      },
+      {
+       "artifact_id": "dadcb516-9501-42cd-b23e-a5ee49addaad",
+       "name": "provenance.json",
+       "sha256": "c5b80eaf56d0df7dd109b2c6f108aea2645e940ff0183c2dfea8fad8ff7ddfba"
+      },
+      {
+       "artifact_id": "431bf4ce-74f3-43ea-bd49-e8135d5fafd7",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "5ecbcac4-13d9-42d0-bd50-6525f16731b4",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+    },
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": null,
+     "case_id": "9f540e2c-1a99-43a0-86f3-5b799293be64",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "e312f9b5-f7a7-4be9-9ecf-327972716537",
+       "name": "assessment/assessment.json",
+       "sha256": "d5f80e62aff2173eadbb0d4d832b817bfb460ad721416ccb4ee5b6b711f4702a"
+      },
+      {
+       "artifact_id": "7c91f74b-6338-4d36-9e93-8f4cd30d9a92",
+       "name": "assessment/history-0.csv",
+       "sha256": "bacae497edd511f22d7bbab125b51eb77b457aa55f527e64331adde584783eea"
+      },
+      {
+       "artifact_id": "76a89ee9-8bfc-49bd-a7dd-4eb988a03ef1",
+       "name": "provenance.json",
+       "sha256": "f5bd0caa3e10dd4f6989c4efe0c18c1f1f6f45816d1efe76b9505dad7a56db73"
+      },
+      {
+       "artifact_id": "253f6220-c0a8-4eda-84af-2386ae908c26",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "not_converged",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "88f1e314-2174-42cb-b286-5b2892528cef",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b",
+      "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b",
+      "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b",
+      "0e5b768b-dd2f-460a-a1ae-e7bfd0a2e453"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b 35d712be-6eb8-5abb-ba9a-23f6bff55631": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "reference run 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b: the result is synthetic test data, not CFD"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": null,
+     "case_id": "d85165c3-8e10-41d3-a4dc-e7e17ba5d818",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "d17b6e1a-276c-490c-98c9-a7f09c77a7d8",
+       "name": "assessment/assessment.json",
+       "sha256": "9d2b0c487ae7218d79dc160a555e6ec142c466ae3c69ed73dd159bf7cb147b42"
+      },
+      {
+       "artifact_id": "706cea3c-7def-4d42-89a6-36571aa469b8",
+       "name": "assessment/history-5.csv",
+       "sha256": "5fcbd54c74c89d45a19239a4f8446273666db0dbfbd7bcd19d3aca9cbfb2e2a1"
+      },
+      {
+       "artifact_id": "90f8f64f-d911-49b0-85ef-df5b6cfab8ed",
+       "name": "assessment/wall-5.csv",
+       "sha256": "d06e026c4b5fb6f03d59bedd8098db2a9c1dae42f671b34dbb61cf540bcd6d09"
+      },
+      {
+       "artifact_id": "dadcb516-9501-42cd-b23e-a5ee49addaad",
+       "name": "provenance.json",
+       "sha256": "c5b80eaf56d0df7dd109b2c6f108aea2645e940ff0183c2dfea8fad8ff7ddfba"
+      },
+      {
+       "artifact_id": "431bf4ce-74f3-43ea-bd49-e8135d5fafd7",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "5ecbcac4-13d9-42d0-bd50-6525f16731b4",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b"
+    },
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": "v0.1.0/aoa0",
+     "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "c05e451c-134f-5825-a3ab-f41cf9d9140c",
+       "name": "baseline/data/history-0.csv",
+       "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+      },
+      {
+       "artifact_id": "f4df36b3-80cf-5be4-af6e-828ab9855935",
+       "name": "baseline/data/wall-0.csv",
+       "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+      },
+      {
+       "artifact_id": "5e79f3b3-e991-51a8-8113-614ccc4b043a",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "58fa8064-d041-5c9a-b379-700fadc3b439",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "a0289a80-4ade-5175-a2e7-04e8caba4427",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "b5b45bfa-1041-506e-aa60-5286de2bdb7b",
+     "revision_number": 2,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b",
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b",
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "7d28c584-1c74-4f99-ae0a-c3a13c4ee54b",
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5 35d712be-6eb8-5abb-ba9a-23f6bff55631": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": {
+    "cd": {
+     "absolute_difference": -0.002830091304489999,
+     "other": 0.00880579891091,
+     "reference": 0.0116358902154,
+     "relative_difference": -0.2432208668267081,
+     "relative_difference_note": null
+    },
+    "cl": {
+     "absolute_difference": -0.5272136415415343,
+     "other": 6.00465653565e-10,
+     "reference": 0.527213642142,
+     "relative_difference": -0.9999999988610582,
+     "relative_difference_note": null
+    }
+   },
+   "reasons": [],
+   "runs": [
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": "v0.1.0/aoa5",
+     "case_id": "6796e4a1-655b-52ad-b775-e5c1a398b9d7",
+     "cd": 0.0116358902154,
+     "cl": 0.527213642142,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "a3146fdd-74cd-509b-890d-33a6bf90229a",
+       "name": "baseline/data/history-5.csv",
+       "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+      },
+      {
+       "artifact_id": "02c5456d-559b-5b61-af93-12c036de8c55",
+       "name": "baseline/data/wall-5.csv",
+       "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+      },
+      {
+       "artifact_id": "9385342c-bd19-59ca-84c0-1b4feef73153",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "11078ef9-9274-5aab-ac24-5ed54b11f4b4",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "dc4c1a5d-7100-595b-ad4b-434299f1629e",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "32f94bba-0435-5afe-a03c-c86a1b401e5b",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+    },
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": "v0.1.0/aoa0",
+     "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+     "cd": 0.00880579891091,
+     "cl": 6.00465653565e-10,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "c05e451c-134f-5825-a3ab-f41cf9d9140c",
+       "name": "baseline/data/history-0.csv",
+       "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+      },
+      {
+       "artifact_id": "f4df36b3-80cf-5be4-af6e-828ab9855935",
+       "name": "baseline/data/wall-0.csv",
+       "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+      },
+      {
+       "artifact_id": "5e79f3b3-e991-51a8-8113-614ccc4b043a",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "58fa8064-d041-5c9a-b379-700fadc3b439",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "a0289a80-4ade-5175-a2e7-04e8caba4427",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "b5b45bfa-1041-506e-aa60-5286de2bdb7b",
+     "revision_number": 2,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+    }
+   ],
+   "status": "compared",
+   "warnings": [
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5",
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5",
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5",
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "suction_peak_low_yplus",
+      "field": "mesh",
+      "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+      "values": {
+       "cp_min": -1.7558779622533331,
+       "x_over_c": 0.008697037876715,
+       "yplus": 3.36454986166
+      }
+     }
+    },
+    {
+     "run_ids": [
+      "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5 a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5": {
+  "body": {
+   "error": {
+    "code": "same_run",
+    "details": [],
+    "message": "Choose two different runs."
+   }
+  },
+  "status": 422
+ },
+ "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5 bcb6cf97-0c6f-56b9-acaf-7103c28dfadd": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": false
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": "An input manifest is missing",
+     "passed": false
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": "An input manifest is missing",
+     "passed": false
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "other run v0.1.0/aoa0-failed: execution status is FAILED, not COMPLETED",
+    "other run v0.1.0/aoa0-failed: solver exit code is 1, not 0",
+    "other run v0.1.0/aoa0-failed: numerical convergence is not_assessable (Incomplete solver exit; FOAM FATAL IO ERROR: Entry 'freestreamValue' not found)",
+    "other run v0.1.0/aoa0-failed: required evidence is unavailable: residual_force_history",
+    "other run v0.1.0/aoa0-failed: required evidence is unavailable: wall_data",
+    "other run v0.1.0/aoa0-failed: required evidence is unavailable: assessment_summary",
+    "other run v0.1.0/aoa0-failed: required evidence is unavailable: input_manifest",
+    "other run v0.1.0/aoa0-failed: required evidence is unavailable: provenance",
+    "Runs are not comparable: same_boundary_conditions failed",
+    "Runs are not comparable: same_mesh_files failed (An input manifest is missing)",
+    "Runs are not comparable: only_flow_direction_differs failed (An input manifest is missing)"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": "v0.1.0/aoa5",
+     "case_id": "6796e4a1-655b-52ad-b775-e5c1a398b9d7",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "a3146fdd-74cd-509b-890d-33a6bf90229a",
+       "name": "baseline/data/history-5.csv",
+       "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+      },
+      {
+       "artifact_id": "02c5456d-559b-5b61-af93-12c036de8c55",
+       "name": "baseline/data/wall-5.csv",
+       "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+      },
+      {
+       "artifact_id": "9385342c-bd19-59ca-84c0-1b4feef73153",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "11078ef9-9274-5aab-ac24-5ed54b11f4b4",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "dc4c1a5d-7100-595b-ad4b-434299f1629e",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "32f94bba-0435-5afe-a03c-c86a1b401e5b",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+    },
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": "v0.1.0/aoa0-failed",
+     "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "e498be93989a7538aa0f185b16d68f18e4bebf87b307735429046664de8b7caa",
+     "evidence": [],
+     "execution_status": "FAILED",
+     "numerical_convergence": "not_assessable",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "29b66e1f-ad4f-58de-8573-98e0b9693ee1",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5",
+      "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5",
+      "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5",
+      "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "suction_peak_low_yplus",
+      "field": "mesh",
+      "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+      "values": {
+       "cp_min": -1.7558779622533331,
+       "x_over_c": 0.008697037876715,
+       "yplus": 3.36454986166
+      }
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": false
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": "An input manifest is missing",
+     "passed": false
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": "An input manifest is missing",
+     "passed": false
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "reference run v0.1.0/aoa0-failed: execution status is FAILED, not COMPLETED",
+    "reference run v0.1.0/aoa0-failed: solver exit code is 1, not 0",
+    "reference run v0.1.0/aoa0-failed: numerical convergence is not_assessable (Incomplete solver exit; FOAM FATAL IO ERROR: Entry 'freestreamValue' not found)",
+    "reference run v0.1.0/aoa0-failed: required evidence is unavailable: residual_force_history",
+    "reference run v0.1.0/aoa0-failed: required evidence is unavailable: wall_data",
+    "reference run v0.1.0/aoa0-failed: required evidence is unavailable: assessment_summary",
+    "reference run v0.1.0/aoa0-failed: required evidence is unavailable: input_manifest",
+    "reference run v0.1.0/aoa0-failed: required evidence is unavailable: provenance",
+    "Runs are not comparable: same_boundary_conditions failed",
+    "Runs are not comparable: same_mesh_files failed (An input manifest is missing)",
+    "Runs are not comparable: only_flow_direction_differs failed (An input manifest is missing)"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": "v0.1.0/aoa0-failed",
+     "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "e498be93989a7538aa0f185b16d68f18e4bebf87b307735429046664de8b7caa",
+     "evidence": [],
+     "execution_status": "FAILED",
+     "numerical_convergence": "not_assessable",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "29b66e1f-ad4f-58de-8573-98e0b9693ee1",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd"
+    },
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": "v0.1.0/aoa5",
+     "case_id": "6796e4a1-655b-52ad-b775-e5c1a398b9d7",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "a3146fdd-74cd-509b-890d-33a6bf90229a",
+       "name": "baseline/data/history-5.csv",
+       "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+      },
+      {
+       "artifact_id": "02c5456d-559b-5b61-af93-12c036de8c55",
+       "name": "baseline/data/wall-5.csv",
+       "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+      },
+      {
+       "artifact_id": "9385342c-bd19-59ca-84c0-1b4feef73153",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "11078ef9-9274-5aab-ac24-5ed54b11f4b4",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "dc4c1a5d-7100-595b-ad4b-434299f1629e",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "32f94bba-0435-5afe-a03c-c86a1b401e5b",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "bcb6cf97-0c6f-56b9-acaf-7103c28dfadd",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "suction_peak_low_yplus",
+      "field": "mesh",
+      "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+      "values": {
+       "cp_min": -1.7558779622533331,
+       "x_over_c": 0.008697037876715,
+       "yplus": 3.36454986166
+      }
+     }
+    }
+   ]
+  },
+  "status": 200
+ },
+ "f855f006-2482-49e2-9475-62afc48eedc4 a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5": {
+  "body": {
+   "compatibility": [
+    {
+     "check": "same_template",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_solver_settings",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_reference_quantities",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_definition",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_boundary_conditions",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_assessment_method",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "same_mesh_files",
+     "detail": null,
+     "passed": true
+    },
+    {
+     "check": "only_flow_direction_differs",
+     "detail": null,
+     "passed": true
+    }
+   ],
+   "differences": null,
+   "reasons": [
+    "reference run f855f006-2482-49e2-9475-62afc48eedc4: the result is synthetic test data, not CFD",
+    "reference run f855f006-2482-49e2-9475-62afc48eedc4: execution status is FAILED, not COMPLETED",
+    "reference run f855f006-2482-49e2-9475-62afc48eedc4: solver exit code is 1, not 0",
+    "reference run f855f006-2482-49e2-9475-62afc48eedc4: numerical convergence is not_assessable (Solver exit code 1. FOAM FATAL ERROR: stub failure)",
+    "reference run f855f006-2482-49e2-9475-62afc48eedc4: required evidence is unavailable: residual_force_history",
+    "reference run f855f006-2482-49e2-9475-62afc48eedc4: required evidence is unavailable: wall_data"
+   ],
+   "runs": [
+    {
+     "angle_of_attack_deg": 0.0,
+     "archive_reference": null,
+     "case_id": "c2e68bd0-f75b-4ed6-8642-708fde944b53",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "evidence": [
+      {
+       "artifact_id": "60f0979f-48a7-44dc-8545-ac8b637795b6",
+       "name": "assessment/assessment.json",
+       "sha256": "a444ad8d6480e508b611d5f2c3c5f14e270b86b5f741174617e1359f9dea1daf"
+      },
+      {
+       "artifact_id": "f57fbce5-8c03-4ca1-93cd-4fba2d4abe13",
+       "name": "provenance.json",
+       "sha256": "d5f941f542183866d6132fb470a21711787b3caee9f1c9e44345b4b579ace92d"
+      },
+      {
+       "artifact_id": "5ad0065d-ddf6-447b-bece-31b29cc8a72f",
+       "name": "run/manifest.json",
+       "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+      }
+     ],
+     "execution_status": "FAILED",
+     "numerical_convergence": "not_assessable",
+     "origin": "synthetic",
+     "physical_validation_status": "not_validated",
+     "revision_id": "298a28be-68ec-4fd7-9d05-673fa269de74",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "reference",
+     "run_id": "f855f006-2482-49e2-9475-62afc48eedc4"
+    },
+    {
+     "angle_of_attack_deg": 5.0,
+     "archive_reference": "v0.1.0/aoa5",
+     "case_id": "6796e4a1-655b-52ad-b775-e5c1a398b9d7",
+     "cd": null,
+     "cl": null,
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "evidence": [
+      {
+       "artifact_id": "a3146fdd-74cd-509b-890d-33a6bf90229a",
+       "name": "baseline/data/history-5.csv",
+       "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+      },
+      {
+       "artifact_id": "02c5456d-559b-5b61-af93-12c036de8c55",
+       "name": "baseline/data/wall-5.csv",
+       "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+      },
+      {
+       "artifact_id": "9385342c-bd19-59ca-84c0-1b4feef73153",
+       "name": "baseline/provenance/input-manifest.json",
+       "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+      },
+      {
+       "artifact_id": "11078ef9-9274-5aab-ac24-5ed54b11f4b4",
+       "name": "baseline/provenance/provenance.json",
+       "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+      },
+      {
+       "artifact_id": "dc4c1a5d-7100-595b-ad4b-434299f1629e",
+       "name": "baseline/summaries/assessment.json",
+       "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+      }
+     ],
+     "execution_status": "COMPLETED",
+     "numerical_convergence": "converged",
+     "origin": "archived",
+     "physical_validation_status": "not_validated",
+     "revision_id": "32f94bba-0435-5afe-a03c-c86a1b401e5b",
+     "revision_number": 1,
+     "reynolds_number": 2000000.0,
+     "role": "other",
+     "run_id": "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+    }
+   ],
+   "status": "withheld",
+   "warnings": [
+    {
+     "run_ids": [
+      "f855f006-2482-49e2-9475-62afc48eedc4",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     }
+    },
+    {
+     "run_ids": [
+      "f855f006-2482-49e2-9475-62afc48eedc4",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     }
+    },
+    {
+     "run_ids": [
+      "f855f006-2482-49e2-9475-62afc48eedc4",
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+     }
+    },
+    {
+     "run_ids": [
+      "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5"
+     ],
+     "warning": {
+      "category": "engineering_warning",
+      "code": "suction_peak_low_yplus",
+      "field": "mesh",
+      "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+      "values": {
+       "cp_min": -1.7558779622533331,
+       "x_over_c": 0.008697037876715,
+       "yplus": 3.36454986166
+      }
+     }
+    }
+   ]
+  },
+  "status": 200
+ }
+}

@@ -2,11 +2,18 @@
 // Stands in for the network. It answers with recorded API responses, or with what a test sets.
 import { vi } from "vitest";
 
-import type { Artifact, Case, Run } from "../src/api/client";
+import type { Artifact, Assessment, Case, Comparison, Project, Revision, Run } from "../src/api/client";
+import { type EligiblePair, isCompared, type PairRun } from "../src/pair";
+import comparisons from "./data/comparisons.json";
+import real from "./data/executed.json";
 import recorded from "./data/recorded.json";
 
 type Answer = { status: number; body: unknown };
-const RECORDED = recorded as unknown as Record<string, Answer>;
+type Answers = Record<string, Answer>;
+const EXECUTED = real as unknown as
+  { projects: Project[]; cases: Case[]; answers: Answers; comparisons: Answers };
+const RECORDED = recorded as unknown as Answers;
+const COMPARED: Answers = { ...comparisons as unknown as Answers, ...EXECUTED.comparisons };
 const LIST = "?limit=100&offset=0";
 export const body = (path: string): unknown => structuredClone(RECORDED[path]?.body);
 export const list = <T>(path: string) => (body(path) as { items: T[] }).items;
@@ -15,18 +22,30 @@ export const page = (items: unknown[], total = items.length): Answer =>
 export const failed = (status: number, code: string, message: string): Answer =>
   ({ status, body: { error: { code, message, details: [] } } });
 
-function runIn(caseName: string, reference: string | null) {
-  const found = list<Case>(`/cases${LIST}`).find((c) => c.name === caseName);
+const itemsOf = <T>(answers: Answers, path: string) =>
+  (structuredClone(answers[path]?.body) as { items: T[] }).items;
+
+export type Recorded = ReturnType<typeof runIn>;
+function runIn(
+  caseName: string,
+  reference: string | null,
+  answers = RECORDED,
+  cases = list<Case>(`/cases${LIST}`),
+) {
+  const found = cases.find((c) => c.name === caseName);
   if (!found) throw new Error(`No recorded case ${caseName}`);
-  const runs = list<Run>(`/runs?case_id=${found.id}&limit=100&offset=0`);
-  const run = runs.find((r) => r.archive_reference === reference);
+  const run = itemsOf<Run>(answers, `/runs?case_id=${found.id}&limit=100&offset=0`)
+    .find((r) => r.archive_reference === reference);
   if (!run) throw new Error(`No recorded run ${String(reference)}`);
   const base = `/runs/${run.id}`;
   return {
     run,
+    answers,
     caseId: found.id,
+    caseName,
     search: `?case=${found.id}&run=${run.id}`,
     runs: `/runs?case_id=${found.id}&limit=100&offset=0`,
+    revisions: `/cases/${found.id}/revisions${LIST}`,
     assessment: `${base}/assessment`,
     events: `${base}/events${LIST}`,
     artifacts: `${base}/artifacts${LIST}`,
@@ -39,31 +58,96 @@ export const archivedFailed = runIn("NACA 0012 at 0 degrees", "v0.1.0/aoa0-faile
 export const synthetic = runIn("converged", null);
 export const syntheticUnconverged = runIn("unconverged", null);
 export const syntheticFailed = runIn("failed", null);
+/** The two runs of the v0.3.0 acceptance, solved by the real solver. Add `withExecuted` to serve them. */
+export const executed0 = runIn("0 degrees", null, EXECUTED.answers, EXECUTED.cases);
+export const executed5 = runIn("5 degrees", null, EXECUTED.answers, EXECUTED.cases);
+export const withExecuted: Answers = {
+  ...EXECUTED.answers,
+  [`/projects${LIST}`]: page([...list(`/projects${LIST}`), ...EXECUTED.projects]),
+  [`/cases${LIST}`]: page([...list(`/cases${LIST}`), ...EXECUTED.cases]),
+};
 
-export const imageOf = (of: { artifacts: string }, name: string) => {
-  const artifact = list<Artifact>(of.artifacts).find((a) => a.name.endsWith(name));
+/** The key of a comparison in `serve`, and what `loadComparison` takes. The reference comes first. */
+export const pairOf = (reference: Recorded, other: Recorded): `${string} ${string}` =>
+  `${reference.run.id} ${other.run.id}`;
+/** The API's recorded answer about an ordered pair. `note` selects a variant. */
+export function compared(reference: Recorded, other: Recorded, note = ""): Comparison {
+  const answer = COMPARED[pairOf(reference, other) + note];
+  if (answer?.status !== 200) throw new Error("No recorded comparison of these runs in this order");
+  return structuredClone(answer.body) as Comparison;
+}
+/** The recorded answer after a file of the other, synthetic run had been removed. */
+export const EVIDENCE_REMOVED = " evidence-removed";
+
+export const imageOf = (of: Pick<Recorded, "answers" | "artifacts">, name: string) => {
+  const artifact = itemsOf<Artifact>(of.answers, of.artifacts).find((a) => a.name.endsWith(name));
   if (!artifact) throw new Error(`No recorded artifact ${name}`);
   return `/artifacts/${artifact.id}/content`;
 };
 
-export type Override = Answer | "offline" | "pending" | Response;
+export type Override = Answer | "offline" | "pending" | Response | Promise<Response>;
 
-/** Install the stand-in. Returns every request made, as "METHOD path". */
+const image = () => new Response("image", { headers: { "Content-Type": "image/png" } });
+/** An answer that arrives when the test says so. */
+export function later() {
+  let arrive: (value: Response) => void = () => {};
+  const answer = new Promise<Response>((resolve) => { arrive = resolve; });
+  return {
+    answer,
+    send: (body: unknown, status = 200) => { arrive(Response.json(body, { status })); },
+    sendImage: () => { arrive(image()); },
+  };
+}
+
+/**
+ * Install the stand-in. Returns every request made, as "METHOD path". A comparison has the
+ * two run IDs after its path, and is overridden by them alone, as `pairOf` writes them.
+ */
 export function serve(overrides: Record<string, Override> = {}): string[] {
   const requests: string[] = [];
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
-    requests.push(`${init?.method ?? "GET"} ${url}`);
-    const path = url.replace(/^\/api\/v1/, "");
-    const answer = overrides[path] ?? overrides["*"] ?? RECORDED[path];
+    const method = init?.method ?? "GET";
+    let path = url.replace(/^\/api\/v1/, "");
+    if (method === "POST" && path === "/comparisons") {
+      const asked = JSON.parse(init?.body as string) as Record<string, string>;
+      path = `${asked.reference_run_id ?? ""} ${asked.other_run_id ?? ""}`;
+      requests.push(`${method} ${url} ${path}`);
+    } else {
+      requests.push(`${method} ${url}`);
+    }
+    const answer = overrides[path] ?? overrides["*"] ?? RECORDED[path] ?? COMPARED[path];
     if (answer === "offline") return Promise.reject(new TypeError("fetch failed"));
     if (answer === "pending") return new Promise(() => {});
     if (answer instanceof Response) return Promise.resolve(answer.clone());
+    if (answer instanceof Promise) return answer.then((late) => late.clone());
     if (answer) return Promise.resolve(Response.json(answer.body, { status: answer.status }));
     if (path === "/health/ready")
       return Promise.resolve(Response.json({ status: "ready", checks: { database: true } }));
     if (path.endsWith("/content"))
-      return Promise.resolve(new Response("image", { headers: { "Content-Type": "image/png" } }));
+      return Promise.resolve(image());
     return Promise.reject(new Error(`Unexpected request: ${url}`));
   });
   return requests;
+}
+
+function pairRun(role: PairRun["role"], of: Recorded): PairRun {
+  return {
+    role,
+    run: of.run,
+    revision: itemsOf<Revision>(of.answers, of.revisions).find((r) => r.id === of.run.revision_id),
+    assessment: { state: "ready", value: structuredClone(of.answers[of.assessment]?.body) as Assessment },
+    artifacts: { state: "ready", value: itemsOf<Artifact>(of.answers, of.artifacts) },
+  };
+}
+
+/** What the comparison's charts and fields receive, for a pair the API compared. */
+export function eligible(reference: Recorded, other: Recorded): EligiblePair {
+  const comparison = compared(reference, other);
+  if (!isCompared(comparison)) throw new Error("The API withheld this comparison");
+  return {
+    request: pairOf(reference, other),
+    reference: pairRun("reference", reference),
+    other: pairRun("other", other),
+    comparison,
+  };
 }

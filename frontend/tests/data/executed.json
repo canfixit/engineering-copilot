@@ -1,0 +1,4522 @@
+{
+ "answers": {
+  "/cases/50d4dcc7-9aa8-4061-a4bb-216f7cdc780a/revisions?limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "angle_of_attack_deg": 0.0,
+      "case_id": "50d4dcc7-9aa8-4061-a4bb-216f7cdc780a",
+      "chord_m": 1.0,
+      "configuration": {
+       "assumptions": [
+        "steady, incompressible, two-dimensional flow",
+        "fully turbulent, transition is not modelled",
+        "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+       ],
+       "boundary_conditions": {
+        "airfoil": "no slip, wall functions for k, omega and nut",
+        "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+        "frontAndBack": "empty, two-dimensional",
+        "outlet": "zero gradient, fixed pressure of 0"
+       },
+       "conventions": {
+        "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+        "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       "derived": {
+        "drag_direction": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "dynamic_pressure": 551.25,
+        "kinematic_dynamic_pressure": 450.0,
+        "lift_direction": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "velocity_components": [
+         30.0,
+         0.0,
+         0.0
+        ]
+       },
+       "input_sha256": {
+        "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+        "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+        "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+        "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+        "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+        "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+        "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+        "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+        "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+        "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+        "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+        "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+       },
+       "mesh": {
+        "cells": 80640,
+        "radial_layers": 112,
+        "surface_intervals_per_side": 160,
+        "variant": "revised",
+        "wake_intervals_per_side": 200
+       },
+       "physical": {
+        "angle_of_attack": {
+         "unit": "deg",
+         "value": 0.0
+        },
+        "chord": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "density": {
+         "unit": "kg/m^3",
+         "value": 1.225
+        },
+        "freestream_velocity": {
+         "unit": "m/s",
+         "value": 30.0
+        },
+        "kinematic_viscosity": {
+         "unit": "m^2/s",
+         "value": 1.5e-05
+        },
+        "span": {
+         "unit": "m",
+         "value": 1.0
+        }
+       },
+       "schema": 1,
+       "solver": {
+        "algorithm": "steady SIMPLE",
+        "application": "simpleFoam",
+        "iterations": 2000,
+        "openfoam_version": "v1912",
+        "turbulence_model": "kOmegaSST"
+       },
+       "template": {
+        "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef",
+        "key": "naca0012",
+        "version": "1.0.0"
+       }
+      },
+      "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+      "created_at": "2026-12-26T05:47:29.559070Z",
+      "density_kg_m3": 1.225,
+      "freestream_velocity_m_s": 30.0,
+      "id": "c2492973-ed27-4668-92b0-3ac2ef514a4e",
+      "kinematic_viscosity_m2_s": 1.5e-05,
+      "mesh_cells": 80640,
+      "origin": "user",
+      "reference_area_m2": 1.0,
+      "revision_number": 1,
+      "reynolds_number": 2000000.0,
+      "span_m": 1.0
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 1
+   },
+   "status": 200
+  },
+  "/cases/abed0e8e-890a-4a79-b706-6ee7a80fd5b4/revisions?limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "angle_of_attack_deg": 5.0,
+      "case_id": "abed0e8e-890a-4a79-b706-6ee7a80fd5b4",
+      "chord_m": 1.0,
+      "configuration": {
+       "assumptions": [
+        "steady, incompressible, two-dimensional flow",
+        "fully turbulent, transition is not modelled",
+        "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+       ],
+       "boundary_conditions": {
+        "airfoil": "no slip, wall functions for k, omega and nut",
+        "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+        "frontAndBack": "empty, two-dimensional",
+        "outlet": "zero gradient, fixed pressure of 0"
+       },
+       "conventions": {
+        "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+        "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "dynamic_pressure": 551.25,
+        "kinematic_dynamic_pressure": 450.0,
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ]
+       },
+       "input_sha256": {
+        "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+        "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+        "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+        "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+        "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+        "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+        "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+        "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+        "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+        "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+        "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+        "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+       },
+       "mesh": {
+        "cells": 80640,
+        "radial_layers": 112,
+        "surface_intervals_per_side": 160,
+        "variant": "revised",
+        "wake_intervals_per_side": 200
+       },
+       "physical": {
+        "angle_of_attack": {
+         "unit": "deg",
+         "value": 5.0
+        },
+        "chord": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "density": {
+         "unit": "kg/m^3",
+         "value": 1.225
+        },
+        "freestream_velocity": {
+         "unit": "m/s",
+         "value": 30.0
+        },
+        "kinematic_viscosity": {
+         "unit": "m^2/s",
+         "value": 1.5e-05
+        },
+        "span": {
+         "unit": "m",
+         "value": 1.0
+        }
+       },
+       "schema": 1,
+       "solver": {
+        "algorithm": "steady SIMPLE",
+        "application": "simpleFoam",
+        "iterations": 2000,
+        "openfoam_version": "v1912",
+        "turbulence_model": "kOmegaSST"
+       },
+       "template": {
+        "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef",
+        "key": "naca0012",
+        "version": "1.0.0"
+       }
+      },
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "created_at": "2026-12-26T05:47:31.319680Z",
+      "density_kg_m3": 1.225,
+      "freestream_velocity_m_s": 30.0,
+      "id": "3f6f7aae-240f-48f6-9e73-8f88416ed5a5",
+      "kinematic_viscosity_m2_s": 1.5e-05,
+      "mesh_cells": 80640,
+      "origin": "user",
+      "reference_area_m2": 1.0,
+      "revision_number": 1,
+      "reynolds_number": 2000000.0,
+      "span_m": 1.0
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 1
+   },
+   "status": 200
+  },
+  "/runs/0385b9c6-ed25-456c-9913-fc71b8a28693/artifacts?limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "artifact_type": "assessment_summary",
+      "assessment_id": "a53ca66b-fb17-41de-866e-857a408a99fc",
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "60138706-083a-46b3-b003-9343d1fab0ea",
+      "name": "assessment/assessment.json",
+      "provenance": {
+       "origin": "calculated from run/",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/assessment/assessment.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "b7fd0d7ca5424bc3b0cc84c52eb191d7c39b0d84388823ef7504f439a175debd",
+      "size_bytes": 2118,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "figure",
+      "assessment_id": "a53ca66b-fb17-41de-866e-857a408a99fc",
+      "availability": "available",
+      "content_type": "image/svg+xml",
+      "id": "80ce9773-c2b0-412b-9b6a-279d6bee33d2",
+      "name": "assessment/convergence.svg",
+      "provenance": {
+       "origin": "drawn from the extracted history",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/assessment/convergence.svg",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "cd58c6038923d5e3e26f8cd5bd52e8f7882c4b2478820fc678693ea6d9de9bef",
+      "size_bytes": 199100,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "residual_force_history",
+      "assessment_id": "a53ca66b-fb17-41de-866e-857a408a99fc",
+      "availability": "available",
+      "content_type": "text/csv",
+      "id": "b429b928-bc99-4d78-97ed-c2bfd8cca8e3",
+      "name": "assessment/history-0.csv",
+      "provenance": {
+       "origin": "extracted from run/simpleFoam.log",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/assessment/history-0.csv",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc",
+      "size_bytes": 331080,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "figure",
+      "assessment_id": "a53ca66b-fb17-41de-866e-857a408a99fc",
+      "availability": "available",
+      "content_type": "image/svg+xml",
+      "id": "3be5cfbb-b7c4-4338-afb6-81d965a8943f",
+      "name": "assessment/surface.svg",
+      "provenance": {
+       "origin": "drawn from the wall data",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/assessment/surface.svg",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "2114e2dd7ca6c598bb1dd62a874db00f818c7009ca9b92741bbebee8d90e3f80",
+      "size_bytes": 11996,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "wall_data",
+      "assessment_id": "a53ca66b-fb17-41de-866e-857a408a99fc",
+      "availability": "available",
+      "content_type": "text/csv",
+      "id": "e4754789-c9a2-4d35-b6bc-25ca4e242507",
+      "name": "assessment/wall-0.csv",
+      "provenance": {
+       "origin": "integrated from the run's mesh, p and yPlus fields",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/assessment/wall-0.csv",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a",
+      "size_bytes": 33937,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "execution_authorisation",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "fdd4debc-e254-442d-875f-2e6df493c1ba",
+      "name": "authorisation.json",
+      "provenance": {
+       "origin": "exported from the database",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/authorisation.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "27569f832c2ae125c2f3493edda994a04d442b62f0265bef70ce57921b99f61a",
+      "size_bytes": 467,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "execution_plan",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "af0eed53-0ac0-4bfd-9f3d-2de77d4d1689",
+      "name": "plan.json",
+      "provenance": {
+       "origin": "written by the application, authorised by its hash",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/plan.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "69c9bed98dd06ff334909111d66a3dc09b2bf701147a4710f902669bcea48b98",
+      "size_bytes": 3969,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "2c4094b5-acb1-44ea-8331-b4b069b87f9b",
+      "name": "prepared/image.txt",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/prepared/image.txt",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "8e412c21556c13cba8fb536fcfca7db43585e633d29b54dcf7c02ef899340d30",
+      "size_bytes": 72,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "60e29bfe-d0ce-4ade-a1c1-fe571c091e31",
+      "name": "prepared/manifest.json",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/prepared/manifest.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+      "size_bytes": 3840,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh_quality",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "9dbefcd5-cd77-482f-944b-563d31ee0fb4",
+      "name": "prepared/mesh-quality.json",
+      "provenance": {
+       "origin": "parsed from checkMesh",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/prepared/mesh-quality.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "dcf9094468678851216aeb14de1091b72ae48659b5e44855bf827f8bec139a74",
+      "size_bytes": 302,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "9bfe72fe-ba8d-4552-9309-30f35d774e1d",
+      "name": "prepared/prepare.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/prepared/prepare.log",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "a16ddb720e4f7247df254bbc4bb5160e09949acac4d2263dcaff513c729933f6",
+      "size_bytes": 1761,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_identity",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "5f57d7bf-c5b8-4cb0-8bb3-a1642c4c01e7",
+      "name": "prepared/solver.json",
+      "provenance": {
+       "origin": "solver compared with its package checksum",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/prepared/solver.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "ddbd22ff3e19f8a55ae1ac1b7f0b284b3352ddeb79fd5800241975aa322bdbb1",
+      "size_bytes": 143,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "25f21092-32fa-41ce-9fe8-b6911f21756b",
+      "name": "prepared/versions.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/prepared/versions.log",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "dd06dd91591d1600638a5e46b08abd9d49edc0477d74b6f2909c91c83ede2e17",
+      "size_bytes": 92,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "provenance",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "df0b243a-b613-4e5e-94ad-81cf46e759e1",
+      "name": "provenance.json",
+      "provenance": {
+       "origin": "written by the worker from the database and these files",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/provenance.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "5251b0c5c2c8e5c938bd4722fe604107bfa8e8bad999748c6524507337cf6023",
+      "size_bytes": 21156,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "dfd89d2a-06d9-46b5-ad11-a22ebeba9a54",
+      "name": "run/aoa0/0/k",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/0/k",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+      "size_bytes": 383,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "4b5de786-611a-43df-b9f8-e59f7d613fa4",
+      "name": "run/aoa0/0/nut",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/0/nut",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+      "size_bytes": 350,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "8a6a4c57-80e6-4771-a7e4-987232a03d39",
+      "name": "run/aoa0/0/omega",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/0/omega",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+      "size_bytes": 409,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "3f40054b-2b1c-4e10-bd77-a4f8f9ff8b56",
+      "name": "run/aoa0/0/p",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/0/p",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+      "size_bytes": 362,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "baf42b86-94dc-4cdb-a4b3-3fc30d114ccf",
+      "name": "run/aoa0/0/U",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/0/U",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+      "size_bytes": 354,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "a34d280c-c992-4df7-98db-cf3908447966",
+      "name": "run/aoa0/1000/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/k",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "30cb022d77cf2bfc4e4e1fc751aedf214c32220e07efbe28e6807bfe21985e2c",
+      "size_bytes": 1395926,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "1e7152af-bb25-4c6f-b04f-3a66a2380a61",
+      "name": "run/aoa0/1000/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/nut",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "4ae50556f238dde8965997819cf58464ce637a8996dd2b3ab10fe3f0239acafc",
+      "size_bytes": 1462046,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "62e70a35-2693-4428-96df-314e77e317d2",
+      "name": "run/aoa0/1000/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/omega",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "22fe73671426c1b9a27078beccce4a69b5a7a20ca2f5f497c411584ce6627787",
+      "size_bytes": 1135257,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "66be88d2-cbd5-4ca9-b1a4-15fad3c79122",
+      "name": "run/aoa0/1000/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/p",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "f272654e834ae854175b23d9f339af4d4ae1064e04f29d399e96b7326d16ae3d",
+      "size_bytes": 1235868,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "7df89ce3-6d76-410c-998c-becbf9de7972",
+      "name": "run/aoa0/1000/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/phi",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "d8db0a3dcdcf55d960b79f7c5cb735f0b3319896bea7e2b9349942bf726a355b",
+      "size_bytes": 2494755,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "671f9c69-6e2e-4169-8a53-8444fb7130fd",
+      "name": "run/aoa0/1000/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/U",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "f5427b1259eee34734c1fb3ff248275d276ae73f0bb494629415ed0f7ef67c70",
+      "size_bytes": 3847319,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "2275ad21-40c1-4988-b246-5cab1d4be852",
+      "name": "run/aoa0/1000/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/uniform/cumulativeContErr",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "860b756821bdff5d509900c170efdc5e65bbb5f2fbcb1adaff94f35af337f034",
+      "size_bytes": 963,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "e86f0e74-64e0-4891-85c6-b9d508c08fb5",
+      "name": "run/aoa0/1000/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/uniform/functionObjects/functionObjectProperties",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "cca25b2629577c7caaf2d12f956da330b51f9b7b0774771fe856a2d00c177e90",
+      "size_bytes": 1584,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "5f3a92fa-9ba9-4f7d-a2f5-ea057bdcc0da",
+      "name": "run/aoa0/1000/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/uniform/time",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095",
+      "size_bytes": 972,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "40e8eb48-856b-4414-bb3a-a72d30c442e0",
+      "name": "run/aoa0/1000/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1000/yPlus",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "396aca2625d9e4bc241d2c72c4402cb096a427af8eda86d86ed79297f33fdf51",
+      "size_bytes": 5756,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "133d427d-c487-4944-a4f1-7be340f803b9",
+      "name": "run/aoa0/1500/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/k",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "0f0a53682de9d4ad4e6e605123c4f0ddcef65f6066538d603c9695bd91f9a1f4",
+      "size_bytes": 1396062,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "b337f7b7-f59d-4c45-b3ff-f2a3a2e54e6b",
+      "name": "run/aoa0/1500/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/nut",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "bbbe61c1089294a29c1f97bd5b98becfb400b34401c64c546c87ade190d8062b",
+      "size_bytes": 1462349,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "6dd84cf5-27fb-42de-b0dc-623f1688b6b3",
+      "name": "run/aoa0/1500/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/omega",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "f8479462de41d841c8838e145746b73e2c9f0100a1b5fd767fa502a9d82e7334",
+      "size_bytes": 1135255,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "eaabdbab-34b1-43e3-8b60-9fa8325d6245",
+      "name": "run/aoa0/1500/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/p",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "91c3aaa943bcd710dbaaa9cabef243032f5ec06f9b896e24446f5951b4839844",
+      "size_bytes": 1236178,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "373ee805-1505-4918-b054-2c6844c15ed9",
+      "name": "run/aoa0/1500/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/phi",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "e516a049aaafea03cb98761dcaee353e313ba8fa86d93b1be77f35710bbf82ed",
+      "size_bytes": 2494459,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "259bcf05-6a33-4296-aaf5-b06352d7b251",
+      "name": "run/aoa0/1500/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/U",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "a8540ce2ed31130fc42b9c9889527d73db9c59823254de80f542c8d480137632",
+      "size_bytes": 3847131,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "d5f365d1-e3ef-4760-9922-503db5ca6cbf",
+      "name": "run/aoa0/1500/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/uniform/cumulativeContErr",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "903187c5367ee136d23735eb445306da33908f9e0f97240a03ce121a84269bfa",
+      "size_bytes": 963,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "0b139b54-26d0-4e05-b573-0d288e50f1d1",
+      "name": "run/aoa0/1500/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/uniform/functionObjects/functionObjectProperties",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "f6dfa1de69431c870b4b13229ab8e90d4f9675c91892ef544a1ac1c82658dd53",
+      "size_bytes": 1584,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "0a3d4290-7eb3-44cf-a9c7-538ad82a53a7",
+      "name": "run/aoa0/1500/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/uniform/time",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "8ad87d0f473fc2a7c9a1ad883b2efd47b66cbd882c19c31fbae96503fe1989e0",
+      "size_bytes": 972,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "329d085a-640d-4af8-890b-ddd3462f2c56",
+      "name": "run/aoa0/1500/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/1500/yPlus",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "6a8c43b8eade59eacc28123f49b7b2fbbd576bd3fa3127c2a6ef5cde6c020e15",
+      "size_bytes": 5736,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "78c3917f-5f45-4d5d-b12c-fdf50386de14",
+      "name": "run/aoa0/2000/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/k",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "043e9b2f6fc8b6204864b332372df761bcd0e71b521729d6b93030fe942d2ee6",
+      "size_bytes": 1395686,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "13195331-8396-4454-b94d-100588e676cb",
+      "name": "run/aoa0/2000/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/nut",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "39ff95287b67614b016cbbf62da9d9b14fbc1ac3d78f08a7483ed34d5e59eba5",
+      "size_bytes": 1462009,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "dc9cffd8-ce45-4735-bc46-c0bd3bfa8c99",
+      "name": "run/aoa0/2000/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/omega",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "7b3a749d4edf938e03eccf0b77da6b9290c309442339b2da6b272736e5765bae",
+      "size_bytes": 1135384,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "3df1a3b4-e00d-4f05-85ec-a31cd45e9074",
+      "name": "run/aoa0/2000/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/p",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "d00db51f68cf725da334184400d5d7cd4bb4a85aec1fa0872e7df58d24fdfacf",
+      "size_bytes": 1236061,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "bb428b78-a029-4f8e-8e0e-d5ce5217d57e",
+      "name": "run/aoa0/2000/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/phi",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "47dc5aabc9ed9892b4b7a008b849e1fdf3a3b7f1378659080524ecc6793c8d08",
+      "size_bytes": 2494588,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "aa80712c-e08d-49ab-96b4-63aa22319432",
+      "name": "run/aoa0/2000/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/U",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "80c68c4f11833efe8fd306d5fc8929339728d27b2da3e3abe63071e54debaa2b",
+      "size_bytes": 3847167,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "d06951a3-9fa4-46c7-906e-98933cd3d052",
+      "name": "run/aoa0/2000/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/uniform/cumulativeContErr",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "666480bfb4bb5382968e1d3d3da4b418010747501ce71ccd939647a7f6d124eb",
+      "size_bytes": 963,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "7c481a87-58d8-43ce-8e2d-b7e5851e3121",
+      "name": "run/aoa0/2000/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/uniform/functionObjects/functionObjectProperties",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "7504b9e82e94f5c39fbc1a184073f2e133f414cc55ffa876accc4420e8750d40",
+      "size_bytes": 1583,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "758fd441-cc6b-4985-9a1e-f5a8a2777ea7",
+      "name": "run/aoa0/2000/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/uniform/time",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "74c304d10c54a1830382ec4cf2296bf9442218bf4ad4747d2b028dc22ca9f4aa",
+      "size_bytes": 972,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "794ca9d5-17a8-437a-9f65-e79bc44e9b5c",
+      "name": "run/aoa0/2000/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/2000/yPlus",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "569d3fcbc44f454672c1ac342ec9fdbcf03743759bd3d147c8d2edbf515402ce",
+      "size_bytes": 5750,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "11fb7089-a126-46ca-b44a-ab2ba6a07184",
+      "name": "run/aoa0/500/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/k",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "3a8c2bee74b7cfded18dcf30d5004fdd9279c9b1c725d2e93ecb1b1268764cbe",
+      "size_bytes": 1395808,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "8b0abaa7-1b37-4023-993b-2c33c3ae3c42",
+      "name": "run/aoa0/500/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/nut",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "4d76036226cebca668e41a2f85639016e0bf90a01aee6b438d15c15d689197a5",
+      "size_bytes": 1462134,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "48ca933b-c635-4e42-ad63-1f10fc429fd5",
+      "name": "run/aoa0/500/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/omega",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "47fc4e67af2aa089c57f0cfae54b0144b1a9373edc533deb7f1e4d1a9c5d0157",
+      "size_bytes": 1135473,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "694b1650-eab4-4608-9661-82106d137b45",
+      "name": "run/aoa0/500/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/p",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "df7fd5117dd6d5136f5df28d465738338ebcc7d0f59b09c725da6cb5b7e5769e",
+      "size_bytes": 1236110,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "7c262887-fa50-4d8b-a0ef-23f5ee11d28a",
+      "name": "run/aoa0/500/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/phi",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "53036ea79ba30f2e662a11e8a18ccbe398c9f3c576bcd8688219cd13bebb0a71",
+      "size_bytes": 2494471,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "ce8e1f18-bc1c-435a-917f-29ac368faed5",
+      "name": "run/aoa0/500/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/U",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "8b27a1fc0b540848845fbb34acc0226b308d05d7c231b388140c6034bb73c9c7",
+      "size_bytes": 3847002,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "bae620ac-c780-4e4c-8f86-94f5f6c26b72",
+      "name": "run/aoa0/500/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/uniform/cumulativeContErr",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "25c41eb69f3f9bf146764ac739d7c404f2808d520ab12b4d8e1d14adccfc8af6",
+      "size_bytes": 962,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "5f657ae1-89af-4e64-884d-48d04d978d9b",
+      "name": "run/aoa0/500/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/uniform/functionObjects/functionObjectProperties",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "7ec57221acbd295ae64e550fa38bfe37ffbf62b7c4210dae3aebd21d4812952c",
+      "size_bytes": 1582,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "2a186f0e-adca-479b-a753-ec2d59e8c236",
+      "name": "run/aoa0/500/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/uniform/time",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "03e9f0303aae57ee44790b63ad8b6eed1a583a35d7cafdf82e157e8bc58e7522",
+      "size_bytes": 968,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "de5398ad-c382-4b01-9814-3a62bbc63ea9",
+      "name": "run/aoa0/500/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/500/yPlus",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "6378ae40c16db65a797e02730d4db9caf2f875e0eb2fceb659dd575a399d4754",
+      "size_bytes": 5754,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "fda489a6-5639-45f3-8d8a-ff22c7356766",
+      "name": "run/aoa0/constant/polyMesh/boundary",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/polyMesh/boundary",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+      "size_bytes": 1417,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "54a1d805-2005-4128-83d7-08cb7b3e29aa",
+      "name": "run/aoa0/constant/polyMesh/faces",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/polyMesh/faces",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+      "size_bytes": 9136319,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "43338cfc-b2da-421a-b70a-3a3c8c4226f2",
+      "name": "run/aoa0/constant/polyMesh/neighbour",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/polyMesh/neighbour",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+      "size_bytes": 943072,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "674d7a68-1c4e-40d5-b53c-7a7e3e9d38ae",
+      "name": "run/aoa0/constant/polyMesh/owner",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/polyMesh/owner",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+      "size_bytes": 1895242,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "97534919-e551-466d-b5b1-99f527bc1c33",
+      "name": "run/aoa0/constant/polyMesh/points",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/polyMesh/points",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+      "size_bytes": 5434468,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "4aacf66a-1e59-4877-8d0d-db7d57f1eccf",
+      "name": "run/aoa0/constant/polyMesh/sets/nearPoints",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/polyMesh/sets/nearPoints",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+      "size_bytes": 904,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "41ddacb9-66e2-4496-bd9a-0ab9181cd7f9",
+      "name": "run/aoa0/constant/polyMesh/sets/twoInternalFacesCells",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/polyMesh/sets/twoInternalFacesCells",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21",
+      "size_bytes": 900,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "e900ddc9-ea5e-4ef6-8560-32a0d693e842",
+      "name": "run/aoa0/constant/transportProperties",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/transportProperties",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+      "size_bytes": 156,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "5ffd0d2b-2b55-4398-accf-0b276aa6335b",
+      "name": "run/aoa0/constant/turbulenceProperties",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/constant/turbulenceProperties",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+      "size_bytes": 184,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "force_coefficients",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "47685008-9eb5-4e78-957f-9622250f4b51",
+      "name": "run/aoa0/postProcessing/coefficients/0/coefficient.dat",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/postProcessing/coefficients/0/coefficient.dat",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "f2e6def6fc8c0f3b1d721716488f22f17e629437f77021ea9bd0052ea3dd0c26",
+      "size_bytes": 506834,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "force_coefficients",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "94286781-6970-4591-96f3-e49b9a81dfe3",
+      "name": "run/aoa0/postProcessing/wallResolution/0/yPlus.dat",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/postProcessing/wallResolution/0/yPlus.dat",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "e00afae5f5566da1135ff471be153261141dece62e4a0143b730c729c0fde106",
+      "size_bytes": 470,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "bc042ece-d8dc-471a-98b7-1603296bfd91",
+      "name": "run/aoa0/proposal.json",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/proposal.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+      "size_bytes": 152,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "ec5d1757-ab63-4030-9249-24a1e8c9b06b",
+      "name": "run/aoa0/system/blockMeshDict",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/system/blockMeshDict",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+      "size_bytes": 238862,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "640ea349-26ac-4e65-8d65-19eb1db0d6d8",
+      "name": "run/aoa0/system/controlDict",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/system/controlDict",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+      "size_bytes": 859,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "ff2e7ef2-e823-4d33-b47a-87683ff4f6e9",
+      "name": "run/aoa0/system/fvSchemes",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/system/fvSchemes",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+      "size_bytes": 539,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "77ce90dc-e470-4f3d-8721-7603f2fcf931",
+      "name": "run/aoa0/system/fvSolution",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/aoa0/system/fvSolution",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+      "size_bytes": 405,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "approval_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "bf436ef8-4ad3-4811-b443-b69d1ec6a0ac",
+      "name": "run/approval.json",
+      "provenance": {
+       "origin": "typed at the terminal, written by simulation.run",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/approval.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "a56ff64d32b09fd7944fb9f14023aaf4cc8f7dba7b44d4a69e5923b5ce1fc32d",
+      "size_bytes": 325,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "bfdd647d-b44f-46ba-9b45-323db487f7a9",
+      "name": "run/checkMesh.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/checkMesh.log",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "c9e98c66d135d2a6edac8709440918e86a9f142029a6682bc336141521953343",
+      "size_bytes": 4808,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "console_log",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "a864715d-5c71-4f7c-9df3-edf500ea5b4a",
+      "name": "run/console.log",
+      "provenance": {
+       "origin": "terminal output of scripts/run-case.sh",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/console.log",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "cc1a9dafdfbf86f91459e7785558e18da82aa817a8fa3a88ab37bf2fc1d36f05",
+      "size_bytes": 3466032,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "environment",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "ef65b2be-2138-42ea-909e-aa9fafaa0920",
+      "name": "run/environment.txt",
+      "provenance": {
+       "origin": "written by scripts/run-case.sh",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/environment.txt",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "cbcdaeccda5873de411427f64ff3219c054a7ed5bdc5ac2be4ae0918669cd0d4",
+      "size_bytes": 169,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "exit_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "cb749f7f-1bba-4d63-a5b2-e5c3ce6e5008",
+      "name": "run/exit.json",
+      "provenance": {
+       "origin": "written by simulation.run when the solver ended",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/exit.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "28c78527c79c4bc9d39e0a38b4f9334308bc9a4629330ee6683ae3790d2cca1c",
+      "size_bytes": 148,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "environment",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "582ae380-1969-4fd2-b740-1f16f7e223ea",
+      "name": "run/image.txt",
+      "provenance": {
+       "origin": "written by scripts/run-case.sh",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/image.txt",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "8e412c21556c13cba8fb536fcfca7db43585e633d29b54dcf7c02ef899340d30",
+      "size_bytes": 72,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "input_manifest",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "cf5249e8-39c9-4bb1-8266-f788266b03fd",
+      "name": "run/manifest.json",
+      "provenance": {
+       "origin": "written during preparation, copied before launch",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/manifest.json",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+      "size_bytes": 3840,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_log",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "01ca9faa-2320-4cc6-97dc-49f056ea8a5c",
+      "name": "run/simpleFoam.log",
+      "provenance": {
+       "origin": "raw solver output",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/simpleFoam.log",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "ed9a94349722e42f9f3ced32c39959ac9ff17f3e08f1a243e0811c0509bb5692",
+      "size_bytes": 3465353,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "fd916d09-8520-4644-aa67-5b3dcd904af5",
+      "name": "run/source.txt",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/source.txt",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "cb064c1339ffa3d7777bcb0459de3dceddb9146156dde58065a4ac826b029aa7",
+      "size_bytes": 9,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "efabb079-7c56-4736-9b93-dd96f1a8cee2",
+      "name": "run/versions.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "7ca52e1f-8b3d-482f-a26f-15b2fc453566/run/versions.log",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "sha256": "dd06dd91591d1600638a5e46b08abd9d49edc0477d74b6f2909c91c83ede2e17",
+      "size_bytes": 92,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 85
+   },
+   "status": 200
+  },
+  "/runs/0385b9c6-ed25-456c-9913-fc71b8a28693/assessment": {
+   "body": {
+    "cd": 0.00880579891091,
+    "cd_peak_to_peak": 6.070000405089537e-12,
+    "cl": 6.00465653565e-10,
+    "cl_peak_to_peak": 1.3486252372099996e-10,
+    "created_at": "2026-12-26T06:07:11.338874Z",
+    "criteria": {
+     "coefficient_limits_are": "peak-to-peak over the window",
+     "iterations": 2000,
+     "limits": {
+      "Cd": 0.0001,
+      "Cl": 0.001,
+      "Ux": 1e-05,
+      "Uy": 1e-05,
+      "k": 1e-05,
+      "omega": 1e-05,
+      "p": 0.0001
+     },
+     "window": 100
+    },
+    "final_window": {
+     "Cd": 6.070000405089537e-12,
+     "Cl": 1.3486252372099996e-10,
+     "Ux": 1.14742247109e-10,
+     "Uy": 1.81863434451e-10,
+     "k": 9.05652383544e-11,
+     "omega": 8.55007224265e-11,
+     "p": 3.92839381525e-08
+    },
+    "id": "a53ca66b-fb17-41de-866e-857a408a99fc",
+    "method_version": "1",
+    "numerical_convergence": "converged",
+    "physical_validation_status": "not_validated",
+    "pitching_moment": {
+     "agrees": true,
+     "angle": 0,
+     "centre": [
+      0.25,
+      0.0,
+      0.0
+     ],
+     "convention": "OpenFOAM v1912 reports CmPitch about -Z, positive nose up. Cm_z is about +Z, positive nose down. Both use the quarter chord.",
+     "difference_on_openfoam_axis": 1.2397755661829696e-14,
+     "independent": {
+      "Cm_z_pressure": 1.1334899807833817e-10,
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     },
+     "openfoam": {
+      "CmPitch": -1.15811182897e-10,
+      "CmPitch_pressure": -1.13361395834e-10,
+      "CmPitch_viscous": -2.4497870628e-12,
+      "axis": [
+       0.0,
+       0.0,
+       -1.0
+      ]
+     }
+    },
+    "pressure_integration": {
+     "absolute_difference": {
+      "Cd": 1.1014626710714737e-14,
+      "Cl": 4.0063953837291257e-14
+     },
+     "agrees": true,
+     "independent": {
+      "Cd": 0.0018716796542489853,
+      "Cl": 6.037217632858373e-10
+     },
+     "solver": {
+      "Cd": 0.00187167965426,
+      "Cl": 6.03681699332e-10
+     },
+     "tolerance": 1e-05
+    },
+    "reasons": [],
+    "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+    "stable_from_iteration": 563,
+    "surface": {
+     "lower": {
+      "Cp_min": -0.40928422079555554,
+      "faces_below_30": 23,
+      "length_pct_below_30": 6.353309940841398,
+      "xc_at_min": 0.12302142688449999
+     },
+     "upper": {
+      "Cp_min": -0.40928422150444443,
+      "faces_below_30": 23,
+      "length_pct_below_30": 6.353309940841398,
+      "xc_at_min": 0.12302142688449999
+     }
+    },
+    "warnings": [
+     {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     },
+     {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     },
+     {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     },
+     {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+     }
+    ],
+    "yplus_max": 64.0902597456,
+    "yplus_mean": 48.6892450306,
+    "yplus_min": 1.91532976666
+   },
+   "status": 200
+  },
+  "/runs/0385b9c6-ed25-456c-9913-fc71b8a28693/events?limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "detail": {
+       "approved": "RUN 0"
+      },
+      "event_type": "command_line_approval_recorded",
+      "occurred_at": "2026-12-26T05:56:46.875384Z",
+      "sequence": 1
+     },
+     {
+      "detail": {},
+      "event_type": "solver_started",
+      "occurred_at": "2026-12-26T05:56:46.929153Z",
+      "sequence": 2
+     },
+     {
+      "detail": {
+       "exit_code": 0,
+       "failure": null
+      },
+      "event_type": "solver_exited",
+      "occurred_at": "2026-12-26T06:07:02.433147Z",
+      "sequence": 3
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 3
+   },
+   "status": 200
+  },
+  "/runs/12dac6e5-7d01-4fab-9265-194be9e7381c/artifacts?limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "artifact_type": "assessment_summary",
+      "assessment_id": "971475d5-48b9-43a9-b016-50d51af923bf",
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "fc42b10b-4df3-4231-9363-6aa404a2562e",
+      "name": "assessment/assessment.json",
+      "provenance": {
+       "origin": "calculated from run/",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/assessment/assessment.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "2c25fd0033bd8c5b005dca71925c0748fcc03e208d4b2e82d9d00726638361bc",
+      "size_bytes": 2092,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "figure",
+      "assessment_id": "971475d5-48b9-43a9-b016-50d51af923bf",
+      "availability": "available",
+      "content_type": "image/svg+xml",
+      "id": "614abf0e-9bf0-4da0-b288-d8d2abbc75c4",
+      "name": "assessment/convergence.svg",
+      "provenance": {
+       "origin": "drawn from the extracted history",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/assessment/convergence.svg",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "519de90097c28b9a5ae4a0cf9e65d7f560f0873a0cbfedcf74c8971306637e3c",
+      "size_bytes": 199072,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "residual_force_history",
+      "assessment_id": "971475d5-48b9-43a9-b016-50d51af923bf",
+      "availability": "available",
+      "content_type": "text/csv",
+      "id": "e69f8b02-f966-480e-a730-57fec1ef532a",
+      "name": "assessment/history-5.csv",
+      "provenance": {
+       "origin": "extracted from run/simpleFoam.log",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/assessment/history-5.csv",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4",
+      "size_bytes": 314085,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "figure",
+      "assessment_id": "971475d5-48b9-43a9-b016-50d51af923bf",
+      "availability": "available",
+      "content_type": "image/svg+xml",
+      "id": "b4b1f190-a272-4003-b8b3-e3dd911a4490",
+      "name": "assessment/surface.svg",
+      "provenance": {
+       "origin": "drawn from the wall data",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/assessment/surface.svg",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "493c6afb747d878a55f4f3b4e1afc10b65ffb4ce9201559c768f9743597600d5",
+      "size_bytes": 11996,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "wall_data",
+      "assessment_id": "971475d5-48b9-43a9-b016-50d51af923bf",
+      "availability": "available",
+      "content_type": "text/csv",
+      "id": "2a7a86b5-dc96-4bc2-8227-f44970fd162d",
+      "name": "assessment/wall-5.csv",
+      "provenance": {
+       "origin": "integrated from the run's mesh, p and yPlus fields",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/assessment/wall-5.csv",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7",
+      "size_bytes": 33899,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "execution_authorisation",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "bece2639-eb58-4b8b-8396-81b9ec6840d6",
+      "name": "authorisation.json",
+      "provenance": {
+       "origin": "exported from the database",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/authorisation.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "5a52c99efb24a325559e1883da2ec7dff9f3b9bdcf36c7e36943713fdc716ebe",
+      "size_bytes": 467,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "execution_plan",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "c9bff6e0-5ce8-4b3e-a9cf-935be4d4288f",
+      "name": "plan.json",
+      "provenance": {
+       "origin": "written by the application, authorised by its hash",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/plan.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "3ebe66dff2cf9f877bf00005fbf656d697fa61b625ba12c4e0686e66faa9612c",
+      "size_bytes": 3969,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "32905c30-2d6c-4a23-812c-45f09efb23c8",
+      "name": "prepared/image.txt",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/prepared/image.txt",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "8e412c21556c13cba8fb536fcfca7db43585e633d29b54dcf7c02ef899340d30",
+      "size_bytes": 72,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "fbc743ac-efae-4acb-93db-97f3fe78e97b",
+      "name": "prepared/manifest.json",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/prepared/manifest.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+      "size_bytes": 3840,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh_quality",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "a695e1e2-6a37-4651-8753-93addd754c15",
+      "name": "prepared/mesh-quality.json",
+      "provenance": {
+       "origin": "parsed from checkMesh",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/prepared/mesh-quality.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "dcf9094468678851216aeb14de1091b72ae48659b5e44855bf827f8bec139a74",
+      "size_bytes": 302,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "5f82ac7b-b329-452d-af17-c0a8b2d8ec24",
+      "name": "prepared/prepare.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/prepared/prepare.log",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "a16ddb720e4f7247df254bbc4bb5160e09949acac4d2263dcaff513c729933f6",
+      "size_bytes": 1761,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_identity",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "7070e079-1a37-438c-9950-b068f8499f03",
+      "name": "prepared/solver.json",
+      "provenance": {
+       "origin": "solver compared with its package checksum",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/prepared/solver.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "ddbd22ff3e19f8a55ae1ac1b7f0b284b3352ddeb79fd5800241975aa322bdbb1",
+      "size_bytes": 143,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "2863bd39-36b8-4078-96bc-2e4752a09b05",
+      "name": "prepared/versions.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/prepared/versions.log",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "dd06dd91591d1600638a5e46b08abd9d49edc0477d74b6f2909c91c83ede2e17",
+      "size_bytes": 92,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "provenance",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "c8ddb11e-2e3c-4d58-a278-083160b13445",
+      "name": "provenance.json",
+      "provenance": {
+       "origin": "written by the worker from the database and these files",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/provenance.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "f31f6fa38ceb6c404aaed03288811d503e3a1a4531dfed5b4c30d09672ece5ae",
+      "size_bytes": 21156,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "517a48b4-f6ea-4f63-a1b6-f7e530f0a31b",
+      "name": "run/aoa5/0/k",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/0/k",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+      "size_bytes": 383,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "e914ece0-6589-43ea-b12a-c7d65a669110",
+      "name": "run/aoa5/0/nut",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/0/nut",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+      "size_bytes": 350,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "bdb908f3-26bd-4e53-8c6b-9c600f7fde62",
+      "name": "run/aoa5/0/omega",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/0/omega",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+      "size_bytes": 409,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "9fd4106a-0fe6-4b31-b838-f67bb786edf0",
+      "name": "run/aoa5/0/p",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/0/p",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+      "size_bytes": 362,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "b6de2041-6a6b-4064-a876-1bd4ba2268e8",
+      "name": "run/aoa5/0/U",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/0/U",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+      "size_bytes": 441,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "e55bdca2-4b3b-407d-801c-460b835975d9",
+      "name": "run/aoa5/1000/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/k",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "2395251ee372f69b540bce4fe30b8d59304d98d98bef4f2adf5820c76939ceac",
+      "size_bytes": 1393687,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "8b074cfe-d4f7-4ef3-9abd-87f065dfbed0",
+      "name": "run/aoa5/1000/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/nut",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "639a31ac55b6bf8932e169087400c0b2497d555ce470a5a9f6b681279f8c0473",
+      "size_bytes": 1461764,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "72a4e0e8-c1f6-42cc-84ce-c1d5d04cc536",
+      "name": "run/aoa5/1000/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/omega",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "890c386ca80f78fd4319d0cc4a04c21429ece8fe65061e065ab3e84f3a8ab0f1",
+      "size_bytes": 1135403,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "96b6c8f3-89f9-474c-a6aa-fafc0ec81876",
+      "name": "run/aoa5/1000/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/p",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "018df64bd160d4cf052a4ed3044a314d29025f08c8a97737252ad260de7e97df",
+      "size_bytes": 1176456,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "9d0f6ef7-aec4-4304-9b16-4ef754159367",
+      "name": "run/aoa5/1000/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/phi",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "b92a82df48e87a1b802f5ff69d22121087717617b2933892c5de5a895b7ecabe",
+      "size_bytes": 2481645,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "35e59631-b8f8-449e-8a70-7dfdebd34903",
+      "name": "run/aoa5/1000/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/U",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "a68d55e44f8c3be371aaf84ed47e00f6ff2303b8546af9401817ad38a287ed02",
+      "size_bytes": 3683737,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "4102f464-4110-4dd0-aa51-dd6217f6b753",
+      "name": "run/aoa5/1000/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/uniform/cumulativeContErr",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "cfccec7611c0ba77afcf8c5bbfa0e7eaaaa652380a5be32fcccd3efcf58ea5cb",
+      "size_bytes": 964,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "9c9f6bae-ea78-4957-a5b0-e7ec3db65666",
+      "name": "run/aoa5/1000/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/uniform/functionObjects/functionObjectProperties",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "092094c1ddf72d968f1c3e778de440719e4eecc6c30c7edf934bb38fda52895e",
+      "size_bytes": 1564,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "569ced1e-c645-4bf6-aefb-8ef200f09ace",
+      "name": "run/aoa5/1000/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/uniform/time",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "7be2a3286f63c9ebf720c9eb3b9d577669fa033024a192f353cf5d45e6a32095",
+      "size_bytes": 972,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "d38aa764-32fd-4b62-95f0-b38f00c734ef",
+      "name": "run/aoa5/1000/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1000/yPlus",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "f4ff00ccfd9332722c2277d9a565af4962d6bdfc18d859a8c394885110da8f6e",
+      "size_bytes": 5748,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "da0b88c7-e12a-494d-9e9f-2fdc9381c53c",
+      "name": "run/aoa5/1500/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/k",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "9b8e019a29a06b4fbfb649b7523fea995ea548753b5670d47380c81a5be5468d",
+      "size_bytes": 1393677,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "b87f4100-6e09-47c8-a086-b30c7a927ea3",
+      "name": "run/aoa5/1500/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/nut",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "54d9974ef8784bb6c0b09b9388c28d05ed38f2594e18908256424ddda3de24d0",
+      "size_bytes": 1461813,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "c46d9a03-6b02-464a-863d-83a7228c2b66",
+      "name": "run/aoa5/1500/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/omega",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "d35beab38d59ec16e070f06eba4a6af1824ab22e153e98d51b87446561425438",
+      "size_bytes": 1135580,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "654bacdc-58bf-491b-9acd-e9fdd3ce53bb",
+      "name": "run/aoa5/1500/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/p",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "402e027c17d337c48d1591505771c6e663c8c18e7434ce23b3d960f5be2ab27b",
+      "size_bytes": 1176466,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "7150f768-ba41-48ef-a4d8-d0eb6238f8fc",
+      "name": "run/aoa5/1500/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/phi",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "22a4a32491d6c4dbe76813f163f90dbdb6ed5173898a1a2856b7d8fb1e2d5867",
+      "size_bytes": 2481525,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "dc54899e-5871-4603-b1c3-dac8bc7a6100",
+      "name": "run/aoa5/1500/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/U",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "39570ed6f25697e4f121e7c472640551292925c523f1a713701e34d790b08f0d",
+      "size_bytes": 3683538,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "dd98744d-ab4e-46ac-bf40-97645d540190",
+      "name": "run/aoa5/1500/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/uniform/cumulativeContErr",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "557c8a5b24b7d6b3bc91fe3fee0128a875c64b66983cf2d8d5c734f85f0dfd8b",
+      "size_bytes": 964,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "759481b6-b2eb-4f65-b05c-363109ec8505",
+      "name": "run/aoa5/1500/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/uniform/functionObjects/functionObjectProperties",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "92a0a229f8ac3c9b4cb58d614f07542fac65a5d5b3036c90a97cb2b5d4e60c0c",
+      "size_bytes": 1564,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "381d2f52-65a2-4bd7-97d7-8e87d322aa03",
+      "name": "run/aoa5/1500/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/uniform/time",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "8ad87d0f473fc2a7c9a1ad883b2efd47b66cbd882c19c31fbae96503fe1989e0",
+      "size_bytes": 972,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "109d8007-c1b8-4c9f-bd1a-6f7c9f6c0302",
+      "name": "run/aoa5/1500/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/1500/yPlus",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "01eeff2d5b7313cad5e679510169988c6d2ccc893cbe7459d255378d0ec10b9b",
+      "size_bytes": 5755,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "ae84b96f-4b8d-405e-af14-d49124d3caab",
+      "name": "run/aoa5/2000/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/k",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "96bb9daec049b1b83d4eba97e640ce5314efcc501ff9c177f8f740da17dba06e",
+      "size_bytes": 1393705,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "694265d3-c4d6-476b-aa2d-b3ba40c43f29",
+      "name": "run/aoa5/2000/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/nut",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "d98bfbe8ff0019af9ccab7f1984ae5ab6f5587a5fe0a06412933cba8c92a4bd4",
+      "size_bytes": 1461750,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "f96767c4-c512-4ffc-9f45-78a1af02bb5b",
+      "name": "run/aoa5/2000/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/omega",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "e77cfb90828c005f4f3080ff6e93650dba9b2c7d4a722f6da2247759acf50d17",
+      "size_bytes": 1135428,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "c58487ec-7011-4631-9dc5-0631a2e1d5da",
+      "name": "run/aoa5/2000/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/p",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "57ffb7c2e3fa46e411e376e873e8a2efef0a62cbb8d173374744376800b7d1a5",
+      "size_bytes": 1176473,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "661bee5e-f5f6-4ee1-9209-909ca05b1994",
+      "name": "run/aoa5/2000/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/phi",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "c8b5473d972946956b65c85a761826a76668f7adf709b5aa9bd7f387a8255ffa",
+      "size_bytes": 2482008,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "360f5f43-6fc8-4022-a8c6-6ae2f0f7c8fe",
+      "name": "run/aoa5/2000/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/U",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "52275d90a2bbde4cc4b44057b6783f410faca40c2e8297c4f38c75f93818bebb",
+      "size_bytes": 3683892,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "18096193-5e83-4d24-b7b0-0c81847f0743",
+      "name": "run/aoa5/2000/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/uniform/cumulativeContErr",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "560d46b95dc97825158df6648294a4b9f90333c5faf4d71a20f52296a87c651f",
+      "size_bytes": 964,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "7541e211-e081-49a9-b2e0-7a762a5ced20",
+      "name": "run/aoa5/2000/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/uniform/functionObjects/functionObjectProperties",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "d9cc469aac96563fba6e59ef3dcbbc5073193b4722aee985122fdd4370335c3d",
+      "size_bytes": 1564,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "df44535e-bd5d-43c0-95d3-b2d18973bf46",
+      "name": "run/aoa5/2000/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/uniform/time",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "74c304d10c54a1830382ec4cf2296bf9442218bf4ad4747d2b028dc22ca9f4aa",
+      "size_bytes": 972,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "abd437e2-3031-4bb8-bc09-86a7987f958e",
+      "name": "run/aoa5/2000/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/2000/yPlus",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "9cff5a39b04281d1a6cd8b22cbbdbe2134785ee5481157f40530e4afec31dc48",
+      "size_bytes": 5750,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "2c7273e2-6609-410d-a8f9-cb1978f692a8",
+      "name": "run/aoa5/500/k",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/k",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "9fd334d937a243292330a8d6aaa34bf2162ab5df5378ca85b8805412c0b756fa",
+      "size_bytes": 1393882,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "2ffdb2f5-865f-4bdb-ba3d-48c6c8abc5f6",
+      "name": "run/aoa5/500/nut",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/nut",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "cc06cfb091a5ac24bcbc354cb21b32bf7b678a20def5a1ff93342853ef5767d7",
+      "size_bytes": 1461909,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "353a1284-3bbf-4104-9d97-d4e1b5a99386",
+      "name": "run/aoa5/500/omega",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/omega",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "12ed78a398a78e4188f335d15d46d6437c050b9c04858c241ac9cbf5bcef6ab2",
+      "size_bytes": 1135330,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "d0e03ed1-46e5-4c35-95c2-d3ece157e9c5",
+      "name": "run/aoa5/500/p",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/p",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "921637421f3718f6d6399c6feabd77aa3998b959e7eade4fc71eb3ece83142c5",
+      "size_bytes": 1176507,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "81956ed2-d59e-499e-9449-4b7c75ca4101",
+      "name": "run/aoa5/500/phi",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/phi",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "f6a7e563e9672ec45a9012f65b7adc0b840150c08e0efbff361f81fd379f8db5",
+      "size_bytes": 2481687,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "6d7cdfa6-a079-4cf9-b076-d84e06093bea",
+      "name": "run/aoa5/500/U",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/U",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "d0c9505ed559327c6844e0497aa79154e4a45797d1d474c9fc1df5cf11e08674",
+      "size_bytes": 3683801,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "49bbfae1-e650-4bd3-9dd1-b09a3ee44a39",
+      "name": "run/aoa5/500/uniform/cumulativeContErr",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/uniform/cumulativeContErr",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "4007789ff132da3d9159a656b67066cbed1d08b6b5e15eef3747f7f871c4208f",
+      "size_bytes": 963,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "f5f0da64-93e4-43ba-b6a9-2524a76049ea",
+      "name": "run/aoa5/500/uniform/functionObjects/functionObjectProperties",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/uniform/functionObjects/functionObjectProperties",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "42107abc91e67c0442730e3abb730acbba7b1a8fed0490e408f320ab39c01386",
+      "size_bytes": 1563,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "e3edf25c-adac-4019-b590-2a4534f0e63c",
+      "name": "run/aoa5/500/uniform/time",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/uniform/time",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "03e9f0303aae57ee44790b63ad8b6eed1a583a35d7cafdf82e157e8bc58e7522",
+      "size_bytes": 968,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_fields",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "d72ea2e0-ee5b-4b82-bfb8-e589ced1cf4e",
+      "name": "run/aoa5/500/yPlus",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/500/yPlus",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "3bc46dc53da08ce86658e1f1c41f4105ce1945d03a68f190d9d8810411320556",
+      "size_bytes": 5752,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "4e4908d4-e057-45da-92e9-adca09e6aaf7",
+      "name": "run/aoa5/constant/polyMesh/boundary",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/polyMesh/boundary",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "d1da8ce4aa3123c156762f74cf82128579493364336e4d9412b7f8eae7030d62",
+      "size_bytes": 1417,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "9a6a4eae-b079-4986-8868-099dd3cab0bb",
+      "name": "run/aoa5/constant/polyMesh/faces",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/polyMesh/faces",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "bb634a5f7dfebee24a7db0dad80834d5dafcc628b97443185dcacf536c710a06",
+      "size_bytes": 9136319,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "e1dd0337-3767-4e38-ae04-a83ee3c3569a",
+      "name": "run/aoa5/constant/polyMesh/neighbour",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/polyMesh/neighbour",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "26bf180ac95e6933b78cbd8f4863752783f245f9be6f19c72b1e58132ef0af4c",
+      "size_bytes": 943072,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "d383f52c-8d1c-4146-94f1-41638168c7b7",
+      "name": "run/aoa5/constant/polyMesh/owner",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/polyMesh/owner",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "8c459ea7ea9c5ae2a8e1d3e5a158f849240d37d0a49fa89b490736de764aad2e",
+      "size_bytes": 1895242,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "7af2b8a3-dce1-4aaa-ba58-24a597716099",
+      "name": "run/aoa5/constant/polyMesh/points",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/polyMesh/points",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "db4eac7688c50c594294ca6e8554d261c205238e018867d1e91c804c095c28d8",
+      "size_bytes": 5434468,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "01abb1a4-f964-49ad-ae18-85aa9b752a52",
+      "name": "run/aoa5/constant/polyMesh/sets/nearPoints",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/polyMesh/sets/nearPoints",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "fda7d9fa87ddf7543de9d7359b780fad8f184dd7b99b1f7bb55d8287b7e0b04d",
+      "size_bytes": 904,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "mesh",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "81fad905-638d-43a9-bda2-01705387547b",
+      "name": "run/aoa5/constant/polyMesh/sets/twoInternalFacesCells",
+      "provenance": {
+       "origin": "generated by blockMesh during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/polyMesh/sets/twoInternalFacesCells",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "0fdfa45ddb5a03ed799e4c41b2966c76decc7c1ebabd36220e2b6d848559cb21",
+      "size_bytes": 900,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "5549d692-0e98-4f97-80d5-68bce5afb69b",
+      "name": "run/aoa5/constant/transportProperties",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/transportProperties",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+      "size_bytes": 156,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "3b4e8be5-3ab8-4bf6-973f-9003c32d8990",
+      "name": "run/aoa5/constant/turbulenceProperties",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/constant/turbulenceProperties",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05",
+      "size_bytes": 184,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "force_coefficients",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "3b898b29-8d26-41d8-963d-be7757748f0a",
+      "name": "run/aoa5/postProcessing/coefficients/0/coefficient.dat",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/postProcessing/coefficients/0/coefficient.dat",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "bcfe44fccac5183c1da80e21abf7fbdac129551c94ba8f1ca65cc1d349091cec",
+      "size_bytes": 505041,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "force_coefficients",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "d5dc4ec1-7559-4f05-954b-a4f741fe1297",
+      "name": "run/aoa5/postProcessing/wallResolution/0/yPlus.dat",
+      "provenance": {
+       "origin": "written by the solver",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/postProcessing/wallResolution/0/yPlus.dat",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "d902605ac66b570efae32d6e839a517889a1e3b13c2deda22894768760bbece2",
+      "size_bytes": 470,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "2621b7dd-1a19-4940-b57c-26672b6fa29c",
+      "name": "run/aoa5/proposal.json",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/proposal.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+      "size_bytes": 242,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "094ffc1f-5eec-4225-92fe-da5664c11f5d",
+      "name": "run/aoa5/system/blockMeshDict",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/system/blockMeshDict",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+      "size_bytes": 238862,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "3d7baf3f-7556-4bf8-93b5-a6d3aa4ae76c",
+      "name": "run/aoa5/system/controlDict",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/system/controlDict",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+      "size_bytes": 925,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "9ff6d0fb-6aa2-43dc-9b2f-5106ddd5ec03",
+      "name": "run/aoa5/system/fvSchemes",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/system/fvSchemes",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+      "size_bytes": 539,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_input",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/octet-stream",
+      "id": "a0ba9194-77cd-4657-b9de-8c78b6789a8d",
+      "name": "run/aoa5/system/fvSolution",
+      "provenance": {
+       "origin": "generated from the case template",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/aoa5/system/fvSolution",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+      "size_bytes": 405,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "approval_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "d3d5c721-b55a-47ef-a2fd-550c1b3c5ffe",
+      "name": "run/approval.json",
+      "provenance": {
+       "origin": "typed at the terminal, written by simulation.run",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/approval.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "f4de8c5b47c6909ba101b90ba4df576086a8f276ab6690e3aabd3a7ca6d44b8f",
+      "size_bytes": 325,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "0a2db7b1-30ff-4da9-a29b-e40dcbb1170a",
+      "name": "run/checkMesh.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/checkMesh.log",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "cff445c6a29624535dd1a48749fd06c6a39304e5570f06218768c614339c62bb",
+      "size_bytes": 4807,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "console_log",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "ab26591b-c895-4b98-ab30-0ea2897ed44c",
+      "name": "run/console.log",
+      "provenance": {
+       "origin": "terminal output of scripts/run-case.sh",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/console.log",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "838ce6497b8236b2ceb79b094ada08014ab0bfe21a1bfa45b1a1d71df6ccebb3",
+      "size_bytes": 3411475,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "environment",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "1a67ddc3-6744-45c9-9a24-1dc2e3e2f70a",
+      "name": "run/environment.txt",
+      "provenance": {
+       "origin": "written by scripts/run-case.sh",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/environment.txt",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "cbcdaeccda5873de411427f64ff3219c054a7ed5bdc5ac2be4ae0918669cd0d4",
+      "size_bytes": 169,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "exit_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "45a5de60-beb7-43c6-97bb-bc682f9182bd",
+      "name": "run/exit.json",
+      "provenance": {
+       "origin": "written by simulation.run when the solver ended",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/exit.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "602f57f9d5f233000d77d831757542db6242a99d51689bb6788accb1052812db",
+      "size_bytes": 148,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "environment",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "799fe372-78b8-473c-82e8-8fc49126dcf1",
+      "name": "run/image.txt",
+      "provenance": {
+       "origin": "written by scripts/run-case.sh",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/image.txt",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "8e412c21556c13cba8fb536fcfca7db43585e633d29b54dcf7c02ef899340d30",
+      "size_bytes": 72,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "input_manifest",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "application/json",
+      "id": "60daa7bc-c0b2-4793-9736-74646a500c43",
+      "name": "run/manifest.json",
+      "provenance": {
+       "origin": "written during preparation, copied before launch",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/manifest.json",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+      "size_bytes": 3840,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "solver_log",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "1063c308-49c0-4d2b-a701-edfea68e7d4e",
+      "name": "run/simpleFoam.log",
+      "provenance": {
+       "origin": "raw solver output",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/simpleFoam.log",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "7a0a72f6d0494c06e3e9e186332250a8f00f892b392c4213be5399ce1315ceac",
+      "size_bytes": 3410701,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "a1dd8453-6e3e-41fc-844c-ea4b9d0cc3fd",
+      "name": "run/source.txt",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/source.txt",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "cb064c1339ffa3d7777bcb0459de3dceddb9146156dde58065a4ac826b029aa7",
+      "size_bytes": 9,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     },
+     {
+      "artifact_type": "preparation_record",
+      "assessment_id": null,
+      "availability": "available",
+      "content_type": "text/plain",
+      "id": "e00d9e7e-c730-49dc-8999-5944aa181bd4",
+      "name": "run/versions.log",
+      "provenance": {
+       "origin": "written during preparation",
+       "result_origin": "executed"
+      },
+      "relative_path": "bb811afa-76e6-4d55-afb8-f8f196141232/run/versions.log",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "sha256": "dd06dd91591d1600638a5e46b08abd9d49edc0477d74b6f2909c91c83ede2e17",
+      "size_bytes": 92,
+      "storage_root": "executions",
+      "unavailable_reason": null
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 85
+   },
+   "status": 200
+  },
+  "/runs/12dac6e5-7d01-4fab-9265-194be9e7381c/assessment": {
+   "body": {
+    "cd": 0.0116358902154,
+    "cd_peak_to_peak": 3.5140000111122394e-10,
+    "cl": 0.527213642142,
+    "cl_peak_to_peak": 5.285999971071931e-09,
+    "created_at": "2026-12-26T06:21:47.047928Z",
+    "criteria": {
+     "coefficient_limits_are": "peak-to-peak over the window",
+     "iterations": 2000,
+     "limits": {
+      "Cd": 0.0001,
+      "Cl": 0.001,
+      "Ux": 1e-05,
+      "Uy": 1e-05,
+      "k": 1e-05,
+      "omega": 1e-05,
+      "p": 0.0001
+     },
+     "window": 100
+    },
+    "final_window": {
+     "Cd": 3.5140000111122394e-10,
+     "Cl": 5.285999971071931e-09,
+     "Ux": 1.04127046369e-10,
+     "Uy": 1.09953849915e-10,
+     "k": 1.0001766444e-10,
+     "omega": 9.77721948141e-11,
+     "p": 5.39316932122e-09
+    },
+    "id": "971475d5-48b9-43a9-b016-50d51af923bf",
+    "method_version": "1",
+    "numerical_convergence": "converged",
+    "physical_validation_status": "not_validated",
+    "pitching_moment": {
+     "agrees": true,
+     "angle": 5,
+     "centre": [
+      0.25,
+      0.0,
+      0.0
+     ],
+     "convention": "OpenFOAM v1912 reports CmPitch about -Z, positive nose up. Cm_z is about +Z, positive nose down. Both use the quarter chord.",
+     "difference_on_openfoam_axis": 5.061489422031329e-15,
+     "independent": {
+      "Cm_z_pressure": -0.0033472787296750617,
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     },
+     "openfoam": {
+      "CmPitch": 0.00337124153918,
+      "CmPitch_pressure": 0.00334727872967,
+      "CmPitch_viscous": 2.39628095083e-05,
+      "axis": [
+       0.0,
+       0.0,
+       -1.0
+      ]
+     }
+    },
+    "pressure_integration": {
+     "absolute_difference": {
+      "Cd": 6.776697258903397e-15,
+      "Cl": 2.1471713296250527e-13
+     },
+     "agrees": true,
+     "independent": {
+      "Cd": 0.004881491677616777,
+      "Cl": 0.5277985135242147
+     },
+     "solver": {
+      "Cd": 0.00488149167761,
+      "Cl": 0.527798513524
+     },
+     "tolerance": 1e-05
+    },
+    "reasons": [],
+    "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+    "stable_from_iteration": 715,
+    "surface": {
+     "lower": {
+      "Cp_min": -0.05026130764022222,
+      "faces_below_30": 25,
+      "length_pct_below_30": 7.261834362281742,
+      "xc_at_min": 0.3880613707695
+     },
+     "upper": {
+      "Cp_min": -1.7558779622533331,
+      "faces_below_30": 23,
+      "length_pct_below_30": 6.353309940841398,
+      "xc_at_min": 0.008697037876715
+     }
+    },
+    "warnings": [
+     {
+      "category": "engineering_warning",
+      "code": "mesh_independence_unverified",
+      "field": "mesh",
+      "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+     },
+     {
+      "category": "engineering_warning",
+      "code": "experimental_validation_outstanding",
+      "field": null,
+      "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+     },
+     {
+      "category": "engineering_warning",
+      "code": "fully_turbulent_assumption",
+      "field": null,
+      "message": "The flow is assumed fully turbulent. Transition is not modelled."
+     },
+     {
+      "category": "engineering_warning",
+      "code": "near_wall_low_yplus",
+      "field": "mesh",
+      "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+     },
+     {
+      "category": "engineering_warning",
+      "code": "suction_peak_low_yplus",
+      "field": "mesh",
+      "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+      "values": {
+       "cp_min": -1.7558779622533331,
+       "x_over_c": 0.008697037876715,
+       "yplus": 3.36454986166
+      }
+     }
+    ],
+    "yplus_max": 78.6772100266,
+    "yplus_mean": 49.320396037,
+    "yplus_min": 1.67855920039
+   },
+   "status": 200
+  },
+  "/runs/12dac6e5-7d01-4fab-9265-194be9e7381c/events?limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "detail": {
+       "approved": "RUN 5"
+      },
+      "event_type": "command_line_approval_recorded",
+      "occurred_at": "2026-12-26T06:09:26.558062Z",
+      "sequence": 1
+     },
+     {
+      "detail": {},
+      "event_type": "solver_started",
+      "occurred_at": "2026-12-26T06:09:26.611363Z",
+      "sequence": 2
+     },
+     {
+      "detail": {
+       "exit_code": 0,
+       "failure": null
+      },
+      "event_type": "solver_exited",
+      "occurred_at": "2026-12-26T06:21:37.543642Z",
+      "sequence": 3
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 3
+   },
+   "status": 200
+  },
+  "/runs?case_id=50d4dcc7-9aa8-4061-a4bb-216f7cdc780a&limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "archive_reference": null,
+      "completed_at": "2026-12-26T06:07:02.433147Z",
+      "environment_image": "sha256:1f2ac4d0a376d385bc827fbaf15447bb2ca6e90d29f4b880ec3efa11491be0a1",
+      "execution_id": "7ca52e1f-8b3d-482f-a26f-15b2fc453566",
+      "exit_code": 0,
+      "failure": null,
+      "id": "0385b9c6-ed25-456c-9913-fc71b8a28693",
+      "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+      "origin": "executed",
+      "provenance": {
+       "code": {
+        "application_image": "sha256:193acc9c3d8a5f8ae2a579c81c8ea4f3d9fc1639c3f24b98402c4aaeb35f7d0a",
+        "covers": [
+         "src",
+         "cases",
+         "backend/app",
+         "compose.yaml",
+         "scripts/common.sh",
+         "scripts/generate-mesh.sh",
+         "scripts/run-case.sh",
+         "scripts/worker.sh"
+        ],
+        "git_commit": "e19b6df6c255fafc153760669e47457e475363a1",
+        "modified_files": 0,
+        "sha256": "ac7980b144dea67d3f73ee4dda27703044fa8c792be5b1a2375bbdf05d88c41d"
+       },
+       "plan_sha256": "69c9bed98dd06ff334909111d66a3dc09b2bf701147a4710f902669bcea48b98",
+       "solver_package": "1912.200626-1+b1",
+       "source": "executions/7ca52e1f-8b3d-482f-a26f-15b2fc453566/provenance.json",
+       "statement": "The installed solver matches its OpenFOAM package.",
+       "typed_approval": {
+        "approved": "RUN 0",
+        "at": "2026-12-26T05:56:46.875384+00:00",
+        "command": [
+         "/usr/bin/simpleFoam"
+        ],
+        "execution_id": "7ca52e1f-8b3d-482f-a26f-15b2fc453566",
+        "manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+        "plan_sha256": "69c9bed98dd06ff334909111d66a3dc09b2bf701147a4710f902669bcea48b98"
+       }
+      },
+      "recorded_at": "2026-12-26T06:07:11.338874Z",
+      "revision_id": "c2492973-ed27-4668-92b0-3ac2ef514a4e",
+      "solver_name": "simpleFoam",
+      "solver_version": "OpenFOAM v1912 patch 200626",
+      "started_at": "2026-12-26T05:56:46.929153Z",
+      "status": "COMPLETED"
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 1
+   },
+   "status": 200
+  },
+  "/runs?case_id=abed0e8e-890a-4a79-b706-6ee7a80fd5b4&limit=100&offset=0": {
+   "body": {
+    "items": [
+     {
+      "archive_reference": null,
+      "completed_at": "2026-12-26T06:21:37.543642Z",
+      "environment_image": "sha256:1f2ac4d0a376d385bc827fbaf15447bb2ca6e90d29f4b880ec3efa11491be0a1",
+      "execution_id": "bb811afa-76e6-4d55-afb8-f8f196141232",
+      "exit_code": 0,
+      "failure": null,
+      "id": "12dac6e5-7d01-4fab-9265-194be9e7381c",
+      "input_manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+      "origin": "executed",
+      "provenance": {
+       "code": {
+        "application_image": "sha256:193acc9c3d8a5f8ae2a579c81c8ea4f3d9fc1639c3f24b98402c4aaeb35f7d0a",
+        "covers": [
+         "src",
+         "cases",
+         "backend/app",
+         "compose.yaml",
+         "scripts/common.sh",
+         "scripts/generate-mesh.sh",
+         "scripts/run-case.sh",
+         "scripts/worker.sh"
+        ],
+        "git_commit": "e19b6df6c255fafc153760669e47457e475363a1",
+        "modified_files": 0,
+        "sha256": "ac7980b144dea67d3f73ee4dda27703044fa8c792be5b1a2375bbdf05d88c41d"
+       },
+       "plan_sha256": "3ebe66dff2cf9f877bf00005fbf656d697fa61b625ba12c4e0686e66faa9612c",
+       "solver_package": "1912.200626-1+b1",
+       "source": "executions/bb811afa-76e6-4d55-afb8-f8f196141232/provenance.json",
+       "statement": "The installed solver matches its OpenFOAM package.",
+       "typed_approval": {
+        "approved": "RUN 5",
+        "at": "2026-12-26T06:09:26.558062+00:00",
+        "command": [
+         "/usr/bin/simpleFoam"
+        ],
+        "execution_id": "bb811afa-76e6-4d55-afb8-f8f196141232",
+        "manifest_sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86",
+        "plan_sha256": "3ebe66dff2cf9f877bf00005fbf656d697fa61b625ba12c4e0686e66faa9612c"
+       }
+      },
+      "recorded_at": "2026-12-26T06:21:47.047928Z",
+      "revision_id": "3f6f7aae-240f-48f6-9e73-8f88416ed5a5",
+      "solver_name": "simpleFoam",
+      "solver_version": "OpenFOAM v1912 patch 200626",
+      "started_at": "2026-12-26T06:09:26.611363Z",
+      "status": "COMPLETED"
+     }
+    ],
+    "limit": 100,
+    "offset": 0,
+    "total": 1
+   },
+   "status": 200
+  }
+ },
+ "cases": [
+  {
+   "created_at": "2026-12-26T05:47:15.936225Z",
+   "description": null,
+   "id": "50d4dcc7-9aa8-4061-a4bb-216f7cdc780a",
+   "name": "0 degrees",
+   "project_id": "923af45b-8519-4efc-8b9a-5aefa55ebf9a",
+   "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9"
+  },
+  {
+   "created_at": "2026-12-26T05:47:16.386884Z",
+   "description": null,
+   "id": "abed0e8e-890a-4a79-b706-6ee7a80fd5b4",
+   "name": "5 degrees",
+   "project_id": "923af45b-8519-4efc-8b9a-5aefa55ebf9a",
+   "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9"
+  }
+ ],
+ "comparisons": {
+  "0385b9c6-ed25-456c-9913-fc71b8a28693 12dac6e5-7d01-4fab-9265-194be9e7381c": {
+   "body": {
+    "compatibility": [
+     {
+      "check": "same_template",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_solver",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_solver_settings",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_reference_quantities",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_mesh_definition",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_boundary_conditions",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_assessment_method",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_mesh_files",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "only_flow_direction_differs",
+      "detail": null,
+      "passed": true
+     }
+    ],
+    "differences": {
+     "cd": {
+      "absolute_difference": 0.002830091304489999,
+      "other": 0.0116358902154,
+      "reference": 0.00880579891091,
+      "relative_difference": 0.32138949947898987,
+      "relative_difference_note": null
+     },
+     "cl": {
+      "absolute_difference": 0.5272136415415343,
+      "other": 0.527213642142,
+      "reference": 6.00465653565e-10,
+      "relative_difference": null,
+      "relative_difference_note": "Not reported. The reference Cl is zero within 1e-05."
+     }
+    },
+    "reasons": [],
+    "runs": [
+     {
+      "angle_of_attack_deg": 0.0,
+      "archive_reference": null,
+      "case_id": "50d4dcc7-9aa8-4061-a4bb-216f7cdc780a",
+      "cd": 0.00880579891091,
+      "cl": 6.00465653565e-10,
+      "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+      "evidence": [
+       {
+        "artifact_id": "60138706-083a-46b3-b003-9343d1fab0ea",
+        "name": "assessment/assessment.json",
+        "sha256": "b7fd0d7ca5424bc3b0cc84c52eb191d7c39b0d84388823ef7504f439a175debd"
+       },
+       {
+        "artifact_id": "b429b928-bc99-4d78-97ed-c2bfd8cca8e3",
+        "name": "assessment/history-0.csv",
+        "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+       },
+       {
+        "artifact_id": "e4754789-c9a2-4d35-b6bc-25ca4e242507",
+        "name": "assessment/wall-0.csv",
+        "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+       },
+       {
+        "artifact_id": "df0b243a-b613-4e5e-94ad-81cf46e759e1",
+        "name": "provenance.json",
+        "sha256": "5251b0c5c2c8e5c938bd4722fe604107bfa8e8bad999748c6524507337cf6023"
+       },
+       {
+        "artifact_id": "cf5249e8-39c9-4bb1-8266-f788266b03fd",
+        "name": "run/manifest.json",
+        "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+       }
+      ],
+      "execution_status": "COMPLETED",
+      "numerical_convergence": "converged",
+      "origin": "executed",
+      "physical_validation_status": "not_validated",
+      "revision_id": "c2492973-ed27-4668-92b0-3ac2ef514a4e",
+      "revision_number": 1,
+      "reynolds_number": 2000000.0,
+      "role": "reference",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693"
+     },
+     {
+      "angle_of_attack_deg": 5.0,
+      "archive_reference": null,
+      "case_id": "abed0e8e-890a-4a79-b706-6ee7a80fd5b4",
+      "cd": 0.0116358902154,
+      "cl": 0.527213642142,
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "evidence": [
+       {
+        "artifact_id": "fc42b10b-4df3-4231-9363-6aa404a2562e",
+        "name": "assessment/assessment.json",
+        "sha256": "2c25fd0033bd8c5b005dca71925c0748fcc03e208d4b2e82d9d00726638361bc"
+       },
+       {
+        "artifact_id": "e69f8b02-f966-480e-a730-57fec1ef532a",
+        "name": "assessment/history-5.csv",
+        "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+       },
+       {
+        "artifact_id": "2a7a86b5-dc96-4bc2-8227-f44970fd162d",
+        "name": "assessment/wall-5.csv",
+        "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+       },
+       {
+        "artifact_id": "c8ddb11e-2e3c-4d58-a278-083160b13445",
+        "name": "provenance.json",
+        "sha256": "f31f6fa38ceb6c404aaed03288811d503e3a1a4531dfed5b4c30d09672ece5ae"
+       },
+       {
+        "artifact_id": "60daa7bc-c0b2-4793-9736-74646a500c43",
+        "name": "run/manifest.json",
+        "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+       }
+      ],
+      "execution_status": "COMPLETED",
+      "numerical_convergence": "converged",
+      "origin": "executed",
+      "physical_validation_status": "not_validated",
+      "revision_id": "3f6f7aae-240f-48f6-9e73-8f88416ed5a5",
+      "revision_number": 1,
+      "reynolds_number": 2000000.0,
+      "role": "other",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c"
+     }
+    ],
+    "status": "compared",
+    "warnings": [
+     {
+      "run_ids": [
+       "0385b9c6-ed25-456c-9913-fc71b8a28693",
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+      }
+     },
+     {
+      "run_ids": [
+       "0385b9c6-ed25-456c-9913-fc71b8a28693",
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+      }
+     },
+     {
+      "run_ids": [
+       "0385b9c6-ed25-456c-9913-fc71b8a28693",
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled."
+      }
+     },
+     {
+      "run_ids": [
+       "0385b9c6-ed25-456c-9913-fc71b8a28693"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "near_wall_low_yplus",
+       "field": "mesh",
+       "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "near_wall_low_yplus",
+       "field": "mesh",
+       "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "suction_peak_low_yplus",
+       "field": "mesh",
+       "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+       "values": {
+        "cp_min": -1.7558779622533331,
+        "x_over_c": 0.008697037876715,
+        "yplus": 3.36454986166
+       }
+      }
+     }
+    ]
+   },
+   "status": 200
+  },
+  "12dac6e5-7d01-4fab-9265-194be9e7381c 0385b9c6-ed25-456c-9913-fc71b8a28693": {
+   "body": {
+    "compatibility": [
+     {
+      "check": "same_template",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_solver",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_solver_settings",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_reference_quantities",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_mesh_definition",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_boundary_conditions",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_assessment_method",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_mesh_files",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "only_flow_direction_differs",
+      "detail": null,
+      "passed": true
+     }
+    ],
+    "differences": {
+     "cd": {
+      "absolute_difference": -0.002830091304489999,
+      "other": 0.00880579891091,
+      "reference": 0.0116358902154,
+      "relative_difference": -0.2432208668267081,
+      "relative_difference_note": null
+     },
+     "cl": {
+      "absolute_difference": -0.5272136415415343,
+      "other": 6.00465653565e-10,
+      "reference": 0.527213642142,
+      "relative_difference": -0.9999999988610582,
+      "relative_difference_note": null
+     }
+    },
+    "reasons": [],
+    "runs": [
+     {
+      "angle_of_attack_deg": 5.0,
+      "archive_reference": null,
+      "case_id": "abed0e8e-890a-4a79-b706-6ee7a80fd5b4",
+      "cd": 0.0116358902154,
+      "cl": 0.527213642142,
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "evidence": [
+       {
+        "artifact_id": "fc42b10b-4df3-4231-9363-6aa404a2562e",
+        "name": "assessment/assessment.json",
+        "sha256": "2c25fd0033bd8c5b005dca71925c0748fcc03e208d4b2e82d9d00726638361bc"
+       },
+       {
+        "artifact_id": "e69f8b02-f966-480e-a730-57fec1ef532a",
+        "name": "assessment/history-5.csv",
+        "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+       },
+       {
+        "artifact_id": "2a7a86b5-dc96-4bc2-8227-f44970fd162d",
+        "name": "assessment/wall-5.csv",
+        "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+       },
+       {
+        "artifact_id": "c8ddb11e-2e3c-4d58-a278-083160b13445",
+        "name": "provenance.json",
+        "sha256": "f31f6fa38ceb6c404aaed03288811d503e3a1a4531dfed5b4c30d09672ece5ae"
+       },
+       {
+        "artifact_id": "60daa7bc-c0b2-4793-9736-74646a500c43",
+        "name": "run/manifest.json",
+        "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+       }
+      ],
+      "execution_status": "COMPLETED",
+      "numerical_convergence": "converged",
+      "origin": "executed",
+      "physical_validation_status": "not_validated",
+      "revision_id": "3f6f7aae-240f-48f6-9e73-8f88416ed5a5",
+      "revision_number": 1,
+      "reynolds_number": 2000000.0,
+      "role": "reference",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c"
+     },
+     {
+      "angle_of_attack_deg": 0.0,
+      "archive_reference": null,
+      "case_id": "50d4dcc7-9aa8-4061-a4bb-216f7cdc780a",
+      "cd": 0.00880579891091,
+      "cl": 6.00465653565e-10,
+      "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+      "evidence": [
+       {
+        "artifact_id": "60138706-083a-46b3-b003-9343d1fab0ea",
+        "name": "assessment/assessment.json",
+        "sha256": "b7fd0d7ca5424bc3b0cc84c52eb191d7c39b0d84388823ef7504f439a175debd"
+       },
+       {
+        "artifact_id": "b429b928-bc99-4d78-97ed-c2bfd8cca8e3",
+        "name": "assessment/history-0.csv",
+        "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+       },
+       {
+        "artifact_id": "e4754789-c9a2-4d35-b6bc-25ca4e242507",
+        "name": "assessment/wall-0.csv",
+        "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+       },
+       {
+        "artifact_id": "df0b243a-b613-4e5e-94ad-81cf46e759e1",
+        "name": "provenance.json",
+        "sha256": "5251b0c5c2c8e5c938bd4722fe604107bfa8e8bad999748c6524507337cf6023"
+       },
+       {
+        "artifact_id": "cf5249e8-39c9-4bb1-8266-f788266b03fd",
+        "name": "run/manifest.json",
+        "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+       }
+      ],
+      "execution_status": "COMPLETED",
+      "numerical_convergence": "converged",
+      "origin": "executed",
+      "physical_validation_status": "not_validated",
+      "revision_id": "c2492973-ed27-4668-92b0-3ac2ef514a4e",
+      "revision_number": 1,
+      "reynolds_number": 2000000.0,
+      "role": "other",
+      "run_id": "0385b9c6-ed25-456c-9913-fc71b8a28693"
+     }
+    ],
+    "status": "compared",
+    "warnings": [
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c",
+       "0385b9c6-ed25-456c-9913-fc71b8a28693"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c",
+       "0385b9c6-ed25-456c-9913-fc71b8a28693"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c",
+       "0385b9c6-ed25-456c-9913-fc71b8a28693"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "near_wall_low_yplus",
+       "field": "mesh",
+       "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "suction_peak_low_yplus",
+       "field": "mesh",
+       "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+       "values": {
+        "cp_min": -1.7558779622533331,
+        "x_over_c": 0.008697037876715,
+        "yplus": 3.36454986166
+       }
+      }
+     },
+     {
+      "run_ids": [
+       "0385b9c6-ed25-456c-9913-fc71b8a28693"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "near_wall_low_yplus",
+       "field": "mesh",
+       "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+      }
+     }
+    ]
+   },
+   "status": 200
+  },
+  "35d712be-6eb8-5abb-ba9a-23f6bff55631 12dac6e5-7d01-4fab-9265-194be9e7381c": {
+   "body": {
+    "compatibility": [
+     {
+      "check": "same_template",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_solver",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_solver_settings",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_reference_quantities",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_mesh_definition",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_boundary_conditions",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_assessment_method",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "same_mesh_files",
+      "detail": null,
+      "passed": true
+     },
+     {
+      "check": "only_flow_direction_differs",
+      "detail": null,
+      "passed": true
+     }
+    ],
+    "differences": {
+     "cd": {
+      "absolute_difference": 0.002830091304489999,
+      "other": 0.0116358902154,
+      "reference": 0.00880579891091,
+      "relative_difference": 0.32138949947898987,
+      "relative_difference_note": null
+     },
+     "cl": {
+      "absolute_difference": 0.5272136415415343,
+      "other": 0.527213642142,
+      "reference": 6.00465653565e-10,
+      "relative_difference": null,
+      "relative_difference_note": "Not reported. The reference Cl is zero within 1e-05."
+     }
+    },
+    "reasons": [],
+    "runs": [
+     {
+      "angle_of_attack_deg": 0.0,
+      "archive_reference": "v0.1.0/aoa0",
+      "case_id": "361c26f0-8bb6-5421-8e00-a3c32ab15c1e",
+      "cd": 0.00880579891091,
+      "cl": 6.00465653565e-10,
+      "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+      "evidence": [
+       {
+        "artifact_id": "c05e451c-134f-5825-a3ab-f41cf9d9140c",
+        "name": "baseline/data/history-0.csv",
+        "sha256": "b2fcdf47c7b5d9a1cde485616cf9ab89904129c927ef3a91991d764b5b2034bc"
+       },
+       {
+        "artifact_id": "f4df36b3-80cf-5be4-af6e-828ab9855935",
+        "name": "baseline/data/wall-0.csv",
+        "sha256": "15552c1afcbf7e1b83de4048db74b71fbec8ba024f24b0b3b64497d3cb92892a"
+       },
+       {
+        "artifact_id": "5e79f3b3-e991-51a8-8113-614ccc4b043a",
+        "name": "baseline/provenance/input-manifest.json",
+        "sha256": "23ff8f4e4c1ee1d4d69c7cffc39e798a1031149ff8bee01f4bc187c39088c590"
+       },
+       {
+        "artifact_id": "58fa8064-d041-5c9a-b379-700fadc3b439",
+        "name": "baseline/provenance/provenance.json",
+        "sha256": "16448fb076223f1b55d22f421fed53705d496f4b955bbbced2a84686314fd899"
+       },
+       {
+        "artifact_id": "a0289a80-4ade-5175-a2e7-04e8caba4427",
+        "name": "baseline/summaries/assessment.json",
+        "sha256": "be0a548874b9012c9184ab89c986b39d051dae81a0904b458f5836db44378ef0"
+       }
+      ],
+      "execution_status": "COMPLETED",
+      "numerical_convergence": "converged",
+      "origin": "archived",
+      "physical_validation_status": "not_validated",
+      "revision_id": "b5b45bfa-1041-506e-aa60-5286de2bdb7b",
+      "revision_number": 2,
+      "reynolds_number": 2000000.0,
+      "role": "reference",
+      "run_id": "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+     },
+     {
+      "angle_of_attack_deg": 5.0,
+      "archive_reference": null,
+      "case_id": "abed0e8e-890a-4a79-b706-6ee7a80fd5b4",
+      "cd": 0.0116358902154,
+      "cl": 0.527213642142,
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "evidence": [
+       {
+        "artifact_id": "fc42b10b-4df3-4231-9363-6aa404a2562e",
+        "name": "assessment/assessment.json",
+        "sha256": "2c25fd0033bd8c5b005dca71925c0748fcc03e208d4b2e82d9d00726638361bc"
+       },
+       {
+        "artifact_id": "e69f8b02-f966-480e-a730-57fec1ef532a",
+        "name": "assessment/history-5.csv",
+        "sha256": "942ce76fd4125af7be67d6210110b9f3176f3848271f04742dba0a421ac536c4"
+       },
+       {
+        "artifact_id": "2a7a86b5-dc96-4bc2-8227-f44970fd162d",
+        "name": "assessment/wall-5.csv",
+        "sha256": "3b17e7026046a85407dbbd2f1df47c9c9eb6311b05438030b5a3052ad72da3e7"
+       },
+       {
+        "artifact_id": "c8ddb11e-2e3c-4d58-a278-083160b13445",
+        "name": "provenance.json",
+        "sha256": "f31f6fa38ceb6c404aaed03288811d503e3a1a4531dfed5b4c30d09672ece5ae"
+       },
+       {
+        "artifact_id": "60daa7bc-c0b2-4793-9736-74646a500c43",
+        "name": "run/manifest.json",
+        "sha256": "0f333bdbbb26685d3322626af82aec933b81c009050c0d9777ef94924c16ef86"
+       }
+      ],
+      "execution_status": "COMPLETED",
+      "numerical_convergence": "converged",
+      "origin": "executed",
+      "physical_validation_status": "not_validated",
+      "revision_id": "3f6f7aae-240f-48f6-9e73-8f88416ed5a5",
+      "revision_number": 1,
+      "reynolds_number": 2000000.0,
+      "role": "other",
+      "run_id": "12dac6e5-7d01-4fab-9265-194be9e7381c"
+     }
+    ],
+    "status": "compared",
+    "warnings": [
+     {
+      "run_ids": [
+       "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured."
+      }
+     },
+     {
+      "run_ids": [
+       "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation."
+      }
+     },
+     {
+      "run_ids": [
+       "35d712be-6eb8-5abb-ba9a-23f6bff55631",
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled."
+      }
+     },
+     {
+      "run_ids": [
+       "35d712be-6eb8-5abb-ba9a-23f6bff55631"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "near_wall_low_yplus",
+       "field": "mesh",
+       "message": "y+ is below 30 on 23 upper and 23 lower wall faces, where the wall functions are unsuitable."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "near_wall_low_yplus",
+       "field": "mesh",
+       "message": "y+ is below 30 on 23 upper and 25 lower wall faces, where the wall functions are unsuitable."
+      }
+     },
+     {
+      "run_ids": [
+       "12dac6e5-7d01-4fab-9265-194be9e7381c"
+      ],
+      "warning": {
+       "category": "engineering_warning",
+       "code": "suction_peak_low_yplus",
+       "field": "mesh",
+       "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+       "values": {
+        "cp_min": -1.7558779622533331,
+        "x_over_c": 0.008697037876715,
+        "yplus": 3.36454986166
+       }
+      }
+     }
+    ]
+   },
+   "status": 200
+  }
+ },
+ "projects": [
+  {
+   "created_at": "2026-12-26T05:47:14.878354Z",
+   "description": null,
+   "id": "923af45b-8519-4efc-8b9a-5aefa55ebf9a",
+   "name": "v0.3.0 acceptance",
+   "origin": "user"
+  }
+ ]
+}

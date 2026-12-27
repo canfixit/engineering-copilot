@@ -14,8 +14,9 @@ import {
   type Run,
   type Tree,
 } from "../api/client";
-import { useSelection } from "../selection";
+import { type Selection, show, usePlace } from "../selection";
 import { RefreshContext, type Resource, useResource } from "../useResource";
+import { Compare } from "./Compare";
 import { Details } from "./Details";
 import { Explorer } from "./Explorer";
 import { Inspector } from "./Inspector";
@@ -75,7 +76,35 @@ function ApiBadge() {
 }
 
 function Workbench({ refresh }: { refresh: () => void }) {
-  const selection = useSelection();
+  const place = usePlace();
+  const view = (name: "inspect" | "compare", label: string) => (
+    <button
+      type="button"
+      aria-pressed={place.comparing === (name === "compare")}
+      onClick={() => { show(name); }}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className={place.comparing ? "workbench comparing" : "workbench"}>
+      <header>
+        <img src="/icon.svg" alt="" width="28" height="28" />
+        <h1>Engineering Copilot <span>Workbench</span></h1>
+        <span className="mode">Read-only</span>
+        <div className="views" role="group" aria-label="View">
+          {view("inspect", "Inspect")}
+          {view("compare", "Compare")}
+        </div>
+        <div className="api-state" role="status"><ApiState /></div>
+        <button type="button" onClick={refresh}>Refresh</button>
+      </header>
+      {place.comparing ? <Compare place={place} /> : <Inspect selection={place.inspected} />}
+    </div>
+  );
+}
+
+function Inspect({ selection }: { selection: Selection }) {
   const tree = useResource(loadTree, "all");
   const records = useResource(loadCase, selection.caseId);
   // Only a run that belongs to the selected case. Its ID alone, from the address, is not enough.
@@ -94,14 +123,7 @@ function Workbench({ refresh }: { refresh: () => void }) {
   const place = tree.state === "ready" ? locate(tree.value, selection.caseId) : null;
 
   return (
-    <div className="workbench">
-      <header>
-        <img src="/icon.svg" alt="" width="28" height="28" />
-        <h1>Engineering Copilot <span>Workbench</span></h1>
-        <span className="mode">Read-only</span>
-        <div className="api-state" role="status"><ApiState /></div>
-        <button type="button" onClick={refresh}>Refresh</button>
-      </header>
+    <>
       <nav className="explorer" aria-label="Projects, cases and runs">
         <h2>Explorer</h2>
         <Loaded of={tree} what="projects">
@@ -123,11 +145,11 @@ function Workbench({ refresh }: { refresh: () => void }) {
         <Inspector view={view} revisions={revisions} />
       </aside>
       <Details view={view} records={records} />
-    </div>
+    </>
   );
 }
 
-function locate(tree: Tree, caseId: string | null) {
+export function locate(tree: Tree, caseId: string | null) {
   for (const { project, cases } of tree) {
     const found = cases.find((c) => c.id === caseId);
     if (found) return { project: project.name, case: found };

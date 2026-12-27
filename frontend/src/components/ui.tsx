@@ -57,9 +57,11 @@ export function Failure({ title, error, children }: { title: string; error: ApiE
 }
 
 /** Shows what is known about a resource. Nothing stands in for data that is missing. */
-export function Loaded<T>({ of, what, idle, children }: {
+export function Loaded<T>({ of, what, title, idle, children }: {
   of: Resource<T>;
   what: string;
+  /** Instead of "Could not load" and what. */
+  title?: string;
   idle?: ReactNode;
   children: (value: T) => ReactNode;
 }) {
@@ -71,13 +73,23 @@ export function Loaded<T>({ of, what, idle, children }: {
       return <p className="loading" role="status">Loading {what}…</p>;
     case "error":
       return (
-        <Failure title={`Could not load ${what}.`} error={of.error}>
+        <Failure title={title ?? `Could not load ${what}.`} error={of.error}>
           <button type="button" onClick={refresh}>Try again</button>
         </Failure>
       );
     case "ready":
       return children(of.value);
   }
+}
+
+export function Table({ caption, head, children }: { caption: ReactNode; head: string[]; children: ReactNode }) {
+  return (
+    <table>
+      <caption>{caption}</caption>
+      <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{children}</tbody>
+    </table>
+  );
 }
 
 export function Fields({ children }: { children: ReactNode }) {

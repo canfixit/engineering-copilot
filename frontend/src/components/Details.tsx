@@ -13,7 +13,7 @@ import {
 import { at, bytes, entriesAt, MISSING, numberAt, textAt, time, vectorAt, words } from "../format";
 import { type Resource, useResource } from "../useResource";
 import type { RunView } from "./App";
-import { Badge, Empty, Field, Fields, Hash, Loaded, OriginBadge, Stated, Tabs, Value } from "./ui";
+import { Badge, Empty, Field, Fields, Hash, Loaded, OriginBadge, Stated, Table, Tabs, Value } from "./ui";
 
 export function Details({ view, records }: {
   view: RunView | undefined;
@@ -68,16 +68,6 @@ export function Details({ view, records }: {
         ]}
       />
     </section>
-  );
-}
-
-function Table({ caption, head, children }: { caption: ReactNode; head: string[]; children: ReactNode }) {
-  return (
-    <table>
-      <caption>{caption}</caption>
-      <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-      <tbody>{children}</tbody>
-    </table>
   );
 }
 
