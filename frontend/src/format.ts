@@ -31,6 +31,22 @@ export function rounded(value: number, digits = 6): string {
   return written(needsExponent(value) ? value.toExponential(digits - 1) : value.toPrecision(digits));
 }
 
+/** A difference that the API calculated, always with its sign. */
+export function signed(value: number, how: (value: number) => string = rounded): string {
+  return value > 0 ? `+${how(value)}` : how(value);
+}
+
+const PERCENT = new Intl.NumberFormat("en", {
+  style: "percent",
+  signDisplay: "exceptZero",
+  minimumSignificantDigits: 4,
+  maximumSignificantDigits: 4,
+});
+/** A fraction that the API calculated, written as a percentage with its sign. */
+export function percent(value: number): string {
+  return PERCENT.format(value).replace("-", "−");
+}
+
 /** Always in UTC, as recorded, whatever the computer's time zone. */
 export function time(value: string | null): string {
   if (value === null) return MISSING;

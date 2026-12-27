@@ -12,7 +12,7 @@ export type Resource<T> =
 /** Changes when the person asks for current data. */
 export const RefreshContext = createContext({ version: 0, refresh: () => {} });
 
-type Loader<T> = (id: string, signal: AbortSignal) => Promise<T>;
+export type Loader<T, Id extends string = string> = (id: Id, signal: AbortSignal) => Promise<T>;
 
 /**
  * Load one record by ID. `load` must be a module-level function.
@@ -20,9 +20,9 @@ type Loader<T> = (id: string, signal: AbortSignal) => Promise<T>;
  * A result is kept with the ID it belongs to, so the values of one run can never appear
  * under the name of another while the next one loads.
  */
-export function useResource<T>(load: Loader<T>, id: string | null): Resource<T> {
+export function useResource<T, Id extends string = string>(load: Loader<T, Id>, id: Id | null): Resource<T> {
   const { version } = useContext(RefreshContext);
-  const [settled, setSettled] = useState<{ load: Loader<T>; id: string; result: Resource<T> }>();
+  const [settled, setSettled] = useState<{ load: Loader<T, Id>; id: Id; result: Resource<T> }>();
 
   useEffect(() => {
     if (id === null) return;

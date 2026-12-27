@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { ReactNode } from "react";
+
 import type { Assessment, Revision } from "../api/client";
 import { entriesAt, exact, numberAt, textAt, vectorAt, words } from "../format";
 import type { RunView } from "./App";
@@ -110,25 +112,31 @@ function Summary({ of }: { of: Assessment }) {
   );
 }
 
+/** One recorded warning, complete. `children` can say what it applies to. */
+export function Warning({ of, children }: { of: unknown; children?: ReactNode }) {
+  return (
+    <li>
+      <p>{textAt(of, "message") ?? JSON.stringify(of)}</p>
+      {entriesAt(of, "values").length > 0 && (
+        <Fields>
+          {entriesAt(of, "values").map(([name, value]) => (
+            <Field key={name} label={name}>
+              {typeof value === "number" ? <Stated value={value} /> : String(value)}
+            </Field>
+          ))}
+        </Fields>
+      )}
+      {textAt(of, "code") && <p className="code">{textAt(of, "code")}</p>}
+      {children}
+    </li>
+  );
+}
+
 function Warnings({ of }: { of: unknown[] }) {
   if (of.length === 0) return <Empty>The assessment recorded no warnings.</Empty>;
   return (
     <ul className="warnings">
-      {of.map((warning, i) => (
-        <li key={i}>
-          <p>{textAt(warning, "message") ?? JSON.stringify(warning)}</p>
-          {entriesAt(warning, "values").length > 0 && (
-            <Fields>
-              {entriesAt(warning, "values").map(([name, value]) => (
-                <Field key={name} label={name}>
-                  {typeof value === "number" ? <Stated value={value} /> : String(value)}
-                </Field>
-              ))}
-            </Fields>
-          )}
-          {textAt(warning, "code") && <p className="code">{textAt(warning, "code")}</p>}
-        </li>
-      ))}
+      {of.map((warning, i) => <Warning key={i} of={warning} />)}
     </ul>
   );
 }
