@@ -2,15 +2,24 @@
 
 ## Unreleased
 
-- [Workbench](docs/workbench.md), a read-only web interface to projects, cases, revisions, runs,
+- [Workbench](docs/workbench.md), a local web interface to projects, cases, revisions, runs,
   assessments, events and evidence, with the archived pressure and velocity images. It keeps
   origin, execution, convergence and physical validation apart, and says what is missing.
 - Interactive charts of each run's residuals, Cl, Cd, surface Cp and wall y+, drawn from its CSV
   evidence, with the recorded suction-peak warning marked. Figures expand to the full screen.
 - Comparison of two recorded runs side by side, across cases. The API decides whether they can be
   compared and calculates the differences. A withheld comparison shows every reason and no value.
-- Its proxy listens on localhost and refuses everything except reading and that comparison.
-- No change to the API, the database, the execution workflow or any result.
+- Review & Execute: create projects and cases, propose and check configurations, approve or reject
+  them, request attempts, and authorise, queue or cancel them. Preparing, launching and the typed
+  approval stay at the terminal. See [ADR 0002](docs/adr/0002-workbench-workflow.md).
+- Its proxy listens on localhost and passes on only reading, the comparison and the listed writes,
+  from its own page. The API also refuses writes that a page of another website sends to its own
+  port. There is still no authentication.
+- [Browser checks](docs/workbench.md#checks-in-a-browser) with a temporary API and a stub solver, and a
+  [captioned demonstration](docs/workbench-demo.md) that a script films.
+- The database schema, the execution workflow, the acceptance criteria and the published results
+  are unchanged. `backend/app` is bound by execution plans, so plans made with v0.3.0 can no longer
+  be launched. Request and authorise a new attempt.
 
 ## 0.3.0, Controlled Solver Execution (26 December 2026)
 

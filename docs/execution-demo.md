@@ -11,11 +11,11 @@ interruption and recovery. For a real run, see the
 ## Start
 
 You need Bash, `curl` and the OpenFOAM image from `scripts/build.sh openfoam`. The
-demonstration has its own Compose project, settings and database, so your own records are
-not touched. Run everything in one terminal, from the repository root.
+demonstration has its own Compose project, settings, database and image tags, so your own records and
+images are not touched. It uses ports 8010 and, with the workbench, 8090. Run everything in one terminal, from the repository root.
 
 ```bash
-export COMPOSE_PROJECT_NAME=ec-demo COMPOSE_ENV_FILES=/tmp/ec-demo.env API_PORT=8010
+export COMPOSE_PROJECT_NAME=ec-demo COMPOSE_ENV_FILES=/tmp/ec-demo.env API_PORT=8010 API_IMAGE_TAG=demo
 export OPENFOAM_IMAGE=engineering-copilot/stub-worker:converged
 docker build -q -t "$OPENFOAM_IMAGE" \
   --build-arg BASE=engineering-copilot/openfoam:1912 tests/fixtures/stub-worker
@@ -133,7 +133,7 @@ both have finished. Ctrl-C stops only the waiting.
 This removes the demonstration's own database and executions, and nothing else:
 
 ```bash
-docker compose --profile worker down --volumes
+docker compose --project-name ec-demo --profile worker down --volumes
 rm -r "evidence/executions/${execution:?}" "evidence/executions/${second:?}" /tmp/ec-demo.env
-unset COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT OPENFOAM_IMAGE
+unset COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT API_IMAGE_TAG OPENFOAM_IMAGE
 ```

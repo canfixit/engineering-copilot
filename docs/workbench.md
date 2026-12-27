@@ -7,9 +7,14 @@ does that at a terminal, with an approval typed there.
 
 ![The archived 5 degree run](images/workbench/archived-pressure.webp)
 
+A [captioned demonstration](workbench-demo.md) shows it from the archived results to an attempt that waits at
+the terminal. The page has the transcript. The video is not in the repository.
+
 ## Start
 
-The API has to be [running](development.md#start), with the archived results imported.
+The API has to be [running](development.md#start), with the archived results imported. The
+[quick start](../README.md#see-the-results-in-the-workbench) has every step from a fresh clone. There is no
+authentication: read the [limits](known-limitations.md#application) first.
 
 ```bash
 scripts/web.sh build     # needs the network
@@ -141,7 +146,6 @@ development · unauthenticated**, because nobody signs in. The rules are in
 | Configuration review | The revisions and their hashes, the values that change and those that stay the same with units, template defaults, reference values and axes, assumptions, warnings, and the hashes of the input files |
 | Decision | Approve or reject, with an optional comment |
 | Stored configurations | The revisions, which never change |
-
 | Attempts | Every attempt with the approved configuration, and the request for another one |
 | Selected attempt | What it waits for, with the command for the terminal, the recorded reason, the worker, and cancelling |
 | Recorded run | Origin, outcome, numerical convergence and physical validation, each on its own, and the way to **Inspect** |
@@ -352,6 +356,7 @@ screenshots go to a new directory in `evidence/`, which Git ignores.
 | `scripts/test-browser.sh` | None. Recorded answers | Inspect and Compare with archived, executed, failed, synthetic, incompatible and missing evidence. About 1 minute |
 | `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. About 5 minutes |
 | `scripts/test-browser.sh outcomes` | Those of `scripts/test-worker.sh`, which it starts unchanged | The attempts of that test as a person sees them: running, completed, not converged, failed, interrupted, refused and recovered. About 6 to 11 minutes |
+| `scripts/test-browser.sh demo DIRECTORY` | Temporary API and database with the archived results, and a stub solver | Films the [demonstration](workbench-demo.md) and writes it to an existing directory outside any Git repository. About 10 minutes |
 | `scripts/test-browser.sh live` | The API that is running, and so your own records | Reading and comparing only. Any other request is stopped in the browser |
 
 The browser image is about 1 GB. The script names it if it is missing. The other checks need the images of
@@ -375,8 +380,9 @@ scripts/web.sh build && scripts/web.sh up
 ```
 
 Open `http://127.0.0.1:8090/?view=review`, and follow the page. Type the commands that it shows, and the approval, in that
-terminal. The result has to be marked **Synthetic**. Afterwards run `scripts/web.sh stop` before the commands that clean up
-the demonstration.
+terminal. The result has to be marked **Synthetic**. Afterwards run `scripts/web.sh stop` in the same terminal, then the
+commands that clean up the demonstration, and `unset WEB_PORT WEB_IMAGE_TAG`. In another terminal, without these variables,
+`scripts/web.sh stop` would stop the workbench of your own installation.
 
 ## Development
 
@@ -388,6 +394,7 @@ scripts/test-web.sh                      # the containers, with a temporary API
 scripts/test-browser.sh                  # Inspect and Compare, in a real browser
 scripts/test-workflow.sh                 # Review & Execute, in a real browser, with a stub solver
 scripts/test-browser.sh isolated         # the whole workbench, with a temporary API
+scripts/test-browser.sh demo DIRECTORY   # film the demonstration
 ```
 
 Everything runs in Docker. No Node.js is needed on the host, and there is no `node_modules`
@@ -416,7 +423,7 @@ in the working tree.
 | `src/components/ComparisonCharts.tsx`, `ComparisonFields.tsx` | Mounted only for a pair the API compares |
 | `src/settings.ts` | Two configurations side by side |
 | `nginx.conf`, `nginx.js` | Files, proxy rules and security headers, and the checks that need a script |
-| `tests/browser/` | What `scripts/test-browser.sh` does and checks: `browser.ts` is shared, `acceptance.ts` and `inspect.ts` read and compare, `decisions.ts` proposes and decides, `outcomes.ts` watches attempts |
+| `tests/browser/` | What `scripts/test-browser.sh` does and checks: `browser.ts` is shared, `acceptance.ts` and `inspect.ts` read and compare, `decisions.ts` proposes and decides, `outcomes.ts` watches attempts, `demo.ts` has the scenes of the demonstration and `film.ts` records them |
 | `tests/browser/workflow.ts`, `chromium.ts` | The same for `scripts/test-workflow.sh`, and the browser it drives |
 | `tests/data/` | [Recorded API responses](../frontend/tests/data/README.md) for the tests |
 
