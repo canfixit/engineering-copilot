@@ -2,6 +2,7 @@
 // What has to be in view before anyone decides about a configuration: the two stored
 // configurations, and the differences the API gave. If they do not fit together, nothing is shown.
 import type { Proposal, Revision } from "./api/client";
+import { isComplete, isRecorded } from "./configuration";
 import { textAt } from "./format";
 import { type Setting, settingsOf } from "./settings";
 
@@ -21,11 +22,13 @@ const covers = ({ path }: Setting, field: string) => field === path || field.sta
 
 export function reviewOf(of: Proposal, stored: Revision[]): Reviewed | { problem: string } {
   const { proposed_revision: proposed, validation, differences } = of;
-  if (!proposed || !validation || !differences || proposed.id !== of.proposed_revision_id)
+  if (!proposed || !validation || !differences || proposed.id !== of.proposed_revision_id || !isComplete(of))
     return { problem: "The API did not give everything that has to be reviewed." };
   const base = of.base_revision_id === null ? null : stored.find((r) => r.id === of.base_revision_id);
   if (!base && base !== null)
     return { problem: `The revision it was compared with, ${of.base_revision_id ?? ""}, is not among those of this case.` };
+  if (base && !isRecorded(base.configuration))
+    return { problem: `The revision it was compared with, ${base.id}, is incomplete.` };
   const defaulted = (validation.defaulted_parameters as unknown[]).map((name) => `physical/${String(name)}`);
   const settings = settingsOf(base?.configuration, proposed.configuration)
     .map((s) => defaulted.includes(s.path) ? { ...s, group: `${s.group}, template default` } : s);

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import {
   type Answered, approveProposal, type CaseRecords, type Proposal, rejectProposal, type Sending, validateProposal,
 } from "../api/client";
+import { isIssue } from "../configuration";
 import { at, entriesAt, MISSING, textAt, time, vectorAt, words } from "../format";
 import { type Reviewed, reviewOf } from "../review";
 import type { Intent } from "../useIntent";
@@ -156,7 +157,7 @@ export function Issues({ of }: { of: Proposal }) {
       <ul className="reasons">
         {entriesAt(of.validation, "issues").map(([key, issue]) => (
           <li key={key}>
-            {textAt(issue, "message") ?? JSON.stringify(issue)}{" "}
+            {isIssue(issue) ? textAt(issue, "message") : <span className="missing">The API gave a reason that cannot be read.</span>}{" "}
             <span className="code">
               {[textAt(issue, "field"), textAt(issue, "code")].filter(Boolean).join(", ")}
             </span>
