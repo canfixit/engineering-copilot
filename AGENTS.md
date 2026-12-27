@@ -55,8 +55,13 @@ See `docs/architecture.md`, `docs/execution.md`, `docs/workbench.md` and `docs/r
 
 ## Workbench
 
-- Keep `frontend/` read-only. Its proxies pass on `GET` and `HEAD` only. Any decision or
-  launch in the interface needs a new architecture decision.
+- Keep `frontend/` read-only. Its proxies pass on `GET` and `HEAD`, and one other request:
+  `POST` on the literal path `/api/v1/comparisons`, which stores nothing. Any further
+  exception, decision or launch in the interface needs a new architecture decision.
+- Keep the rules in `frontend/nginx.conf` and `frontend/vite.config.ts` the same: the host
+  name is checked before it is replaced, and no other spelling of the comparison path is
+  accepted. `scripts/test-web.sh` checks both.
+- Only the API decides whether two runs can be compared, and only it calculates differences.
 - Show only what the API returned. Never add sample values, restate engineering limits or
   calculate results in the browser. Say when something is missing, and why.
 - Keep origin, execution, convergence and physical validation as separate statements.
