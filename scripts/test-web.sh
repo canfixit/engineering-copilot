@@ -240,8 +240,10 @@ check_proxy() { # check_proxy NAME ADDRESS
         for method in PUT PATCH DELETE OPTIONS PROPFIND post; do refuses '405|400' "$method" "$target" "${json[@]}"; done
         for name in X-HTTP-Method-Override X-HTTP-Method X-Method-Override; do
             refuses 405 POST "$target" "${json[@]}" -H "$name: DELETE"
+            refuses 405 POST "$target" "${json[@]}" -H "$name;"
         done
     done
+    for name in X-HTTP-Method-Override X-HTTP-Method X-Method-Override; do refuses 405 GET /api/v1/projects -H "$name;"; done
     refuses 405 GET /api/v1/projects -H 'X-HTTP-Method-Override: POST'
     refuses 405 OPTIONS "$compare" -H 'Origin: http://localhost:3000' -H 'Access-Control-Request-Method: POST'
     refuses 405 OPTIONS /api/v1/projects -H 'Origin: http://localhost:3000' -H 'Access-Control-Request-Method: POST'
@@ -295,7 +297,13 @@ check_proxy() { # check_proxy NAME ADDRESS
         refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site;' -H 'Sec-Fetch-Site: same-origin'
         refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site: same-origin' -H 'Sec-Fetch-Site: same-origin'
     done
-    refuses 403 POST /api/v1/projects -H 'Content-Type: application/json' -d '{}' -H 'Origin;'
+    # An empty origin is not a missing one, which a program may have for a comparison.
+    for target in /api/v1/projects "$compare"; do
+        refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Origin;'
+        refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Origin;' -H 'Origin;'
+        refuses 403 POST "$target" "${json[@]}" -H 'Origin;'
+        refuses 403 POST "$target" -H 'Origin;' "${json[@]}"
+    done
     refuses 403 POST /api/v1/projects "${json[@]}" -H 'Host: localhost:8080'
     refuses 403 POST /api/v1/projects "${json[@]}" -H 'Origin: http://localhost' -H 'Host: localhost:8080'
     nothing_received 'a write needs the origin of the page, and a comparison no other one'

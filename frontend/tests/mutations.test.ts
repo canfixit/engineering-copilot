@@ -107,11 +107,18 @@ test("an answer with another decision, or about another configuration, is no suc
 test("a check has to come back as invalid with its reasons, or as a configuration to review", async () => {
   const invalid = bodyOf("validate-invalid") as { id: string; validation: object };
   const waiting = bodyOf("validate-approved") as { validation: object };
+  const REASON = {
+    category: "unsupported_configuration", code: "unsupported_value", field: "angle_of_attack",
+    message: "Template naca0012 1.0.0 supports angle_of_attack of 0 or 5 deg only.",
+  };
   const at = (id: string, body: unknown) => {
     serve({ [`POST /proposals/${id}/validate`]: { status: 200, body } });
     return validateProposal(id, sending).catch((e: unknown) => e);
   };
   expect(await at(invalid.id, invalid)).toEqual({ value: invalid, replayed: false });
+  // The API gives a reason about no single field like this.
+  const general = { ...invalid, validation: { ...invalid.validation, issues: [{ ...REASON, field: null }] } };
+  expect(await at(invalid.id, general)).toEqual({ value: general, replayed: false });
   for (const [id, body] of [
     // The draft itself, as it was before the check, and what only a later decision makes of it.
     [P, bodyOf("proposalApproved")],
@@ -125,11 +132,59 @@ test("a check has to come back as invalid with its reasons, or as a configuratio
     [invalid.id, { ...invalid, validation: null }],
     [invalid.id, { ...invalid, validation: { ...invalid.validation, issues: [] } }],
     [invalid.id, { ...invalid, status: "AWAITING_APPROVAL" }],
+    // A reason that says nothing, alone or next to the recorded one.
+    ...[{}, { ...REASON, message: " " }, { ...REASON, message: null }, { ...REASON, code: "" }, { ...REASON, category: undefined },
+      { ...REASON, field: 1 }].flatMap((issue) => [[issue], [REASON, issue]].map((issues) =>
+      [invalid.id, { ...invalid, validation: { ...invalid.validation, issues } }] as const)),
   ] as const) {
     const error = await at(id, body);
     expect(error).toMatchObject({ code: "unexpected_response" });
     expect(isUncertain(error)).toBe(true);
   }
+});
+
+// The input files of every configuration of the template, as in the recorded answers.
+const FILES = [
+  "0/U", "0/k", "0/nut", "0/omega", "0/p", "constant/transportProperties", "constant/turbulenceProperties",
+  "proposal.json", "system/blockMeshDict", "system/controlDict", "system/fvSchemes", "system/fvSolution",
+];
+test.each(FILES)("a configuration without a usable hash of %s is no result of a check, and the same request recovers it", async (file) => {
+  const complete = bodyOf("validate-approved");
+  for (const hash of [undefined, null, "", "ab"]) {
+    const body = bodyOf("validate-approved") as { proposed_revision: { configuration: { input_sha256: Record<string, unknown> } } };
+    body.proposed_revision.configuration.input_sha256[file] = hash;
+    serve({ [`POST /proposals/${P}/validate`]: { status: 200, body } });
+    const error: unknown = await validateProposal(P, sending).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "unexpected_response" });
+    expect(isUncertain(error)).toBe(true);
+  }
+  serve({ [`POST /proposals/${P}/validate`]: { status: 200, body: complete } });
+  expect((await validateProposal(P, sending)).value).toEqual(complete);
+  expect(writes[0]?.key).toBe(sending.key);
+});
+
+/** The path of every value in `of`, down to the numbers and words. */
+const pathsIn = (of: unknown, above: string[] = []): string[][] => typeof of === "object" && of !== null
+  ? Object.entries(of).flatMap(([name, value]) => pathsIn(value, [...above, name])) : [above];
+test("a check that lost any recorded value of the configuration, or of a warning, is no success", async () => {
+  type Answer = { proposed_revision: { configuration: object }; validation: { warnings: object[] } };
+  const parts = [(of: Answer) => of.proposed_revision.configuration, (of: Answer) => of.validation.warnings];
+  const accepted: string[] = [];
+  let tried = 0;
+  for (const part of parts) for (const path of pathsIn(part(bodyOf("validate-approved") as Answer))) {
+    const body = bodyOf("validate-approved") as Answer;
+    const last = path.at(-1) ?? "";
+    const holder = path.slice(0, -1).reduce((of, name) => (of as Record<string, object>)[name] ?? {}, part(body)) as Record<string, unknown>;
+    // Without a field, a warning about nothing in particular says so with null.
+    if (holder[last] === null) continue;
+    holder[last] = undefined;
+    serve({ [`POST /proposals/${P}/validate`]: { status: 200, body } });
+    const outcome: unknown = await validateProposal(P, sending).catch((e: unknown) => e);
+    if (!isUncertain(outcome) || !(outcome instanceof Error)) accepted.push(path.join("/"));
+    tried += 1;
+  }
+  expect(accepted).toEqual([]);
+  expect(tried).toBeGreaterThan(60);
 });
 
 test("an answer about another plan, decision or state of an execution is no success", async () => {
