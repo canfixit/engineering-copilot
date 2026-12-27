@@ -162,7 +162,7 @@ database, as described above.
 | Whole application | `scripts/test-app.sh` | Real containers, restart, backup, restore, network isolation |
 | Command-line approval | `scripts/test-approval.sh <mesh>` | The typed approval, with a stub solver |
 | Workbench | `scripts/test-frontend.sh` | API types, states, missing and failing data, synthetic runs, accessibility |
-| Workbench containers | `scripts/test-web.sh` | Proxy, refused methods and hosts, isolation, API outage |
+| Workbench containers | `scripts/test-web.sh` | Proxy routes, hosts, origins and types, isolation, API outage |
 | Execution | `scripts/test-worker.sh` | Request to outcome, refusals, Ctrl-C, killed worker, outages, recovery, with a stub solver |
 
 API tests use a real PostgreSQL 17 in a separate Compose project with its data in

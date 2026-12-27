@@ -1,0 +1,4688 @@
+{
+ "answers": {
+  "/templates?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+      "key": "naca0012",
+      "version": "1.0.0",
+      "name": "NACA 0012 aerofoil, steady incompressible flow",
+      "solver": "simpleFoam",
+      "parameters": {
+       "mesh": {
+        "default": "revised",
+        "required": false,
+        "supported": [
+         "revised"
+        ]
+       },
+       "span": {
+        "unit": "m",
+        "default": 1.0,
+        "required": false,
+        "supported": [
+         1.0
+        ]
+       },
+       "chord": {
+        "unit": "m",
+        "default": 1.0,
+        "required": false,
+        "supported": [
+         1.0
+        ]
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "default": 1.225,
+        "required": false,
+        "supported": [
+         1.225
+        ]
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "required": true,
+        "supported": [
+         0.0,
+         5.0
+        ]
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "default": 30.0,
+        "required": false,
+        "supported": [
+         30.0
+        ]
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "default": 1.5e-05,
+        "required": false,
+        "supported": [
+         1.5e-05
+        ]
+       }
+      },
+      "capabilities": {
+       "comparison": true,
+       "archived_results": true,
+       "configuration_review": true,
+       "execution_through_api": false
+      },
+      "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef",
+      "created_at": "2026-12-27T11:23:41.943413Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/executions/ca695304-0208-44f9-9aad-c48abe588b68/plan": {
+   "status": 404,
+   "body": {
+    "error": {
+     "code": "plan_not_ready",
+     "message": "There is no plan yet. The worker writes it when preparation succeeds.",
+     "details": []
+    }
+   }
+  },
+  "/executions/ca695304-0208-44f9-9aad-c48abe588b68": {
+   "status": 200,
+   "body": {
+    "id": "ca695304-0208-44f9-9aad-c48abe588b68",
+    "proposal_id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+    "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "2b35e968-3459-4988-a5ec-d520d8430459",
+    "status": "PREPARING",
+    "status_detail": null,
+    "result_origin": null,
+    "plan_sha256": null,
+    "input_manifest_sha256": null,
+    "mesh_sha256": null,
+    "environment_image": null,
+    "solver_name": null,
+    "solver_version": null,
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T11:23:49.306801Z",
+    "updated_at": "2026-12-27T11:23:49.306801Z"
+   }
+  },
+  "/executions/ca695304-0208-44f9-9aad-c48abe588b68/events?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "sequence": 1,
+      "from_status": null,
+      "to_status": "PREPARING",
+      "actor": "ec_app",
+      "worker": null,
+      "detail": {},
+      "occurred_at": "2026-12-27T11:23:49.325446Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/executions?proposal_id=97981c56-c51a-42a8-b69e-f45e3d91acaa&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "ca695304-0208-44f9-9aad-c48abe588b68",
+      "proposal_id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+      "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "configuration_approval_id": "2b35e968-3459-4988-a5ec-d520d8430459",
+      "status": "PREPARING",
+      "status_detail": null,
+      "result_origin": null,
+      "plan_sha256": null,
+      "input_manifest_sha256": null,
+      "mesh_sha256": null,
+      "environment_image": null,
+      "solver_name": null,
+      "solver_version": null,
+      "requested_by": "local-developer",
+      "authorisation": null,
+      "worker": null,
+      "claimed_at": null,
+      "heartbeat_at": null,
+      "run_id": null,
+      "created_at": "2026-12-27T11:23:49.306801Z",
+      "updated_at": "2026-12-27T11:23:49.306801Z"
+     }
+    ],
+    "total": 1,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/proposals?case_id=b929e4e4-1cee-4877-a910-35db76a50158&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "8b13269c-d2b0-4f87-8ef0-1161076cc279",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "status": "SUPERSEDED",
+      "original_request": "Start with no incidence.",
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 0.0
+       }
+      },
+      "base_revision_id": null,
+      "proposed_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+      "proposed_revision": {
+       "id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+       "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+       "revision_number": 1,
+       "origin": "user",
+       "angle_of_attack_deg": 0.0,
+       "freestream_velocity_m_s": 30.0,
+       "density_kg_m3": 1.225,
+       "kinematic_viscosity_m2_s": 1.5e-05,
+       "chord_m": 1.0,
+       "span_m": 1.0,
+       "reference_area_m2": 1.0,
+       "reynolds_number": 2000000.0,
+       "mesh_cells": 80640,
+       "configuration": {
+        "mesh": {
+         "cells": 80640,
+         "variant": "revised",
+         "radial_layers": 112,
+         "wake_intervals_per_side": 200,
+         "surface_intervals_per_side": 160
+        },
+        "schema": 1,
+        "solver": {
+         "algorithm": "steady SIMPLE",
+         "iterations": 2000,
+         "application": "simpleFoam",
+         "openfoam_version": "v1912",
+         "turbulence_model": "kOmegaSST"
+        },
+        "derived": {
+         "drag_direction": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "lift_direction": [
+          0.0,
+          1.0,
+          0.0
+         ],
+         "reference_area": 1.0,
+         "reynolds_number": 2000000.0,
+         "dynamic_pressure": 551.25,
+         "velocity_components": [
+          30.0,
+          0.0,
+          0.0
+         ],
+         "kinematic_dynamic_pressure": 450.0
+        },
+        "physical": {
+         "span": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "chord": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "density": {
+          "unit": "kg/m^3",
+          "value": 1.225
+         },
+         "angle_of_attack": {
+          "unit": "deg",
+          "value": 0.0
+         },
+         "freestream_velocity": {
+          "unit": "m/s",
+          "value": 30.0
+         },
+         "kinematic_viscosity": {
+          "unit": "m^2/s",
+          "value": 1.5e-05
+         }
+        },
+        "template": {
+         "key": "naca0012",
+         "version": "1.0.0",
+         "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+        },
+        "assumptions": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ],
+        "conventions": {
+         "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+         "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+        },
+        "input_sha256": {
+         "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+         "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+         "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+         "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+         "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+         "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+         "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+         "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+         "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+         "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+         "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+         "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+        },
+        "boundary_conditions": {
+         "outlet": "zero gradient, fixed pressure of 0",
+         "airfoil": "no slip, wall functions for k, omega and nut",
+         "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+         "frontAndBack": "empty, two-dimensional"
+        }
+       },
+       "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+       "created_at": "2026-12-27T11:23:47.254259Z"
+      },
+      "differences": [
+       {
+        "field": "assumptions",
+        "previous": null,
+        "proposed": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ]
+       },
+       {
+        "field": "boundary_conditions/airfoil",
+        "previous": null,
+        "proposed": "no slip, wall functions for k, omega and nut"
+       },
+       {
+        "field": "boundary_conditions/farfield",
+        "previous": null,
+        "proposed": "freestream velocity and turbulence, freestreamPressure of 0"
+       },
+       {
+        "field": "boundary_conditions/frontAndBack",
+        "previous": null,
+        "proposed": "empty, two-dimensional"
+       },
+       {
+        "field": "boundary_conditions/outlet",
+        "previous": null,
+        "proposed": "zero gradient, fixed pressure of 0"
+       },
+       {
+        "field": "conventions/aerofoil",
+        "previous": null,
+        "proposed": "fixed; the freestream, lift and drag axes rotate together"
+       },
+       {
+        "field": "conventions/pitching_moment",
+        "previous": null,
+        "proposed": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       {
+        "field": "derived/drag_direction",
+        "previous": null,
+        "proposed": [
+         1.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/dynamic_pressure",
+        "previous": null,
+        "proposed": 551.25
+       },
+       {
+        "field": "derived/kinematic_dynamic_pressure",
+        "previous": null,
+        "proposed": 450.0
+       },
+       {
+        "field": "derived/lift_direction",
+        "previous": null,
+        "proposed": [
+         0.0,
+         1.0,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/reference_area",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "derived/reynolds_number",
+        "previous": null,
+        "proposed": 2000000.0
+       },
+       {
+        "field": "derived/velocity_components",
+        "previous": null,
+        "proposed": [
+         30.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "field": "input_sha256/0/U",
+        "previous": null,
+        "proposed": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0"
+       },
+       {
+        "field": "input_sha256/0/k",
+        "previous": null,
+        "proposed": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e"
+       },
+       {
+        "field": "input_sha256/0/nut",
+        "previous": null,
+        "proposed": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65"
+       },
+       {
+        "field": "input_sha256/0/omega",
+        "previous": null,
+        "proposed": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00"
+       },
+       {
+        "field": "input_sha256/0/p",
+        "previous": null,
+        "proposed": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4"
+       },
+       {
+        "field": "input_sha256/constant/transportProperties",
+        "previous": null,
+        "proposed": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979"
+       },
+       {
+        "field": "input_sha256/constant/turbulenceProperties",
+        "previous": null,
+        "proposed": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       {
+        "field": "input_sha256/proposal.json",
+        "previous": null,
+        "proposed": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388"
+       },
+       {
+        "field": "input_sha256/system/blockMeshDict",
+        "previous": null,
+        "proposed": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2"
+       },
+       {
+        "field": "input_sha256/system/controlDict",
+        "previous": null,
+        "proposed": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683"
+       },
+       {
+        "field": "input_sha256/system/fvSchemes",
+        "previous": null,
+        "proposed": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62"
+       },
+       {
+        "field": "input_sha256/system/fvSolution",
+        "previous": null,
+        "proposed": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+       },
+       {
+        "field": "mesh/cells",
+        "previous": null,
+        "proposed": 80640
+       },
+       {
+        "field": "mesh/radial_layers",
+        "previous": null,
+        "proposed": 112
+       },
+       {
+        "field": "mesh/surface_intervals_per_side",
+        "previous": null,
+        "proposed": 160
+       },
+       {
+        "field": "mesh/variant",
+        "previous": null,
+        "proposed": "revised"
+       },
+       {
+        "field": "mesh/wake_intervals_per_side",
+        "previous": null,
+        "proposed": 200
+       },
+       {
+        "field": "physical/angle_of_attack/unit",
+        "previous": null,
+        "proposed": "deg"
+       },
+       {
+        "field": "physical/angle_of_attack/value",
+        "previous": null,
+        "proposed": 0.0
+       },
+       {
+        "field": "physical/chord/unit",
+        "previous": null,
+        "proposed": "m"
+       },
+       {
+        "field": "physical/chord/value",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "physical/density/unit",
+        "previous": null,
+        "proposed": "kg/m^3"
+       },
+       {
+        "field": "physical/density/value",
+        "previous": null,
+        "proposed": 1.225
+       },
+       {
+        "field": "physical/freestream_velocity/unit",
+        "previous": null,
+        "proposed": "m/s"
+       },
+       {
+        "field": "physical/freestream_velocity/value",
+        "previous": null,
+        "proposed": 30.0
+       },
+       {
+        "field": "physical/kinematic_viscosity/unit",
+        "previous": null,
+        "proposed": "m^2/s"
+       },
+       {
+        "field": "physical/kinematic_viscosity/value",
+        "previous": null,
+        "proposed": 1.5e-05
+       },
+       {
+        "field": "physical/span/unit",
+        "previous": null,
+        "proposed": "m"
+       },
+       {
+        "field": "physical/span/value",
+        "previous": null,
+        "proposed": 1.0
+       },
+       {
+        "field": "schema",
+        "previous": null,
+        "proposed": 1
+       },
+       {
+        "field": "solver/algorithm",
+        "previous": null,
+        "proposed": "steady SIMPLE"
+       },
+       {
+        "field": "solver/application",
+        "previous": null,
+        "proposed": "simpleFoam"
+       },
+       {
+        "field": "solver/iterations",
+        "previous": null,
+        "proposed": 2000
+       },
+       {
+        "field": "solver/openfoam_version",
+        "previous": null,
+        "proposed": "v1912"
+       },
+       {
+        "field": "solver/turbulence_model",
+        "previous": null,
+        "proposed": "kOmegaSST"
+       },
+       {
+        "field": "template/definition_sha256",
+        "previous": null,
+        "proposed": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       {
+        "field": "template/key",
+        "previous": null,
+        "proposed": "naca0012"
+       },
+       {
+        "field": "template/version",
+        "previous": null,
+        "proposed": "1.0.0"
+       }
+      ],
+      "validation": {
+       "valid": true,
+       "issues": [],
+       "derived": {
+        "drag_direction": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "lift_direction": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         30.0,
+         0.0,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [
+        {
+         "code": "mesh_independence_unverified",
+         "field": "mesh",
+         "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "experimental_validation_outstanding",
+         "field": null,
+         "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "fully_turbulent_assumption",
+         "field": null,
+         "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+         "category": "engineering_warning"
+        }
+       ],
+       "classification": "supported",
+       "defaulted_parameters": [
+        "freestream_velocity",
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": {
+       "id": "7fb68717-21e3-4efe-a31a-44932acedc05",
+       "proposal_id": "8b13269c-d2b0-4f87-8ef0-1161076cc279",
+       "revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+       "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+       "decision": "approved",
+       "scope": "configuration",
+       "reviewer": "local-developer",
+       "identity_kind": "local_development",
+       "comment": null,
+       "created_at": "2026-12-27T11:23:48.997685Z"
+      },
+      "created_at": "2026-12-27T11:23:47.214379Z",
+      "updated_at": "2026-12-27T11:23:49.242654Z"
+     },
+     {
+      "id": "0ece895e-385a-4317-a13a-e586178e6f6d",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "status": "INVALID",
+      "original_request": "Try 12 degrees.",
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 12.0
+       }
+      },
+      "base_revision_id": null,
+      "proposed_revision_id": null,
+      "proposed_revision": null,
+      "differences": null,
+      "validation": {
+       "valid": false,
+       "issues": [
+        {
+         "code": "unsupported_value",
+         "field": "angle_of_attack",
+         "message": "Template naca0012 1.0.0 supports angle_of_attack of 0 or 5 deg only.",
+         "category": "unsupported_configuration"
+        }
+       ],
+       "derived": {
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [],
+       "classification": "unsupported_configuration",
+       "defaulted_parameters": [
+        "freestream_velocity",
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": null,
+      "created_at": "2026-12-27T11:23:49.037401Z",
+      "updated_at": "2026-12-27T11:23:49.056145Z"
+     },
+     {
+      "id": "98416613-fdf4-46b7-8402-d992cd6db22d",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "status": "REJECTED",
+      "original_request": null,
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       }
+      },
+      "base_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+      "proposed_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+      "proposed_revision": {
+       "id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+       "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+       "revision_number": 2,
+       "origin": "user",
+       "angle_of_attack_deg": 5.0,
+       "freestream_velocity_m_s": 30.0,
+       "density_kg_m3": 1.225,
+       "kinematic_viscosity_m2_s": 1.5e-05,
+       "chord_m": 1.0,
+       "span_m": 1.0,
+       "reference_area_m2": 1.0,
+       "reynolds_number": 2000000.0,
+       "mesh_cells": 80640,
+       "configuration": {
+        "mesh": {
+         "cells": 80640,
+         "variant": "revised",
+         "radial_layers": 112,
+         "wake_intervals_per_side": 200,
+         "surface_intervals_per_side": 160
+        },
+        "schema": 1,
+        "solver": {
+         "algorithm": "steady SIMPLE",
+         "iterations": 2000,
+         "application": "simpleFoam",
+         "openfoam_version": "v1912",
+         "turbulence_model": "kOmegaSST"
+        },
+        "derived": {
+         "drag_direction": [
+          0.9961946980917455,
+          0.08715574274765817,
+          0.0
+         ],
+         "lift_direction": [
+          -0.08715574274765817,
+          0.9961946980917455,
+          0.0
+         ],
+         "reference_area": 1.0,
+         "reynolds_number": 2000000.0,
+         "dynamic_pressure": 551.25,
+         "velocity_components": [
+          29.885840942752367,
+          2.614672282429745,
+          0.0
+         ],
+         "kinematic_dynamic_pressure": 450.0
+        },
+        "physical": {
+         "span": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "chord": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "density": {
+          "unit": "kg/m^3",
+          "value": 1.225
+         },
+         "angle_of_attack": {
+          "unit": "deg",
+          "value": 5.0
+         },
+         "freestream_velocity": {
+          "unit": "m/s",
+          "value": 30.0
+         },
+         "kinematic_viscosity": {
+          "unit": "m^2/s",
+          "value": 1.5e-05
+         }
+        },
+        "template": {
+         "key": "naca0012",
+         "version": "1.0.0",
+         "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+        },
+        "assumptions": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ],
+        "conventions": {
+         "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+         "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+        },
+        "input_sha256": {
+         "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+         "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+         "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+         "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+         "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+         "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+         "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+         "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+         "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+         "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+         "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+         "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+        },
+        "boundary_conditions": {
+         "outlet": "zero gradient, fixed pressure of 0",
+         "airfoil": "no slip, wall functions for k, omega and nut",
+         "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+         "frontAndBack": "empty, two-dimensional"
+        }
+       },
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "created_at": "2026-12-27T11:23:49.099441Z"
+      },
+      "differences": [
+       {
+        "field": "derived/drag_direction",
+        "previous": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "proposed": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/lift_direction",
+        "previous": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "proposed": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/velocity_components",
+        "previous": [
+         30.0,
+         0.0,
+         0.0
+        ],
+        "proposed": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ]
+       },
+       {
+        "field": "input_sha256/0/U",
+        "previous": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+        "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+       },
+       {
+        "field": "input_sha256/proposal.json",
+        "previous": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+        "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+       },
+       {
+        "field": "input_sha256/system/controlDict",
+        "previous": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+        "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+       },
+       {
+        "field": "physical/angle_of_attack/value",
+        "previous": 0.0,
+        "proposed": 5.0
+       }
+      ],
+      "validation": {
+       "valid": true,
+       "issues": [],
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [
+        {
+         "code": "mesh_independence_unverified",
+         "field": "mesh",
+         "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "experimental_validation_outstanding",
+         "field": null,
+         "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "fully_turbulent_assumption",
+         "field": null,
+         "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "suction_peak_low_yplus",
+         "field": "mesh",
+         "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+         "category": "engineering_warning"
+        }
+       ],
+       "classification": "supported",
+       "defaulted_parameters": [
+        "freestream_velocity",
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": {
+       "id": "902e1087-c0f8-4b25-8c57-d3098a5bb2d0",
+       "proposal_id": "98416613-fdf4-46b7-8402-d992cd6db22d",
+       "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "decision": "rejected",
+       "scope": "configuration",
+       "reviewer": "local-developer",
+       "identity_kind": "local_development",
+       "comment": "Wait for the mesh review.",
+       "created_at": "2026-12-27T11:23:49.158432Z"
+      },
+      "created_at": "2026-12-27T11:23:49.078663Z",
+      "updated_at": "2026-12-27T11:23:49.158432Z"
+     },
+     {
+      "id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "status": "APPROVED",
+      "original_request": "  5° at 30 m/s, please.\n\n<b>Same mesh</b> & fluid.\n",
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       }
+      },
+      "base_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+      "proposed_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+      "proposed_revision": {
+       "id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+       "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+       "revision_number": 2,
+       "origin": "user",
+       "angle_of_attack_deg": 5.0,
+       "freestream_velocity_m_s": 30.0,
+       "density_kg_m3": 1.225,
+       "kinematic_viscosity_m2_s": 1.5e-05,
+       "chord_m": 1.0,
+       "span_m": 1.0,
+       "reference_area_m2": 1.0,
+       "reynolds_number": 2000000.0,
+       "mesh_cells": 80640,
+       "configuration": {
+        "mesh": {
+         "cells": 80640,
+         "variant": "revised",
+         "radial_layers": 112,
+         "wake_intervals_per_side": 200,
+         "surface_intervals_per_side": 160
+        },
+        "schema": 1,
+        "solver": {
+         "algorithm": "steady SIMPLE",
+         "iterations": 2000,
+         "application": "simpleFoam",
+         "openfoam_version": "v1912",
+         "turbulence_model": "kOmegaSST"
+        },
+        "derived": {
+         "drag_direction": [
+          0.9961946980917455,
+          0.08715574274765817,
+          0.0
+         ],
+         "lift_direction": [
+          -0.08715574274765817,
+          0.9961946980917455,
+          0.0
+         ],
+         "reference_area": 1.0,
+         "reynolds_number": 2000000.0,
+         "dynamic_pressure": 551.25,
+         "velocity_components": [
+          29.885840942752367,
+          2.614672282429745,
+          0.0
+         ],
+         "kinematic_dynamic_pressure": 450.0
+        },
+        "physical": {
+         "span": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "chord": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "density": {
+          "unit": "kg/m^3",
+          "value": 1.225
+         },
+         "angle_of_attack": {
+          "unit": "deg",
+          "value": 5.0
+         },
+         "freestream_velocity": {
+          "unit": "m/s",
+          "value": 30.0
+         },
+         "kinematic_viscosity": {
+          "unit": "m^2/s",
+          "value": 1.5e-05
+         }
+        },
+        "template": {
+         "key": "naca0012",
+         "version": "1.0.0",
+         "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+        },
+        "assumptions": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ],
+        "conventions": {
+         "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+         "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+        },
+        "input_sha256": {
+         "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+         "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+         "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+         "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+         "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+         "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+         "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+         "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+         "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+         "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+         "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+         "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+        },
+        "boundary_conditions": {
+         "outlet": "zero gradient, fixed pressure of 0",
+         "airfoil": "no slip, wall functions for k, omega and nut",
+         "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+         "frontAndBack": "empty, two-dimensional"
+        }
+       },
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "created_at": "2026-12-27T11:23:49.099441Z"
+      },
+      "differences": [
+       {
+        "field": "derived/drag_direction",
+        "previous": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "proposed": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/lift_direction",
+        "previous": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "proposed": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/velocity_components",
+        "previous": [
+         30.0,
+         0.0,
+         0.0
+        ],
+        "proposed": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ]
+       },
+       {
+        "field": "input_sha256/0/U",
+        "previous": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+        "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+       },
+       {
+        "field": "input_sha256/proposal.json",
+        "previous": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+        "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+       },
+       {
+        "field": "input_sha256/system/controlDict",
+        "previous": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+        "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+       },
+       {
+        "field": "physical/angle_of_attack/value",
+        "previous": 0.0,
+        "proposed": 5.0
+       }
+      ],
+      "validation": {
+       "valid": true,
+       "issues": [],
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [
+        {
+         "code": "mesh_independence_unverified",
+         "field": "mesh",
+         "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "experimental_validation_outstanding",
+         "field": null,
+         "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "fully_turbulent_assumption",
+         "field": null,
+         "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "suction_peak_low_yplus",
+         "field": "mesh",
+         "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+         "category": "engineering_warning"
+        }
+       ],
+       "classification": "supported",
+       "defaulted_parameters": [
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": {
+       "id": "2b35e968-3459-4988-a5ec-d520d8430459",
+       "proposal_id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+       "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+       "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+       "decision": "approved",
+       "scope": "configuration",
+       "reviewer": "local-developer",
+       "identity_kind": "local_development",
+       "comment": null,
+       "created_at": "2026-12-27T11:23:49.242654Z"
+      },
+      "created_at": "2026-12-27T11:23:49.188018Z",
+      "updated_at": "2026-12-27T11:23:49.242654Z"
+     },
+     {
+      "id": "d56074d3-ad65-43bb-a57f-455d9d265ba9",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "status": "AWAITING_APPROVAL",
+      "original_request": "Back to 0 degrees.",
+      "requested_parameters": {
+       "mesh": "revised",
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 0.0
+       }
+      },
+      "base_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+      "proposed_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+      "proposed_revision": {
+       "id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+       "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+       "revision_number": 1,
+       "origin": "user",
+       "angle_of_attack_deg": 0.0,
+       "freestream_velocity_m_s": 30.0,
+       "density_kg_m3": 1.225,
+       "kinematic_viscosity_m2_s": 1.5e-05,
+       "chord_m": 1.0,
+       "span_m": 1.0,
+       "reference_area_m2": 1.0,
+       "reynolds_number": 2000000.0,
+       "mesh_cells": 80640,
+       "configuration": {
+        "mesh": {
+         "cells": 80640,
+         "variant": "revised",
+         "radial_layers": 112,
+         "wake_intervals_per_side": 200,
+         "surface_intervals_per_side": 160
+        },
+        "schema": 1,
+        "solver": {
+         "algorithm": "steady SIMPLE",
+         "iterations": 2000,
+         "application": "simpleFoam",
+         "openfoam_version": "v1912",
+         "turbulence_model": "kOmegaSST"
+        },
+        "derived": {
+         "drag_direction": [
+          1.0,
+          0.0,
+          0.0
+         ],
+         "lift_direction": [
+          0.0,
+          1.0,
+          0.0
+         ],
+         "reference_area": 1.0,
+         "reynolds_number": 2000000.0,
+         "dynamic_pressure": 551.25,
+         "velocity_components": [
+          30.0,
+          0.0,
+          0.0
+         ],
+         "kinematic_dynamic_pressure": 450.0
+        },
+        "physical": {
+         "span": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "chord": {
+          "unit": "m",
+          "value": 1.0
+         },
+         "density": {
+          "unit": "kg/m^3",
+          "value": 1.225
+         },
+         "angle_of_attack": {
+          "unit": "deg",
+          "value": 0.0
+         },
+         "freestream_velocity": {
+          "unit": "m/s",
+          "value": 30.0
+         },
+         "kinematic_viscosity": {
+          "unit": "m^2/s",
+          "value": 1.5e-05
+         }
+        },
+        "template": {
+         "key": "naca0012",
+         "version": "1.0.0",
+         "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+        },
+        "assumptions": [
+         "steady, incompressible, two-dimensional flow",
+         "fully turbulent, transition is not modelled",
+         "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+        ],
+        "conventions": {
+         "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+         "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+        },
+        "input_sha256": {
+         "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+         "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+         "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+         "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+         "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+         "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+         "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+         "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+         "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+         "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+         "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+         "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+        },
+        "boundary_conditions": {
+         "outlet": "zero gradient, fixed pressure of 0",
+         "airfoil": "no slip, wall functions for k, omega and nut",
+         "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+         "frontAndBack": "empty, two-dimensional"
+        }
+       },
+       "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+       "created_at": "2026-12-27T11:23:47.254259Z"
+      },
+      "differences": [
+       {
+        "field": "derived/drag_direction",
+        "previous": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "proposed": [
+         1.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/lift_direction",
+        "previous": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "proposed": [
+         0.0,
+         1.0,
+         0.0
+        ]
+       },
+       {
+        "field": "derived/velocity_components",
+        "previous": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "proposed": [
+         30.0,
+         0.0,
+         0.0
+        ]
+       },
+       {
+        "field": "input_sha256/0/U",
+        "previous": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+        "proposed": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0"
+       },
+       {
+        "field": "input_sha256/proposal.json",
+        "previous": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+        "proposed": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388"
+       },
+       {
+        "field": "input_sha256/system/controlDict",
+        "previous": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+        "proposed": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683"
+       },
+       {
+        "field": "physical/angle_of_attack/value",
+        "previous": 5.0,
+        "proposed": 0.0
+       }
+      ],
+      "validation": {
+       "valid": true,
+       "issues": [],
+       "derived": {
+        "drag_direction": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "lift_direction": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         30.0,
+         0.0,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "warnings": [
+        {
+         "code": "mesh_independence_unverified",
+         "field": "mesh",
+         "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "experimental_validation_outstanding",
+         "field": null,
+         "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+         "category": "engineering_warning"
+        },
+        {
+         "code": "fully_turbulent_assumption",
+         "field": null,
+         "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+         "category": "engineering_warning"
+        }
+       ],
+       "classification": "supported",
+       "defaulted_parameters": [
+        "freestream_velocity",
+        "density",
+        "kinematic_viscosity",
+        "chord",
+        "span"
+       ],
+       "demonstrated_by_runs": []
+      },
+      "decision": null,
+      "created_at": "2026-12-27T11:23:49.448321Z",
+      "updated_at": "2026-12-27T11:23:49.468967Z"
+     },
+     {
+      "id": "cf5f7988-86b0-4cab-9271-b785f5e6f9cf",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "status": "DRAFT",
+      "original_request": "Draft only.",
+      "requested_parameters": {
+       "mesh": "revised",
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       }
+      },
+      "base_revision_id": null,
+      "proposed_revision_id": null,
+      "proposed_revision": null,
+      "differences": null,
+      "validation": null,
+      "decision": null,
+      "created_at": "2026-12-27T11:23:49.505185Z",
+      "updated_at": "2026-12-27T11:23:49.505185Z"
+     }
+    ],
+    "total": 6,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/cases/b929e4e4-1cee-4877-a910-35db76a50158/revisions?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "revision_number": 1,
+      "origin": "user",
+      "angle_of_attack_deg": 0.0,
+      "freestream_velocity_m_s": 30.0,
+      "density_kg_m3": 1.225,
+      "kinematic_viscosity_m2_s": 1.5e-05,
+      "chord_m": 1.0,
+      "span_m": 1.0,
+      "reference_area_m2": 1.0,
+      "reynolds_number": 2000000.0,
+      "mesh_cells": 80640,
+      "configuration": {
+       "mesh": {
+        "cells": 80640,
+        "variant": "revised",
+        "radial_layers": 112,
+        "wake_intervals_per_side": 200,
+        "surface_intervals_per_side": 160
+       },
+       "schema": 1,
+       "solver": {
+        "algorithm": "steady SIMPLE",
+        "iterations": 2000,
+        "application": "simpleFoam",
+        "openfoam_version": "v1912",
+        "turbulence_model": "kOmegaSST"
+       },
+       "derived": {
+        "drag_direction": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "lift_direction": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         30.0,
+         0.0,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "physical": {
+        "span": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "chord": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "density": {
+         "unit": "kg/m^3",
+         "value": 1.225
+        },
+        "angle_of_attack": {
+         "unit": "deg",
+         "value": 0.0
+        },
+        "freestream_velocity": {
+         "unit": "m/s",
+         "value": 30.0
+        },
+        "kinematic_viscosity": {
+         "unit": "m^2/s",
+         "value": 1.5e-05
+        }
+       },
+       "template": {
+        "key": "naca0012",
+        "version": "1.0.0",
+        "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       "assumptions": [
+        "steady, incompressible, two-dimensional flow",
+        "fully turbulent, transition is not modelled",
+        "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+       ],
+       "conventions": {
+        "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+        "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       "input_sha256": {
+        "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+        "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+        "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+        "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+        "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+        "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+        "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+        "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+        "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+        "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+        "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+        "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       "boundary_conditions": {
+        "outlet": "zero gradient, fixed pressure of 0",
+        "airfoil": "no slip, wall functions for k, omega and nut",
+        "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+        "frontAndBack": "empty, two-dimensional"
+       }
+      },
+      "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+      "created_at": "2026-12-27T11:23:47.254259Z"
+     },
+     {
+      "id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+      "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "revision_number": 2,
+      "origin": "user",
+      "angle_of_attack_deg": 5.0,
+      "freestream_velocity_m_s": 30.0,
+      "density_kg_m3": 1.225,
+      "kinematic_viscosity_m2_s": 1.5e-05,
+      "chord_m": 1.0,
+      "span_m": 1.0,
+      "reference_area_m2": 1.0,
+      "reynolds_number": 2000000.0,
+      "mesh_cells": 80640,
+      "configuration": {
+       "mesh": {
+        "cells": 80640,
+        "variant": "revised",
+        "radial_layers": 112,
+        "wake_intervals_per_side": 200,
+        "surface_intervals_per_side": 160
+       },
+       "schema": 1,
+       "solver": {
+        "algorithm": "steady SIMPLE",
+        "iterations": 2000,
+        "application": "simpleFoam",
+        "openfoam_version": "v1912",
+        "turbulence_model": "kOmegaSST"
+       },
+       "derived": {
+        "drag_direction": [
+         0.9961946980917455,
+         0.08715574274765817,
+         0.0
+        ],
+        "lift_direction": [
+         -0.08715574274765817,
+         0.9961946980917455,
+         0.0
+        ],
+        "reference_area": 1.0,
+        "reynolds_number": 2000000.0,
+        "dynamic_pressure": 551.25,
+        "velocity_components": [
+         29.885840942752367,
+         2.614672282429745,
+         0.0
+        ],
+        "kinematic_dynamic_pressure": 450.0
+       },
+       "physical": {
+        "span": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "chord": {
+         "unit": "m",
+         "value": 1.0
+        },
+        "density": {
+         "unit": "kg/m^3",
+         "value": 1.225
+        },
+        "angle_of_attack": {
+         "unit": "deg",
+         "value": 5.0
+        },
+        "freestream_velocity": {
+         "unit": "m/s",
+         "value": 30.0
+        },
+        "kinematic_viscosity": {
+         "unit": "m^2/s",
+         "value": 1.5e-05
+        }
+       },
+       "template": {
+        "key": "naca0012",
+        "version": "1.0.0",
+        "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+       },
+       "assumptions": [
+        "steady, incompressible, two-dimensional flow",
+        "fully turbulent, transition is not modelled",
+        "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+       ],
+       "conventions": {
+        "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+        "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+       },
+       "input_sha256": {
+        "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+        "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+        "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+        "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+        "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+        "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+        "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+        "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+        "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+        "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+        "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+        "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+       },
+       "boundary_conditions": {
+        "outlet": "zero gradient, fixed pressure of 0",
+        "airfoil": "no slip, wall functions for k, omega and nut",
+        "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+        "frontAndBack": "empty, two-dimensional"
+       }
+      },
+      "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+      "created_at": "2026-12-27T11:23:49.099441Z"
+     }
+    ],
+    "total": 2,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/runs?case_id=b929e4e4-1cee-4877-a910-35db76a50158&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [],
+    "total": 0,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/proposals?case_id=8400a826-9e6b-47d7-a5da-793b16477c9e&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [],
+    "total": 0,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/cases/8400a826-9e6b-47d7-a5da-793b16477c9e/revisions?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [],
+    "total": 0,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/runs?case_id=8400a826-9e6b-47d7-a5da-793b16477c9e&limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [],
+    "total": 0,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/projects?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+      "name": "Wing section study",
+      "description": "Recorded for the interface tests",
+      "origin": "user",
+      "created_at": "2026-12-27T11:23:47.066613Z"
+     },
+     {
+      "id": "dc000155-8e68-44ec-90a4-77674a678fef",
+      "name": "Empty project",
+      "description": null,
+      "origin": "user",
+      "created_at": "2026-12-27T11:23:47.115108Z"
+     }
+    ],
+    "total": 2,
+    "limit": 100,
+    "offset": 0
+   }
+  },
+  "/cases?limit=100&offset=0": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "id": "b929e4e4-1cee-4877-a910-35db76a50158",
+      "project_id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+      "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+      "name": "Section at two angles",
+      "description": null,
+      "created_at": "2026-12-27T11:23:47.131910Z"
+     },
+     {
+      "id": "8400a826-9e6b-47d7-a5da-793b16477c9e",
+      "project_id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+      "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+      "name": "Nothing proposed yet",
+      "description": "No draft",
+      "created_at": "2026-12-27T11:23:47.158562Z"
+     }
+    ],
+    "total": 2,
+    "limit": 100,
+    "offset": 0
+   }
+  }
+ },
+ "mutations": {
+  "project": {
+   "path": "/projects",
+   "request": {
+    "name": "Wing section study",
+    "description": "Recorded for the interface tests"
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+    "name": "Wing section study",
+    "description": "Recorded for the interface tests",
+    "origin": "user",
+    "created_at": "2026-12-27T11:23:47.066613Z"
+   }
+  },
+  "projectReplayed": {
+   "path": "/projects",
+   "request": {
+    "name": "Wing section study",
+    "description": "Recorded for the interface tests"
+   },
+   "status": 201,
+   "replayed": true,
+   "body": {
+    "id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+    "name": "Wing section study",
+    "description": "Recorded for the interface tests",
+    "origin": "user",
+    "created_at": "2026-12-27T11:23:47.066613Z"
+   }
+  },
+  "keyReused": {
+   "path": "/projects",
+   "request": {
+    "name": "Another"
+   },
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "idempotency_key_reused",
+     "message": "This Idempotency-Key was already used for a different request.",
+     "details": []
+    }
+   }
+  },
+  "projectRefused": {
+   "path": "/projects",
+   "request": {
+    "name": " "
+   },
+   "status": 422,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "invalid_request",
+     "message": "The request is not valid.",
+     "details": [
+      {
+       "location": [
+        "body",
+        "name"
+       ],
+       "message": "Value error, must not be blank",
+       "type": "value_error"
+      }
+     ]
+    }
+   }
+  },
+  "emptyProject": {
+   "path": "/projects",
+   "request": {
+    "name": "Empty project"
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "dc000155-8e68-44ec-90a4-77674a678fef",
+    "name": "Empty project",
+    "description": null,
+    "origin": "user",
+    "created_at": "2026-12-27T11:23:47.115108Z"
+   }
+  },
+  "case": {
+   "path": "/cases",
+   "request": {
+    "project_id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+    "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+    "name": "Section at two angles"
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "project_id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+    "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+    "name": "Section at two angles",
+    "description": null,
+    "created_at": "2026-12-27T11:23:47.131910Z"
+   }
+  },
+  "emptyCase": {
+   "path": "/cases",
+   "request": {
+    "project_id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+    "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+    "name": "Nothing proposed yet",
+    "description": "No draft"
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "8400a826-9e6b-47d7-a5da-793b16477c9e",
+    "project_id": "2cf6e18f-824f-4d70-86a2-a524a2eb3499",
+    "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+    "name": "Nothing proposed yet",
+    "description": "No draft",
+    "created_at": "2026-12-27T11:23:47.158562Z"
+   }
+  },
+  "caseMissingProject": {
+   "path": "/cases",
+   "request": {
+    "project_id": "00000000-0000-4000-8000-000000000000",
+    "template_id": "80f75a09-61e8-5d98-a372-dd7cba6155a9",
+    "name": "x"
+   },
+   "status": 404,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "not_found",
+     "message": "Project 00000000-0000-4000-8000-000000000000 does not exist.",
+     "details": []
+    }
+   }
+  },
+  "proposal0": {
+   "path": "/proposals",
+   "request": {
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "parameters": {
+     "angle_of_attack": {
+      "value": 0,
+      "unit": "deg"
+     }
+    },
+    "original_request": "Start with no incidence."
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "8b13269c-d2b0-4f87-8ef0-1161076cc279",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "DRAFT",
+    "original_request": "Start with no incidence.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 0.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": null,
+    "proposed_revision": null,
+    "differences": null,
+    "validation": null,
+    "decision": null,
+    "created_at": "2026-12-27T11:23:47.214379Z",
+    "updated_at": "2026-12-27T11:23:47.214379Z"
+   }
+  },
+  "validate-first": {
+   "path": "/proposals/8b13269c-d2b0-4f87-8ef0-1161076cc279/validate",
+   "request": {},
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "8b13269c-d2b0-4f87-8ef0-1161076cc279",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "AWAITING_APPROVAL",
+    "original_request": "Start with no incidence.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 0.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+    "proposed_revision": {
+     "id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+     "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+     "revision_number": 1,
+     "origin": "user",
+     "angle_of_attack_deg": 0.0,
+     "freestream_velocity_m_s": 30.0,
+     "density_kg_m3": 1.225,
+     "kinematic_viscosity_m2_s": 1.5e-05,
+     "chord_m": 1.0,
+     "span_m": 1.0,
+     "reference_area_m2": 1.0,
+     "reynolds_number": 2000000.0,
+     "mesh_cells": 80640,
+     "configuration": {
+      "mesh": {
+       "cells": 80640,
+       "variant": "revised",
+       "radial_layers": 112,
+       "wake_intervals_per_side": 200,
+       "surface_intervals_per_side": 160
+      },
+      "schema": 1,
+      "solver": {
+       "algorithm": "steady SIMPLE",
+       "iterations": 2000,
+       "application": "simpleFoam",
+       "openfoam_version": "v1912",
+       "turbulence_model": "kOmegaSST"
+      },
+      "derived": {
+       "drag_direction": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "lift_direction": [
+        0.0,
+        1.0,
+        0.0
+       ],
+       "reference_area": 1.0,
+       "reynolds_number": 2000000.0,
+       "dynamic_pressure": 551.25,
+       "velocity_components": [
+        30.0,
+        0.0,
+        0.0
+       ],
+       "kinematic_dynamic_pressure": 450.0
+      },
+      "physical": {
+       "span": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "chord": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 0.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "value": 1.5e-05
+       }
+      },
+      "template": {
+       "key": "naca0012",
+       "version": "1.0.0",
+       "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+      },
+      "assumptions": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ],
+      "conventions": {
+       "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+       "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+      },
+      "input_sha256": {
+       "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+       "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+       "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+       "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+       "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+       "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+       "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+       "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+       "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+       "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+       "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+       "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+      },
+      "boundary_conditions": {
+       "outlet": "zero gradient, fixed pressure of 0",
+       "airfoil": "no slip, wall functions for k, omega and nut",
+       "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+       "frontAndBack": "empty, two-dimensional"
+      }
+     },
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "created_at": "2026-12-27T11:23:47.254259Z"
+    },
+    "differences": [
+     {
+      "field": "assumptions",
+      "previous": null,
+      "proposed": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ]
+     },
+     {
+      "field": "boundary_conditions/airfoil",
+      "previous": null,
+      "proposed": "no slip, wall functions for k, omega and nut"
+     },
+     {
+      "field": "boundary_conditions/farfield",
+      "previous": null,
+      "proposed": "freestream velocity and turbulence, freestreamPressure of 0"
+     },
+     {
+      "field": "boundary_conditions/frontAndBack",
+      "previous": null,
+      "proposed": "empty, two-dimensional"
+     },
+     {
+      "field": "boundary_conditions/outlet",
+      "previous": null,
+      "proposed": "zero gradient, fixed pressure of 0"
+     },
+     {
+      "field": "conventions/aerofoil",
+      "previous": null,
+      "proposed": "fixed; the freestream, lift and drag axes rotate together"
+     },
+     {
+      "field": "conventions/pitching_moment",
+      "previous": null,
+      "proposed": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+     },
+     {
+      "field": "derived/drag_direction",
+      "previous": null,
+      "proposed": [
+       1.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/dynamic_pressure",
+      "previous": null,
+      "proposed": 551.25
+     },
+     {
+      "field": "derived/kinematic_dynamic_pressure",
+      "previous": null,
+      "proposed": 450.0
+     },
+     {
+      "field": "derived/lift_direction",
+      "previous": null,
+      "proposed": [
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/reference_area",
+      "previous": null,
+      "proposed": 1.0
+     },
+     {
+      "field": "derived/reynolds_number",
+      "previous": null,
+      "proposed": 2000000.0
+     },
+     {
+      "field": "derived/velocity_components",
+      "previous": null,
+      "proposed": [
+       30.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "field": "input_sha256/0/U",
+      "previous": null,
+      "proposed": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0"
+     },
+     {
+      "field": "input_sha256/0/k",
+      "previous": null,
+      "proposed": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e"
+     },
+     {
+      "field": "input_sha256/0/nut",
+      "previous": null,
+      "proposed": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65"
+     },
+     {
+      "field": "input_sha256/0/omega",
+      "previous": null,
+      "proposed": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00"
+     },
+     {
+      "field": "input_sha256/0/p",
+      "previous": null,
+      "proposed": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4"
+     },
+     {
+      "field": "input_sha256/constant/transportProperties",
+      "previous": null,
+      "proposed": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979"
+     },
+     {
+      "field": "input_sha256/constant/turbulenceProperties",
+      "previous": null,
+      "proposed": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+     },
+     {
+      "field": "input_sha256/proposal.json",
+      "previous": null,
+      "proposed": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388"
+     },
+     {
+      "field": "input_sha256/system/blockMeshDict",
+      "previous": null,
+      "proposed": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2"
+     },
+     {
+      "field": "input_sha256/system/controlDict",
+      "previous": null,
+      "proposed": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683"
+     },
+     {
+      "field": "input_sha256/system/fvSchemes",
+      "previous": null,
+      "proposed": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62"
+     },
+     {
+      "field": "input_sha256/system/fvSolution",
+      "previous": null,
+      "proposed": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+     },
+     {
+      "field": "mesh/cells",
+      "previous": null,
+      "proposed": 80640
+     },
+     {
+      "field": "mesh/radial_layers",
+      "previous": null,
+      "proposed": 112
+     },
+     {
+      "field": "mesh/surface_intervals_per_side",
+      "previous": null,
+      "proposed": 160
+     },
+     {
+      "field": "mesh/variant",
+      "previous": null,
+      "proposed": "revised"
+     },
+     {
+      "field": "mesh/wake_intervals_per_side",
+      "previous": null,
+      "proposed": 200
+     },
+     {
+      "field": "physical/angle_of_attack/unit",
+      "previous": null,
+      "proposed": "deg"
+     },
+     {
+      "field": "physical/angle_of_attack/value",
+      "previous": null,
+      "proposed": 0.0
+     },
+     {
+      "field": "physical/chord/unit",
+      "previous": null,
+      "proposed": "m"
+     },
+     {
+      "field": "physical/chord/value",
+      "previous": null,
+      "proposed": 1.0
+     },
+     {
+      "field": "physical/density/unit",
+      "previous": null,
+      "proposed": "kg/m^3"
+     },
+     {
+      "field": "physical/density/value",
+      "previous": null,
+      "proposed": 1.225
+     },
+     {
+      "field": "physical/freestream_velocity/unit",
+      "previous": null,
+      "proposed": "m/s"
+     },
+     {
+      "field": "physical/freestream_velocity/value",
+      "previous": null,
+      "proposed": 30.0
+     },
+     {
+      "field": "physical/kinematic_viscosity/unit",
+      "previous": null,
+      "proposed": "m^2/s"
+     },
+     {
+      "field": "physical/kinematic_viscosity/value",
+      "previous": null,
+      "proposed": 1.5e-05
+     },
+     {
+      "field": "physical/span/unit",
+      "previous": null,
+      "proposed": "m"
+     },
+     {
+      "field": "physical/span/value",
+      "previous": null,
+      "proposed": 1.0
+     },
+     {
+      "field": "schema",
+      "previous": null,
+      "proposed": 1
+     },
+     {
+      "field": "solver/algorithm",
+      "previous": null,
+      "proposed": "steady SIMPLE"
+     },
+     {
+      "field": "solver/application",
+      "previous": null,
+      "proposed": "simpleFoam"
+     },
+     {
+      "field": "solver/iterations",
+      "previous": null,
+      "proposed": 2000
+     },
+     {
+      "field": "solver/openfoam_version",
+      "previous": null,
+      "proposed": "v1912"
+     },
+     {
+      "field": "solver/turbulence_model",
+      "previous": null,
+      "proposed": "kOmegaSST"
+     },
+     {
+      "field": "template/definition_sha256",
+      "previous": null,
+      "proposed": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+     },
+     {
+      "field": "template/key",
+      "previous": null,
+      "proposed": "naca0012"
+     },
+     {
+      "field": "template/version",
+      "previous": null,
+      "proposed": "1.0.0"
+     }
+    ],
+    "validation": {
+     "valid": true,
+     "issues": [],
+     "derived": {
+      "drag_direction": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "lift_direction": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "reference_area": 1.0,
+      "reynolds_number": 2000000.0,
+      "dynamic_pressure": 551.25,
+      "velocity_components": [
+       30.0,
+       0.0,
+       0.0
+      ],
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "warnings": [
+      {
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+       "category": "engineering_warning"
+      }
+     ],
+     "classification": "supported",
+     "defaulted_parameters": [
+      "freestream_velocity",
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "demonstrated_by_runs": []
+    },
+    "decision": null,
+    "created_at": "2026-12-27T11:23:47.214379Z",
+    "updated_at": "2026-12-27T11:23:47.254259Z"
+   }
+  },
+  "approve-first": {
+   "path": "/proposals/8b13269c-d2b0-4f87-8ef0-1161076cc279/approve",
+   "request": {
+    "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4"
+   },
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "8b13269c-d2b0-4f87-8ef0-1161076cc279",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "APPROVED",
+    "original_request": "Start with no incidence.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 0.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+    "proposed_revision": {
+     "id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+     "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+     "revision_number": 1,
+     "origin": "user",
+     "angle_of_attack_deg": 0.0,
+     "freestream_velocity_m_s": 30.0,
+     "density_kg_m3": 1.225,
+     "kinematic_viscosity_m2_s": 1.5e-05,
+     "chord_m": 1.0,
+     "span_m": 1.0,
+     "reference_area_m2": 1.0,
+     "reynolds_number": 2000000.0,
+     "mesh_cells": 80640,
+     "configuration": {
+      "mesh": {
+       "cells": 80640,
+       "variant": "revised",
+       "radial_layers": 112,
+       "wake_intervals_per_side": 200,
+       "surface_intervals_per_side": 160
+      },
+      "schema": 1,
+      "solver": {
+       "algorithm": "steady SIMPLE",
+       "iterations": 2000,
+       "application": "simpleFoam",
+       "openfoam_version": "v1912",
+       "turbulence_model": "kOmegaSST"
+      },
+      "derived": {
+       "drag_direction": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "lift_direction": [
+        0.0,
+        1.0,
+        0.0
+       ],
+       "reference_area": 1.0,
+       "reynolds_number": 2000000.0,
+       "dynamic_pressure": 551.25,
+       "velocity_components": [
+        30.0,
+        0.0,
+        0.0
+       ],
+       "kinematic_dynamic_pressure": 450.0
+      },
+      "physical": {
+       "span": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "chord": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 0.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "value": 1.5e-05
+       }
+      },
+      "template": {
+       "key": "naca0012",
+       "version": "1.0.0",
+       "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+      },
+      "assumptions": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ],
+      "conventions": {
+       "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+       "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+      },
+      "input_sha256": {
+       "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+       "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+       "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+       "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+       "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+       "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+       "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+       "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+       "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+       "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+       "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+       "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+      },
+      "boundary_conditions": {
+       "outlet": "zero gradient, fixed pressure of 0",
+       "airfoil": "no slip, wall functions for k, omega and nut",
+       "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+       "frontAndBack": "empty, two-dimensional"
+      }
+     },
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "created_at": "2026-12-27T11:23:47.254259Z"
+    },
+    "differences": [
+     {
+      "field": "assumptions",
+      "previous": null,
+      "proposed": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ]
+     },
+     {
+      "field": "boundary_conditions/airfoil",
+      "previous": null,
+      "proposed": "no slip, wall functions for k, omega and nut"
+     },
+     {
+      "field": "boundary_conditions/farfield",
+      "previous": null,
+      "proposed": "freestream velocity and turbulence, freestreamPressure of 0"
+     },
+     {
+      "field": "boundary_conditions/frontAndBack",
+      "previous": null,
+      "proposed": "empty, two-dimensional"
+     },
+     {
+      "field": "boundary_conditions/outlet",
+      "previous": null,
+      "proposed": "zero gradient, fixed pressure of 0"
+     },
+     {
+      "field": "conventions/aerofoil",
+      "previous": null,
+      "proposed": "fixed; the freestream, lift and drag axes rotate together"
+     },
+     {
+      "field": "conventions/pitching_moment",
+      "previous": null,
+      "proposed": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+     },
+     {
+      "field": "derived/drag_direction",
+      "previous": null,
+      "proposed": [
+       1.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/dynamic_pressure",
+      "previous": null,
+      "proposed": 551.25
+     },
+     {
+      "field": "derived/kinematic_dynamic_pressure",
+      "previous": null,
+      "proposed": 450.0
+     },
+     {
+      "field": "derived/lift_direction",
+      "previous": null,
+      "proposed": [
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/reference_area",
+      "previous": null,
+      "proposed": 1.0
+     },
+     {
+      "field": "derived/reynolds_number",
+      "previous": null,
+      "proposed": 2000000.0
+     },
+     {
+      "field": "derived/velocity_components",
+      "previous": null,
+      "proposed": [
+       30.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "field": "input_sha256/0/U",
+      "previous": null,
+      "proposed": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0"
+     },
+     {
+      "field": "input_sha256/0/k",
+      "previous": null,
+      "proposed": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e"
+     },
+     {
+      "field": "input_sha256/0/nut",
+      "previous": null,
+      "proposed": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65"
+     },
+     {
+      "field": "input_sha256/0/omega",
+      "previous": null,
+      "proposed": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00"
+     },
+     {
+      "field": "input_sha256/0/p",
+      "previous": null,
+      "proposed": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4"
+     },
+     {
+      "field": "input_sha256/constant/transportProperties",
+      "previous": null,
+      "proposed": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979"
+     },
+     {
+      "field": "input_sha256/constant/turbulenceProperties",
+      "previous": null,
+      "proposed": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+     },
+     {
+      "field": "input_sha256/proposal.json",
+      "previous": null,
+      "proposed": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388"
+     },
+     {
+      "field": "input_sha256/system/blockMeshDict",
+      "previous": null,
+      "proposed": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2"
+     },
+     {
+      "field": "input_sha256/system/controlDict",
+      "previous": null,
+      "proposed": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683"
+     },
+     {
+      "field": "input_sha256/system/fvSchemes",
+      "previous": null,
+      "proposed": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62"
+     },
+     {
+      "field": "input_sha256/system/fvSolution",
+      "previous": null,
+      "proposed": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997"
+     },
+     {
+      "field": "mesh/cells",
+      "previous": null,
+      "proposed": 80640
+     },
+     {
+      "field": "mesh/radial_layers",
+      "previous": null,
+      "proposed": 112
+     },
+     {
+      "field": "mesh/surface_intervals_per_side",
+      "previous": null,
+      "proposed": 160
+     },
+     {
+      "field": "mesh/variant",
+      "previous": null,
+      "proposed": "revised"
+     },
+     {
+      "field": "mesh/wake_intervals_per_side",
+      "previous": null,
+      "proposed": 200
+     },
+     {
+      "field": "physical/angle_of_attack/unit",
+      "previous": null,
+      "proposed": "deg"
+     },
+     {
+      "field": "physical/angle_of_attack/value",
+      "previous": null,
+      "proposed": 0.0
+     },
+     {
+      "field": "physical/chord/unit",
+      "previous": null,
+      "proposed": "m"
+     },
+     {
+      "field": "physical/chord/value",
+      "previous": null,
+      "proposed": 1.0
+     },
+     {
+      "field": "physical/density/unit",
+      "previous": null,
+      "proposed": "kg/m^3"
+     },
+     {
+      "field": "physical/density/value",
+      "previous": null,
+      "proposed": 1.225
+     },
+     {
+      "field": "physical/freestream_velocity/unit",
+      "previous": null,
+      "proposed": "m/s"
+     },
+     {
+      "field": "physical/freestream_velocity/value",
+      "previous": null,
+      "proposed": 30.0
+     },
+     {
+      "field": "physical/kinematic_viscosity/unit",
+      "previous": null,
+      "proposed": "m^2/s"
+     },
+     {
+      "field": "physical/kinematic_viscosity/value",
+      "previous": null,
+      "proposed": 1.5e-05
+     },
+     {
+      "field": "physical/span/unit",
+      "previous": null,
+      "proposed": "m"
+     },
+     {
+      "field": "physical/span/value",
+      "previous": null,
+      "proposed": 1.0
+     },
+     {
+      "field": "schema",
+      "previous": null,
+      "proposed": 1
+     },
+     {
+      "field": "solver/algorithm",
+      "previous": null,
+      "proposed": "steady SIMPLE"
+     },
+     {
+      "field": "solver/application",
+      "previous": null,
+      "proposed": "simpleFoam"
+     },
+     {
+      "field": "solver/iterations",
+      "previous": null,
+      "proposed": 2000
+     },
+     {
+      "field": "solver/openfoam_version",
+      "previous": null,
+      "proposed": "v1912"
+     },
+     {
+      "field": "solver/turbulence_model",
+      "previous": null,
+      "proposed": "kOmegaSST"
+     },
+     {
+      "field": "template/definition_sha256",
+      "previous": null,
+      "proposed": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+     },
+     {
+      "field": "template/key",
+      "previous": null,
+      "proposed": "naca0012"
+     },
+     {
+      "field": "template/version",
+      "previous": null,
+      "proposed": "1.0.0"
+     }
+    ],
+    "validation": {
+     "valid": true,
+     "issues": [],
+     "derived": {
+      "drag_direction": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "lift_direction": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "reference_area": 1.0,
+      "reynolds_number": 2000000.0,
+      "dynamic_pressure": 551.25,
+      "velocity_components": [
+       30.0,
+       0.0,
+       0.0
+      ],
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "warnings": [
+      {
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+       "category": "engineering_warning"
+      }
+     ],
+     "classification": "supported",
+     "defaulted_parameters": [
+      "freestream_velocity",
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "demonstrated_by_runs": []
+    },
+    "decision": {
+     "id": "7fb68717-21e3-4efe-a31a-44932acedc05",
+     "proposal_id": "8b13269c-d2b0-4f87-8ef0-1161076cc279",
+     "revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "decision": "approved",
+     "scope": "configuration",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": null,
+     "created_at": "2026-12-27T11:23:48.997685Z"
+    },
+    "created_at": "2026-12-27T11:23:47.214379Z",
+    "updated_at": "2026-12-27T11:23:48.997685Z"
+   }
+  },
+  "proposalInvalid": {
+   "path": "/proposals",
+   "request": {
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "parameters": {
+     "angle_of_attack": {
+      "value": 12,
+      "unit": "deg"
+     }
+    },
+    "original_request": "Try 12 degrees."
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "0ece895e-385a-4317-a13a-e586178e6f6d",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "DRAFT",
+    "original_request": "Try 12 degrees.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 12.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": null,
+    "proposed_revision": null,
+    "differences": null,
+    "validation": null,
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.037401Z",
+    "updated_at": "2026-12-27T11:23:49.037401Z"
+   }
+  },
+  "validate-invalid": {
+   "path": "/proposals/0ece895e-385a-4317-a13a-e586178e6f6d/validate",
+   "request": {},
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "0ece895e-385a-4317-a13a-e586178e6f6d",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "INVALID",
+    "original_request": "Try 12 degrees.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 12.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": null,
+    "proposed_revision": null,
+    "differences": null,
+    "validation": {
+     "valid": false,
+     "classification": "unsupported_configuration",
+     "issues": [
+      {
+       "category": "unsupported_configuration",
+       "code": "unsupported_value",
+       "field": "angle_of_attack",
+       "message": "Template naca0012 1.0.0 supports angle_of_attack of 0 or 5 deg only."
+      }
+     ],
+     "warnings": [],
+     "defaulted_parameters": [
+      "freestream_velocity",
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "derived": {
+      "reynolds_number": 2000000.0,
+      "reference_area": 1.0,
+      "dynamic_pressure": 551.25,
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "demonstrated_by_runs": []
+    },
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.037401Z",
+    "updated_at": "2026-12-27T11:23:49.056145Z"
+   }
+  },
+  "proposalRejected": {
+   "path": "/proposals",
+   "request": {
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "parameters": {
+     "angle_of_attack": {
+      "value": 5,
+      "unit": "deg"
+     }
+    }
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "98416613-fdf4-46b7-8402-d992cd6db22d",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "DRAFT",
+    "original_request": null,
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 5.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": null,
+    "proposed_revision": null,
+    "differences": null,
+    "validation": null,
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.078663Z",
+    "updated_at": "2026-12-27T11:23:49.078663Z"
+   }
+  },
+  "validate-rejected": {
+   "path": "/proposals/98416613-fdf4-46b7-8402-d992cd6db22d/validate",
+   "request": {},
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "98416613-fdf4-46b7-8402-d992cd6db22d",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "AWAITING_APPROVAL",
+    "original_request": null,
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 5.0
+     }
+    },
+    "base_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+    "proposed_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "proposed_revision": {
+     "id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+     "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+     "revision_number": 2,
+     "origin": "user",
+     "angle_of_attack_deg": 5.0,
+     "freestream_velocity_m_s": 30.0,
+     "density_kg_m3": 1.225,
+     "kinematic_viscosity_m2_s": 1.5e-05,
+     "chord_m": 1.0,
+     "span_m": 1.0,
+     "reference_area_m2": 1.0,
+     "reynolds_number": 2000000.0,
+     "mesh_cells": 80640,
+     "configuration": {
+      "mesh": {
+       "cells": 80640,
+       "variant": "revised",
+       "radial_layers": 112,
+       "wake_intervals_per_side": 200,
+       "surface_intervals_per_side": 160
+      },
+      "schema": 1,
+      "solver": {
+       "algorithm": "steady SIMPLE",
+       "iterations": 2000,
+       "application": "simpleFoam",
+       "openfoam_version": "v1912",
+       "turbulence_model": "kOmegaSST"
+      },
+      "derived": {
+       "drag_direction": [
+        0.9961946980917455,
+        0.08715574274765817,
+        0.0
+       ],
+       "lift_direction": [
+        -0.08715574274765817,
+        0.9961946980917455,
+        0.0
+       ],
+       "reference_area": 1.0,
+       "reynolds_number": 2000000.0,
+       "dynamic_pressure": 551.25,
+       "velocity_components": [
+        29.885840942752367,
+        2.614672282429745,
+        0.0
+       ],
+       "kinematic_dynamic_pressure": 450.0
+      },
+      "physical": {
+       "span": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "chord": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "value": 1.5e-05
+       }
+      },
+      "template": {
+       "key": "naca0012",
+       "version": "1.0.0",
+       "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+      },
+      "assumptions": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ],
+      "conventions": {
+       "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+       "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+      },
+      "input_sha256": {
+       "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+       "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+       "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+       "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+       "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+       "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+       "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+       "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+       "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+       "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+       "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+       "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+      },
+      "boundary_conditions": {
+       "outlet": "zero gradient, fixed pressure of 0",
+       "airfoil": "no slip, wall functions for k, omega and nut",
+       "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+       "frontAndBack": "empty, two-dimensional"
+      }
+     },
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "created_at": "2026-12-27T11:23:49.099441Z"
+    },
+    "differences": [
+     {
+      "field": "derived/drag_direction",
+      "previous": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/lift_direction",
+      "previous": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "proposed": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/velocity_components",
+      "previous": [
+       30.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ]
+     },
+     {
+      "field": "input_sha256/0/U",
+      "previous": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+      "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+     },
+     {
+      "field": "input_sha256/proposal.json",
+      "previous": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+      "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+     },
+     {
+      "field": "input_sha256/system/controlDict",
+      "previous": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+      "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+     },
+     {
+      "field": "physical/angle_of_attack/value",
+      "previous": 0.0,
+      "proposed": 5.0
+     }
+    ],
+    "validation": {
+     "valid": true,
+     "issues": [],
+     "derived": {
+      "drag_direction": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ],
+      "lift_direction": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ],
+      "reference_area": 1.0,
+      "reynolds_number": 2000000.0,
+      "dynamic_pressure": 551.25,
+      "velocity_components": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ],
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "warnings": [
+      {
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "suction_peak_low_yplus",
+       "field": "mesh",
+       "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+       "category": "engineering_warning"
+      }
+     ],
+     "classification": "supported",
+     "defaulted_parameters": [
+      "freestream_velocity",
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "demonstrated_by_runs": []
+    },
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.078663Z",
+    "updated_at": "2026-12-27T11:23:49.099441Z"
+   }
+  },
+  "hashMismatch": {
+   "path": "/proposals/98416613-fdf4-46b7-8402-d992cd6db22d/approve",
+   "request": {
+    "configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "configuration_hash_mismatch",
+     "message": "The configuration hash does not match this proposal. Review it again.",
+     "details": []
+    }
+   }
+  },
+  "reject-rejected": {
+   "path": "/proposals/98416613-fdf4-46b7-8402-d992cd6db22d/reject",
+   "request": {
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "comment": "Wait for the mesh review."
+   },
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "98416613-fdf4-46b7-8402-d992cd6db22d",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "REJECTED",
+    "original_request": null,
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 5.0
+     }
+    },
+    "base_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+    "proposed_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "proposed_revision": {
+     "id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+     "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+     "revision_number": 2,
+     "origin": "user",
+     "angle_of_attack_deg": 5.0,
+     "freestream_velocity_m_s": 30.0,
+     "density_kg_m3": 1.225,
+     "kinematic_viscosity_m2_s": 1.5e-05,
+     "chord_m": 1.0,
+     "span_m": 1.0,
+     "reference_area_m2": 1.0,
+     "reynolds_number": 2000000.0,
+     "mesh_cells": 80640,
+     "configuration": {
+      "mesh": {
+       "cells": 80640,
+       "variant": "revised",
+       "radial_layers": 112,
+       "wake_intervals_per_side": 200,
+       "surface_intervals_per_side": 160
+      },
+      "schema": 1,
+      "solver": {
+       "algorithm": "steady SIMPLE",
+       "iterations": 2000,
+       "application": "simpleFoam",
+       "openfoam_version": "v1912",
+       "turbulence_model": "kOmegaSST"
+      },
+      "derived": {
+       "drag_direction": [
+        0.9961946980917455,
+        0.08715574274765817,
+        0.0
+       ],
+       "lift_direction": [
+        -0.08715574274765817,
+        0.9961946980917455,
+        0.0
+       ],
+       "reference_area": 1.0,
+       "reynolds_number": 2000000.0,
+       "dynamic_pressure": 551.25,
+       "velocity_components": [
+        29.885840942752367,
+        2.614672282429745,
+        0.0
+       ],
+       "kinematic_dynamic_pressure": 450.0
+      },
+      "physical": {
+       "span": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "chord": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "value": 1.5e-05
+       }
+      },
+      "template": {
+       "key": "naca0012",
+       "version": "1.0.0",
+       "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+      },
+      "assumptions": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ],
+      "conventions": {
+       "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+       "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+      },
+      "input_sha256": {
+       "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+       "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+       "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+       "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+       "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+       "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+       "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+       "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+       "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+       "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+       "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+       "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+      },
+      "boundary_conditions": {
+       "outlet": "zero gradient, fixed pressure of 0",
+       "airfoil": "no slip, wall functions for k, omega and nut",
+       "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+       "frontAndBack": "empty, two-dimensional"
+      }
+     },
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "created_at": "2026-12-27T11:23:49.099441Z"
+    },
+    "differences": [
+     {
+      "field": "derived/drag_direction",
+      "previous": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/lift_direction",
+      "previous": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "proposed": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/velocity_components",
+      "previous": [
+       30.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ]
+     },
+     {
+      "field": "input_sha256/0/U",
+      "previous": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+      "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+     },
+     {
+      "field": "input_sha256/proposal.json",
+      "previous": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+      "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+     },
+     {
+      "field": "input_sha256/system/controlDict",
+      "previous": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+      "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+     },
+     {
+      "field": "physical/angle_of_attack/value",
+      "previous": 0.0,
+      "proposed": 5.0
+     }
+    ],
+    "validation": {
+     "valid": true,
+     "issues": [],
+     "derived": {
+      "drag_direction": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ],
+      "lift_direction": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ],
+      "reference_area": 1.0,
+      "reynolds_number": 2000000.0,
+      "dynamic_pressure": 551.25,
+      "velocity_components": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ],
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "warnings": [
+      {
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "suction_peak_low_yplus",
+       "field": "mesh",
+       "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+       "category": "engineering_warning"
+      }
+     ],
+     "classification": "supported",
+     "defaulted_parameters": [
+      "freestream_velocity",
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "demonstrated_by_runs": []
+    },
+    "decision": {
+     "id": "902e1087-c0f8-4b25-8c57-d3098a5bb2d0",
+     "proposal_id": "98416613-fdf4-46b7-8402-d992cd6db22d",
+     "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "decision": "rejected",
+     "scope": "configuration",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": "Wait for the mesh review.",
+     "created_at": "2026-12-27T11:23:49.158432Z"
+    },
+    "created_at": "2026-12-27T11:23:49.078663Z",
+    "updated_at": "2026-12-27T11:23:49.158432Z"
+   }
+  },
+  "proposalApproved": {
+   "path": "/proposals",
+   "request": {
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "parameters": {
+     "angle_of_attack": {
+      "value": 5,
+      "unit": "deg"
+     },
+     "freestream_velocity": {
+      "value": 30,
+      "unit": "m/s"
+     }
+    },
+    "original_request": "  5° at 30 m/s, please.\n\n<b>Same mesh</b> & fluid.\n"
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "DRAFT",
+    "original_request": "  5° at 30 m/s, please.\n\n<b>Same mesh</b> & fluid.\n",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 5.0
+     },
+     "freestream_velocity": {
+      "unit": "m/s",
+      "value": 30.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": null,
+    "proposed_revision": null,
+    "differences": null,
+    "validation": null,
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.188018Z",
+    "updated_at": "2026-12-27T11:23:49.188018Z"
+   }
+  },
+  "validate-approved": {
+   "path": "/proposals/97981c56-c51a-42a8-b69e-f45e3d91acaa/validate",
+   "request": {},
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "AWAITING_APPROVAL",
+    "original_request": "  5° at 30 m/s, please.\n\n<b>Same mesh</b> & fluid.\n",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 5.0
+     },
+     "freestream_velocity": {
+      "unit": "m/s",
+      "value": 30.0
+     }
+    },
+    "base_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+    "proposed_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "proposed_revision": {
+     "id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+     "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+     "revision_number": 2,
+     "origin": "user",
+     "angle_of_attack_deg": 5.0,
+     "freestream_velocity_m_s": 30.0,
+     "density_kg_m3": 1.225,
+     "kinematic_viscosity_m2_s": 1.5e-05,
+     "chord_m": 1.0,
+     "span_m": 1.0,
+     "reference_area_m2": 1.0,
+     "reynolds_number": 2000000.0,
+     "mesh_cells": 80640,
+     "configuration": {
+      "mesh": {
+       "cells": 80640,
+       "variant": "revised",
+       "radial_layers": 112,
+       "wake_intervals_per_side": 200,
+       "surface_intervals_per_side": 160
+      },
+      "schema": 1,
+      "solver": {
+       "algorithm": "steady SIMPLE",
+       "iterations": 2000,
+       "application": "simpleFoam",
+       "openfoam_version": "v1912",
+       "turbulence_model": "kOmegaSST"
+      },
+      "derived": {
+       "drag_direction": [
+        0.9961946980917455,
+        0.08715574274765817,
+        0.0
+       ],
+       "lift_direction": [
+        -0.08715574274765817,
+        0.9961946980917455,
+        0.0
+       ],
+       "reference_area": 1.0,
+       "reynolds_number": 2000000.0,
+       "dynamic_pressure": 551.25,
+       "velocity_components": [
+        29.885840942752367,
+        2.614672282429745,
+        0.0
+       ],
+       "kinematic_dynamic_pressure": 450.0
+      },
+      "physical": {
+       "span": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "chord": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "value": 1.5e-05
+       }
+      },
+      "template": {
+       "key": "naca0012",
+       "version": "1.0.0",
+       "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+      },
+      "assumptions": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ],
+      "conventions": {
+       "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+       "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+      },
+      "input_sha256": {
+       "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+       "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+       "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+       "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+       "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+       "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+       "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+       "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+       "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+       "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+       "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+       "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+      },
+      "boundary_conditions": {
+       "outlet": "zero gradient, fixed pressure of 0",
+       "airfoil": "no slip, wall functions for k, omega and nut",
+       "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+       "frontAndBack": "empty, two-dimensional"
+      }
+     },
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "created_at": "2026-12-27T11:23:49.099441Z"
+    },
+    "differences": [
+     {
+      "field": "derived/drag_direction",
+      "previous": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/lift_direction",
+      "previous": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "proposed": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/velocity_components",
+      "previous": [
+       30.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ]
+     },
+     {
+      "field": "input_sha256/0/U",
+      "previous": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+      "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+     },
+     {
+      "field": "input_sha256/proposal.json",
+      "previous": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+      "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+     },
+     {
+      "field": "input_sha256/system/controlDict",
+      "previous": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+      "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+     },
+     {
+      "field": "physical/angle_of_attack/value",
+      "previous": 0.0,
+      "proposed": 5.0
+     }
+    ],
+    "validation": {
+     "valid": true,
+     "issues": [],
+     "derived": {
+      "drag_direction": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ],
+      "lift_direction": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ],
+      "reference_area": 1.0,
+      "reynolds_number": 2000000.0,
+      "dynamic_pressure": 551.25,
+      "velocity_components": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ],
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "warnings": [
+      {
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "suction_peak_low_yplus",
+       "field": "mesh",
+       "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+       "category": "engineering_warning"
+      }
+     ],
+     "classification": "supported",
+     "defaulted_parameters": [
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "demonstrated_by_runs": []
+    },
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.188018Z",
+    "updated_at": "2026-12-27T11:23:49.211484Z"
+   }
+  },
+  "approve-approved": {
+   "path": "/proposals/97981c56-c51a-42a8-b69e-f45e3d91acaa/approve",
+   "request": {
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d"
+   },
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "APPROVED",
+    "original_request": "  5° at 30 m/s, please.\n\n<b>Same mesh</b> & fluid.\n",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 5.0
+     },
+     "freestream_velocity": {
+      "unit": "m/s",
+      "value": 30.0
+     }
+    },
+    "base_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+    "proposed_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "proposed_revision": {
+     "id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+     "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+     "revision_number": 2,
+     "origin": "user",
+     "angle_of_attack_deg": 5.0,
+     "freestream_velocity_m_s": 30.0,
+     "density_kg_m3": 1.225,
+     "kinematic_viscosity_m2_s": 1.5e-05,
+     "chord_m": 1.0,
+     "span_m": 1.0,
+     "reference_area_m2": 1.0,
+     "reynolds_number": 2000000.0,
+     "mesh_cells": 80640,
+     "configuration": {
+      "mesh": {
+       "cells": 80640,
+       "variant": "revised",
+       "radial_layers": 112,
+       "wake_intervals_per_side": 200,
+       "surface_intervals_per_side": 160
+      },
+      "schema": 1,
+      "solver": {
+       "algorithm": "steady SIMPLE",
+       "iterations": 2000,
+       "application": "simpleFoam",
+       "openfoam_version": "v1912",
+       "turbulence_model": "kOmegaSST"
+      },
+      "derived": {
+       "drag_direction": [
+        0.9961946980917455,
+        0.08715574274765817,
+        0.0
+       ],
+       "lift_direction": [
+        -0.08715574274765817,
+        0.9961946980917455,
+        0.0
+       ],
+       "reference_area": 1.0,
+       "reynolds_number": 2000000.0,
+       "dynamic_pressure": 551.25,
+       "velocity_components": [
+        29.885840942752367,
+        2.614672282429745,
+        0.0
+       ],
+       "kinematic_dynamic_pressure": 450.0
+      },
+      "physical": {
+       "span": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "chord": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 5.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "value": 1.5e-05
+       }
+      },
+      "template": {
+       "key": "naca0012",
+       "version": "1.0.0",
+       "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+      },
+      "assumptions": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ],
+      "conventions": {
+       "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+       "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+      },
+      "input_sha256": {
+       "0/U": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+       "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+       "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+       "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+       "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+       "proposal.json": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+       "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+       "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+       "system/controlDict": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+       "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+       "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+       "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+      },
+      "boundary_conditions": {
+       "outlet": "zero gradient, fixed pressure of 0",
+       "airfoil": "no slip, wall functions for k, omega and nut",
+       "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+       "frontAndBack": "empty, two-dimensional"
+      }
+     },
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "created_at": "2026-12-27T11:23:49.099441Z"
+    },
+    "differences": [
+     {
+      "field": "derived/drag_direction",
+      "previous": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/lift_direction",
+      "previous": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "proposed": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/velocity_components",
+      "previous": [
+       30.0,
+       0.0,
+       0.0
+      ],
+      "proposed": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ]
+     },
+     {
+      "field": "input_sha256/0/U",
+      "previous": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+      "proposed": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3"
+     },
+     {
+      "field": "input_sha256/proposal.json",
+      "previous": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+      "proposed": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f"
+     },
+     {
+      "field": "input_sha256/system/controlDict",
+      "previous": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+      "proposed": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157"
+     },
+     {
+      "field": "physical/angle_of_attack/value",
+      "previous": 0.0,
+      "proposed": 5.0
+     }
+    ],
+    "validation": {
+     "valid": true,
+     "issues": [],
+     "derived": {
+      "drag_direction": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ],
+      "lift_direction": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ],
+      "reference_area": 1.0,
+      "reynolds_number": 2000000.0,
+      "dynamic_pressure": 551.25,
+      "velocity_components": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ],
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "warnings": [
+      {
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "suction_peak_low_yplus",
+       "field": "mesh",
+       "message": "Near-wall resolution at the suction peak is unsuitable for the intended wall-function treatment, which affects lift and pressure drag by an unknown amount.",
+       "category": "engineering_warning"
+      }
+     ],
+     "classification": "supported",
+     "defaulted_parameters": [
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "demonstrated_by_runs": []
+    },
+    "decision": {
+     "id": "2b35e968-3459-4988-a5ec-d520d8430459",
+     "proposal_id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+     "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+     "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+     "decision": "approved",
+     "scope": "configuration",
+     "reviewer": "local-developer",
+     "identity_kind": "local_development",
+     "comment": null,
+     "created_at": "2026-12-27T11:23:49.242654Z"
+    },
+    "created_at": "2026-12-27T11:23:49.188018Z",
+    "updated_at": "2026-12-27T11:23:49.242654Z"
+   }
+  },
+  "execution": {
+   "path": "/executions",
+   "request": {
+    "proposal_id": "97981c56-c51a-42a8-b69e-f45e3d91acaa"
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "ca695304-0208-44f9-9aad-c48abe588b68",
+    "proposal_id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+    "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "2b35e968-3459-4988-a5ec-d520d8430459",
+    "status": "PREPARING",
+    "status_detail": null,
+    "result_origin": null,
+    "plan_sha256": null,
+    "input_manifest_sha256": null,
+    "mesh_sha256": null,
+    "environment_image": null,
+    "solver_name": null,
+    "solver_version": null,
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T11:23:49.306801Z",
+    "updated_at": "2026-12-27T11:23:49.306801Z"
+   }
+  },
+  "cancelled": {
+   "path": "/executions/ca695304-0208-44f9-9aad-c48abe588b68/cancel",
+   "request": {},
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "ca695304-0208-44f9-9aad-c48abe588b68",
+    "proposal_id": "97981c56-c51a-42a8-b69e-f45e3d91acaa",
+    "revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "configuration_sha256": "113885156bacef2a3c7c454a99df40eaaf602cc2a7d4597b44da9b1f934f1a2d",
+    "configuration_approval_id": "2b35e968-3459-4988-a5ec-d520d8430459",
+    "status": "CANCELLED",
+    "status_detail": {
+     "code": "cancelled_by_request",
+     "message": null,
+     "reviewer": "local-developer"
+    },
+    "result_origin": null,
+    "plan_sha256": null,
+    "input_manifest_sha256": null,
+    "mesh_sha256": null,
+    "environment_image": null,
+    "solver_name": null,
+    "solver_version": null,
+    "requested_by": "local-developer",
+    "authorisation": null,
+    "worker": null,
+    "claimed_at": null,
+    "heartbeat_at": null,
+    "run_id": null,
+    "created_at": "2026-12-27T11:23:49.306801Z",
+    "updated_at": "2026-12-27T11:23:49.411646Z"
+   }
+  },
+  "queueRefused": {
+   "path": "/executions/ca695304-0208-44f9-9aad-c48abe588b68/queue",
+   "request": {},
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "invalid_transition",
+     "message": "An execution that is CANCELLED cannot become QUEUED.",
+     "details": []
+    }
+   }
+  },
+  "proposalWaiting": {
+   "path": "/proposals",
+   "request": {
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "parameters": {
+     "angle_of_attack": {
+      "value": 0,
+      "unit": "deg"
+     }
+    },
+    "original_request": "Back to 0 degrees."
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "d56074d3-ad65-43bb-a57f-455d9d265ba9",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "DRAFT",
+    "original_request": "Back to 0 degrees.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 0.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": null,
+    "proposed_revision": null,
+    "differences": null,
+    "validation": null,
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.448321Z",
+    "updated_at": "2026-12-27T11:23:49.448321Z"
+   }
+  },
+  "validate-waiting": {
+   "path": "/proposals/d56074d3-ad65-43bb-a57f-455d9d265ba9/validate",
+   "request": {},
+   "status": 200,
+   "replayed": false,
+   "body": {
+    "id": "d56074d3-ad65-43bb-a57f-455d9d265ba9",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "AWAITING_APPROVAL",
+    "original_request": "Back to 0 degrees.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 0.0
+     }
+    },
+    "base_revision_id": "16dbc766-0129-4331-bc5c-2ee55bcd503f",
+    "proposed_revision_id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+    "proposed_revision": {
+     "id": "f4290a4b-dc58-475c-a00d-4d86e7374197",
+     "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+     "revision_number": 1,
+     "origin": "user",
+     "angle_of_attack_deg": 0.0,
+     "freestream_velocity_m_s": 30.0,
+     "density_kg_m3": 1.225,
+     "kinematic_viscosity_m2_s": 1.5e-05,
+     "chord_m": 1.0,
+     "span_m": 1.0,
+     "reference_area_m2": 1.0,
+     "reynolds_number": 2000000.0,
+     "mesh_cells": 80640,
+     "configuration": {
+      "mesh": {
+       "cells": 80640,
+       "variant": "revised",
+       "radial_layers": 112,
+       "wake_intervals_per_side": 200,
+       "surface_intervals_per_side": 160
+      },
+      "schema": 1,
+      "solver": {
+       "algorithm": "steady SIMPLE",
+       "iterations": 2000,
+       "application": "simpleFoam",
+       "openfoam_version": "v1912",
+       "turbulence_model": "kOmegaSST"
+      },
+      "derived": {
+       "drag_direction": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "lift_direction": [
+        0.0,
+        1.0,
+        0.0
+       ],
+       "reference_area": 1.0,
+       "reynolds_number": 2000000.0,
+       "dynamic_pressure": 551.25,
+       "velocity_components": [
+        30.0,
+        0.0,
+        0.0
+       ],
+       "kinematic_dynamic_pressure": 450.0
+      },
+      "physical": {
+       "span": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "chord": {
+        "unit": "m",
+        "value": 1.0
+       },
+       "density": {
+        "unit": "kg/m^3",
+        "value": 1.225
+       },
+       "angle_of_attack": {
+        "unit": "deg",
+        "value": 0.0
+       },
+       "freestream_velocity": {
+        "unit": "m/s",
+        "value": 30.0
+       },
+       "kinematic_viscosity": {
+        "unit": "m^2/s",
+        "value": 1.5e-05
+       }
+      },
+      "template": {
+       "key": "naca0012",
+       "version": "1.0.0",
+       "definition_sha256": "0781fcca9bdaa1f597032c82b2647b9551fb444ba88b5d0a724c1f54279d00ef"
+      },
+      "assumptions": [
+       "steady, incompressible, two-dimensional flow",
+       "fully turbulent, transition is not modelled",
+       "freestream turbulence of 0.1% intensity and 0.01 m length scale"
+      ],
+      "conventions": {
+       "aerofoil": "fixed; the freestream, lift and drag axes rotate together",
+       "pitching_moment": "OpenFOAM v1912 CmPitch about -Z at the quarter chord, positive nose up"
+      },
+      "input_sha256": {
+       "0/U": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0",
+       "0/k": "42ec254ce5532e1d51908ee83fd3af410c0da21fe1b1612ac67fb839b258a99e",
+       "0/p": "ac7f23267b7d444d51a370f1b64679aac773b20b1f9fab7379d042a5a01441b4",
+       "0/nut": "b8c51b95d6d274002ca731d64cd6ec0046b2053dfa830c3ad2f6f777b2adbd65",
+       "0/omega": "07668a64dcb44fb59efd5abc8c38927c6443c02ba4b29ce9b38982a45b117a00",
+       "proposal.json": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388",
+       "system/fvSchemes": "57b720634aee014c79b95608b30a4945d2798123776f7d912399f0ed5ae86b62",
+       "system/fvSolution": "18ad22360148fa335ac044d4ab3a1e625199e2d65ab67d004e7238375a955997",
+       "system/controlDict": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683",
+       "system/blockMeshDict": "1c8738a241b82772167626c3bd9f5691f1083f6de1fa56b6e0234f1016c33ed2",
+       "constant/transportProperties": "412c7d1cd6e04ac8b1daead79c8937ef02bef6170c39a022e645c446d6010979",
+       "constant/turbulenceProperties": "8bbb0e73b16a9fc1da42f5b9ea69ed0fd59a6777cdcea4b3332831ddaa470a05"
+      },
+      "boundary_conditions": {
+       "outlet": "zero gradient, fixed pressure of 0",
+       "airfoil": "no slip, wall functions for k, omega and nut",
+       "farfield": "freestream velocity and turbulence, freestreamPressure of 0",
+       "frontAndBack": "empty, two-dimensional"
+      }
+     },
+     "configuration_sha256": "dc304fbe9bc57fa20fd40fd190149156c537ba80c81ad05d694c5404afc4d4d4",
+     "created_at": "2026-12-27T11:23:47.254259Z"
+    },
+    "differences": [
+     {
+      "field": "derived/drag_direction",
+      "previous": [
+       0.9961946980917455,
+       0.08715574274765817,
+       0.0
+      ],
+      "proposed": [
+       1.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/lift_direction",
+      "previous": [
+       -0.08715574274765817,
+       0.9961946980917455,
+       0.0
+      ],
+      "proposed": [
+       0.0,
+       1.0,
+       0.0
+      ]
+     },
+     {
+      "field": "derived/velocity_components",
+      "previous": [
+       29.885840942752367,
+       2.614672282429745,
+       0.0
+      ],
+      "proposed": [
+       30.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "field": "input_sha256/0/U",
+      "previous": "42642d520ad9792993063b6d744562480744461e04be75046115e0601b8fdda3",
+      "proposed": "95033ee992c0c54c8d7fdeeca428466b08b80e944bd4eb68b1e4c9f3aed2d2b0"
+     },
+     {
+      "field": "input_sha256/proposal.json",
+      "previous": "77935e70bac720bc7f7794a71684af4b795dabcb8623a2d8f11a905397b0ce9f",
+      "proposed": "8275916763a66b428e8e6e1a58b5cabf574ae421e1c5d60a52722a495a635388"
+     },
+     {
+      "field": "input_sha256/system/controlDict",
+      "previous": "cc959c8ceea10d7a6128fc75a5ccd293a8985f42ab417fe2f54cfe60aa893157",
+      "proposed": "2ac1616f3b219718fbff6213abdca74c493b8ab5faf7b34ed5ca02722e594683"
+     },
+     {
+      "field": "physical/angle_of_attack/value",
+      "previous": 5.0,
+      "proposed": 0.0
+     }
+    ],
+    "validation": {
+     "valid": true,
+     "issues": [],
+     "derived": {
+      "drag_direction": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "lift_direction": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "reference_area": 1.0,
+      "reynolds_number": 2000000.0,
+      "dynamic_pressure": 551.25,
+      "velocity_components": [
+       30.0,
+       0.0,
+       0.0
+      ],
+      "kinematic_dynamic_pressure": 450.0
+     },
+     "warnings": [
+      {
+       "code": "mesh_independence_unverified",
+       "field": "mesh",
+       "message": "Mesh independence is unverified. Sensitivity to resolution has not been measured.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "experimental_validation_outstanding",
+       "field": null,
+       "message": "There is no comparison with experiment. Numerical convergence is not physical validation.",
+       "category": "engineering_warning"
+      },
+      {
+       "code": "fully_turbulent_assumption",
+       "field": null,
+       "message": "The flow is assumed fully turbulent. Transition is not modelled.",
+       "category": "engineering_warning"
+      }
+     ],
+     "classification": "supported",
+     "defaulted_parameters": [
+      "freestream_velocity",
+      "density",
+      "kinematic_viscosity",
+      "chord",
+      "span"
+     ],
+     "demonstrated_by_runs": []
+    },
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.448321Z",
+    "updated_at": "2026-12-27T11:23:49.468967Z"
+   }
+  },
+  "draft": {
+   "path": "/proposals",
+   "request": {
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "parameters": {
+     "angle_of_attack": {
+      "value": 5,
+      "unit": "deg"
+     },
+     "density": {
+      "value": 1.225,
+      "unit": "kg/m^3"
+     }
+    },
+    "original_request": "Draft only."
+   },
+   "status": 201,
+   "replayed": false,
+   "body": {
+    "id": "cf5f7988-86b0-4cab-9271-b785f5e6f9cf",
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "status": "DRAFT",
+    "original_request": "Draft only.",
+    "requested_parameters": {
+     "mesh": "revised",
+     "density": {
+      "unit": "kg/m^3",
+      "value": 1.225
+     },
+     "angle_of_attack": {
+      "unit": "deg",
+      "value": 5.0
+     }
+    },
+    "base_revision_id": null,
+    "proposed_revision_id": null,
+    "proposed_revision": null,
+    "differences": null,
+    "validation": null,
+    "decision": null,
+    "created_at": "2026-12-27T11:23:49.505185Z",
+    "updated_at": "2026-12-27T11:23:49.505185Z"
+   }
+  },
+  "validateTwice": {
+   "path": "/proposals/0ece895e-385a-4317-a13a-e586178e6f6d/validate",
+   "request": {},
+   "status": 409,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "invalid_transition",
+     "message": "A proposal that is INVALID cannot become AWAITING_APPROVAL.",
+     "details": []
+    }
+   }
+  },
+  "unitRefused": {
+   "path": "/proposals",
+   "request": {
+    "case_id": "b929e4e4-1cee-4877-a910-35db76a50158",
+    "parameters": {
+     "angle_of_attack": {
+      "value": 5,
+      "unit": "rad"
+     }
+    }
+   },
+   "status": 422,
+   "replayed": false,
+   "body": {
+    "error": {
+     "code": "invalid_request",
+     "message": "The request is not valid.",
+     "details": [
+      {
+       "location": [
+        "body",
+        "parameters",
+        "angle_of_attack",
+        "unit"
+       ],
+       "message": "Input should be 'deg'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

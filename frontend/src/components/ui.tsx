@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type ReactNode, useContext, useId, useRef } from "react";
 
 import type { ApiError, Run } from "../api/client";
-import { exact, MISSING, rounded } from "../format";
+import { at, exact, MISSING, rounded, textAt } from "../format";
 import { RefreshContext, type Resource } from "../useResource";
 
 export type Tone = "neutral" | "info" | "good" | "warn" | "bad";
@@ -41,8 +41,18 @@ export function Panel({ title, anchor, children }: {
   );
 }
 
+/** Whoever uses this computer is the reviewer. Shown wherever a decision is made or listed. */
+export const LOCAL = "Local development · unauthenticated";
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
+}
+
+/** One detail of an error, such as a field that the API refused and why. */
+function detail(of: unknown): string {
+  const [message, where] = [textAt(of, "message"), at(of, "location")];
+  if (message === null) return JSON.stringify(of);
+  return Array.isArray(where) ? `${where.join(".")}: ${message}` : message;
 }
 
 export function Failure({ title, error, children }: { title: string; error: ApiError; children?: ReactNode }) {
@@ -51,6 +61,9 @@ export function Failure({ title, error, children }: { title: string; error: ApiE
       <strong>{title}</strong>
       <p>{error.message}</p>
       <p className="code">{error.code}</p>
+      {error.details.length > 0 && (
+        <ul className="reasons">{error.details.map((of, i) => <li key={i}>{detail(of)}</li>)}</ul>
+      )}
       {children}
     </div>
   );

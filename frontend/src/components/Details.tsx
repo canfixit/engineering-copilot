@@ -246,7 +246,7 @@ function Provenance({ run }: { run: Run }) {
   );
 }
 
-function Revisions({ of, current }: { of: Revision[]; current: string | undefined }) {
+export function Revisions({ of, current }: { of: Revision[]; current: string | undefined }) {
   if (of.length === 0) return <Empty>This case has no configuration revisions.</Empty>;
   return (
     <Table

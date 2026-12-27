@@ -14,14 +14,16 @@ import {
   type Run,
   type Tree,
 } from "../api/client";
-import { type Selection, show, usePlace } from "../selection";
+import { type Selection, show, usePlace, type View } from "../selection";
+import { createIntents, IntentsContext } from "../useIntent";
 import { RefreshContext, type Resource, useResource } from "../useResource";
 import { Compare } from "./Compare";
 import { Details } from "./Details";
 import { Explorer } from "./Explorer";
 import { Inspector } from "./Inspector";
 import { RunOverview } from "./RunOverview";
-import { Badge, Empty, Loaded } from "./ui";
+import { Badge, Empty, Loaded, LOCAL } from "./ui";
+import { Workflow } from "./Workflow";
 
 /** Everything the panels show about one run. Each part loads and fails on its own. */
 export type RunView = {
@@ -33,13 +35,14 @@ export type RunView = {
 
 export function App() {
   const [version, setVersion] = useState(0);
+  const [intents] = useState(createIntents); // Above every view, so that leaving one loses none.
   const refresh = useMemo(
     () => ({ version, refresh: () => { setVersion((v) => v + 1); } }),
     [version],
   );
   return (
     <RefreshContext value={refresh}>
-      <Workbench refresh={refresh.refresh} />
+      <IntentsContext value={intents}><Workbench refresh={refresh.refresh} /></IntentsContext>
     </RefreshContext>
   );
 }
@@ -75,31 +78,40 @@ function ApiBadge() {
   }
 }
 
+const LAYOUT: Record<View, string> = {
+  inspect: "workbench",
+  compare: "workbench comparing",
+  review: "workbench reviewing",
+};
+
 function Workbench({ refresh }: { refresh: () => void }) {
   const place = usePlace();
-  const view = (name: "inspect" | "compare", label: string) => (
+  const view = (name: View, label: string) => (
     <button
       type="button"
-      aria-pressed={place.comparing === (name === "compare")}
+      aria-pressed={place.view === name}
       onClick={() => { show(name); }}
     >
       {label}
     </button>
   );
   return (
-    <div className={place.comparing ? "workbench comparing" : "workbench"}>
+    <div className={LAYOUT[place.view]}>
       <header>
         <img src="/icon.svg" alt="" width="28" height="28" />
         <h1>Engineering Copilot <span>Workbench</span></h1>
-        <span className="mode">Read-only</span>
+        <span className="mode">{place.view === "review" ? LOCAL : "Read-only"}</span>
         <div className="views" role="group" aria-label="View">
           {view("inspect", "Inspect")}
           {view("compare", "Compare")}
+          {view("review", "Review & Execute")}
         </div>
         <div className="api-state" role="status"><ApiState /></div>
         <button type="button" onClick={refresh}>Refresh</button>
       </header>
-      {place.comparing ? <Compare place={place} /> : <Inspect selection={place.inspected} />}
+      {place.view === "inspect" && <Inspect selection={place.inspected} />}
+      {place.view === "compare" && <Compare place={place} />}
+      {place.view === "review" && <Workflow steps={place.steps} />}
     </div>
   );
 }
