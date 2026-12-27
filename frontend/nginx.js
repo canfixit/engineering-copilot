@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // What nginx.conf cannot express. For nginx an empty header is the same as none.
 
-/** Every Sec-Fetch-Site header as it was sent, each in brackets, or "" if there is none. */
-function fetchSite(request) {
-  return request.rawHeadersIn
-    .filter((header) => header[0].toLowerCase() === "sec-fetch-site")
-    .map((header) => `[${header[1]}]`)
-    .join("");
-}
+/** Every header with one of these names as it was sent, each in brackets, or "" if there is none. */
+const sent = (...names) => (request) => request.rawHeadersIn
+  .filter((header) => names.includes(header[0].toLowerCase()))
+  .map((header) => `[${header[1]}]`)
+  .join("");
 
-export default { fetchSite };
+export default {
+  origin: sent("origin"),
+  fetchSite: sent("sec-fetch-site"),
+  override: sent("x-http-method-override", "x-http-method", "x-method-override"),
+};

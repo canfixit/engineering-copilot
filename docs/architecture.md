@@ -101,7 +101,7 @@ refused, even where a server would resolve it to the same endpoint. The host nam
 `localhost` or `127.0.0.1`, as for reading. A request that is refused never reaches the API.
 
 A comparison without an `Origin`, as a program sends it, is passed on. One that names another
-page is refused.
+page, or sends an empty `Origin`, is refused.
 
 ### What the proxies check for a write
 
@@ -116,8 +116,9 @@ In this order, before anything is sent to the API:
 | One `Content-Type`, `application/json`, with no parameter but a UTF-8 charset | 415 |
 
 The API receives the original `Host` and `Origin` of a write, so that it can repeat the check.
-For reads and comparisons the proxy sends `Host: localhost`. nginx cannot tell an empty
-`Sec-Fetch-Site` from none. Vite refuses it, and no browser sends one.
+For reads and comparisons the proxy sends `Host: localhost`. Both proxies refuse an empty
+`Origin`, `Sec-Fetch-Site` or method override header like a wrong one. nginx itself takes an empty header for a
+missing one, so `frontend/nginx.js` reads these as they were sent.
 
 `scripts/test-web.sh` checks both proxies against a recording stand-in. With a temporary API it
 confirms that a comparison or a refused write changes no record. Validate and queue keep their
