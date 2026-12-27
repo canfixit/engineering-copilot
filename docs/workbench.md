@@ -54,10 +54,16 @@ A synthetic run has a banner, a dashed frame around its figures and a label in t
 | Surface Cp against x/c, suction upwards | `wall-<angle>.csv` |
 | Wall y+ against x/c | `wall-<angle>.csv` |
 
-Point at a chart, or focus it and use the arrow keys, to read the recorded values. Drag to zoom
-into a box, or choose **Pan**. **Final window** shows the iterations the convergence criteria
-were applied to. Click a name in the legend to hide its curve. **Reset** or a double-click shows
-everything again.
+Point at a chart to read the recorded values in view. Click, or focus the chart and use the arrow
+keys, to keep a reading and write its exact values. A second click or **Clear reading** removes it.
+
+Drag to zoom into a box, or choose **Pan** to move the chart by dragging or with the arrow keys.
+Click a name in the legend to hide its curve. The expanded chart shows the same range and curves.
+**Reset**, `0` or a double-click shows everything again.
+
+**Final window** shows the iterations the convergence criteria were applied to. It is offered only
+if the assessment recorded values for that window and the history has every assessed iteration.
+Otherwise the chart says why not, and still shows the history there is.
 
 The surface charts mark the suction peak if the assessment recorded a warning about it, at the
 recorded position. The dashed line at y+ 30 is the limit the assessment counts faces against.
@@ -66,11 +72,12 @@ recorded position. The dashed line at y+ 30 is the limit the assessment counts f
 figures draw both 0° and 5°. Their names and a note say so, whichever run is selected.
 
 **Expand** opens a chart or an image in a large view, which can fill the screen. Images zoom and
-pan there without changing their proportions. A field image shows a copy of its own colour scale
+pan there without changing their proportions or leaving the frame. A field image shows a copy of its own colour scale
 while zoomed in. The file, its origin and its hash stay visible.
 
-A CSV is drawn whole or not at all. If a line is malformed, the workbench names the line and
-draws nothing. A zero cannot appear on a logarithmic scale, so the chart says how many there are.
+A CSV is drawn whole or not at all. If a line is malformed, or an iteration is missing, the
+workbench names the line and draws nothing. A zero cannot appear on a logarithmic scale, so the
+chart says how many there are. A value with no drawable neighbour is a dot.
 
 ### Missing data
 
@@ -81,9 +88,9 @@ Coefficients appear only if the API reports them.
 
 ### Values
 
-Computed values are rounded to six significant digits, with the exact one in the tooltip. Inputs
-and limits are written exactly. Times are in UTC. Limits, warnings and conventions come from
-the API. The browser calculates no engineering value.
+Computed values are rounded to six significant digits, with the exact one in the tooltip. A
+reading kept in a chart is exact, as are inputs and limits. Times are in UTC. Limits, warnings
+and conventions come from the API. The browser calculates no engineering value.
 
 Figures and files are read through the API, which checks their SHA-256 each time. A file that
 has changed is not shown.
@@ -91,7 +98,8 @@ has changed is not shown.
 ## Screenshots
 
 Taken in Chromium at 1440 x 900 on 27 December 2026. The synthetic run comes from the test stub
-in a temporary installation.
+in a temporary installation. The charts were taken before readings could be kept, so the text
+under them differs.
 
 | | |
 |---|---|
