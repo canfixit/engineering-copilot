@@ -10,7 +10,7 @@ import { type Resource, useResource } from "../useResource";
 import type { View } from "../view";
 import type { RunView } from "./App";
 import { Picture } from "./Picture";
-import { Plot } from "./Plot";
+import { NONE, Plot } from "./Plot";
 import { convergenceTone } from "./RunOverview";
 import { Badge, Empty, Failure, Hash, Loaded, OriginBadge } from "./ui";
 import { Viewer } from "./Viewer";
@@ -95,7 +95,7 @@ function HistoryChart({ id, artifact, shown }: ChartOf<"residuals" | "Cl" | "Cd"
   const plot = useMemo(() => value && drawn(() => historyPlot(id, value, assessment)), [id, value, assessment]);
   return (
     <Loaded of={history} what="the iteration history">
-      {() => plot && <Chart id={id} artifact={artifact} shown={shown} plot={plot} />}
+      {() => plot && <Chart key={id} id={id} artifact={artifact} shown={shown} plot={plot} />}
     </Loaded>
   );
 }
@@ -111,7 +111,7 @@ function WallChart({ id, artifact, shown }: ChartOf<"Cp" | "yPlus">) {
   );
   return (
     <Loaded of={wall} what="the wall data">
-      {() => plot && <Chart id={id} artifact={artifact} shown={shown} plot={plot} />}
+      {() => plot && <Chart key={id} id={id} artifact={artifact} shown={shown} plot={plot} />}
     </Loaded>
   );
 }
@@ -119,6 +119,7 @@ function WallChart({ id, artifact, shown }: ChartOf<"Cp" | "yPlus">) {
 function Chart({ id, artifact, shown, plot }: ChartOf<ChartId> & { plot: PlotOf | ApiError }) {
   // Kept with its plot, so that a view of one chart is never applied to another.
   const [stored, setStored] = useState<{ plot: PlotOf; view: View }>();
+  const [hidden, setHidden] = useState(NONE);
   if (plot instanceof ApiError) return <Failure title="This chart cannot be drawn." error={plot} />;
   const view = stored?.plot === plot ? stored.view : plot.full;
   const angle = shown.revision?.angle_of_attack_deg;
@@ -128,10 +129,11 @@ function Chart({ id, artifact, shown, plot }: ChartOf<ChartId> & { plot: PlotOf 
       {(large) => (
         <>
           <Plot
-            key={id}
             of={plot}
             view={view}
             onView={(next) => { setStored({ plot, view: next }); }}
+            hidden={hidden}
+            onHidden={setHidden}
             synthetic={shown.run.origin === "synthetic"}
             large={large}
           />

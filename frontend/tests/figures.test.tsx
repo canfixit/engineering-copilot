@@ -85,6 +85,170 @@ test("values are read with the pointer and with the keyboard", async () => {
   expect(latest().overlay?.cursor?.x).toBe(2);
 });
 
+const readout = () => document.querySelector(".readout")?.textContent ?? "";
+const press = async (keys: string) => { (await chart()).focus(); await userEvent.keyboard(keys); };
+/** Both the text and the drawing, which must agree. */
+const nothingRead = (text: RegExp) => {
+  expect(latest().overlay?.cursor).toBeNull();
+  expect(readout()).toMatch(text);
+};
+async function canvasOf() {
+  const canvas = (await chart()).querySelector("canvas") as HTMLCanvasElement;
+  canvas.setPointerCapture = () => {};
+  return canvas;
+}
+function dragOn(canvas: HTMLCanvasElement, from: [number, number], to: [number, number]) {
+  fireEvent.pointerDown(canvas, { clientX: from[0], clientY: from[1], button: 0 });
+  fireEvent.pointerMove(canvas, { clientX: to[0], clientY: to[1] });
+  fireEvent.pointerUp(canvas, { clientX: to[0], clientY: to[1] });
+}
+
+test("a reading leaves with its iteration, and only visible iterations are read", async () => {
+  open(archived5);
+  await choose("Cl history");
+  await press("{Home}");
+  expect(readout()).toMatch(/^Iteration 1 Cl 8\.78276683065/);
+  await press("+");
+  nothingRead(/^Point at the chart/);
+  await press("{Home}");
+  expect(latest().overlay?.cursor?.x).toBe(335); // The view begins at 334.17.
+  expect(readout()).toMatch(/^Iteration 335/);
+  await press("{ArrowLeft}");
+  expect(latest().overlay?.cursor?.x).toBe(335);
+  await press("{End}");
+  expect(latest().overlay?.cursor?.x).toBe(1666); // It ends at 1666.83.
+  await press("{Home}");
+  await userEvent.click(main().getByRole("button", { name: "Pan" }));
+  dragOn(await canvasOf(), [500, 50], [400, 50]);
+  nothingRead(/./);
+  await press("{Home}");
+  await userEvent.click(main().getByRole("button", { name: "Final window" }));
+  nothingRead(/./);
+});
+
+test("a range between two iterations reads nothing and says so", async () => {
+  open(archived5);
+  await choose("Cl history");
+  const canvas = await canvasOf();
+  await userEvent.click(main().getByRole("button", { name: "Final window" }));
+  dragOn(canvas, [506, 50], [515, 50]);
+  expect(latest().view?.x[0]).toBeGreaterThan(1951);
+  expect(latest().view?.x[1]).toBeLessThan(1952);
+  fireEvent.pointerMove(canvas, { clientX: 500, clientY: 50 });
+  nothingRead(/No recorded value lies in this range/);
+  await press("{Home}");
+  nothingRead(/No recorded value lies in this range/);
+});
+
+test("a surface station outside the view is not read as the nearest one", async () => {
+  open(archived5);
+  await choose("Surface Cp");
+  await press("+++++{Home}");
+  for (let i = 0; i < 12; i++) {
+    const { view, overlay } = latest();
+    for (const point of overlay?.cursor?.points ?? []) {
+      expect(point.x).toBeGreaterThanOrEqual(view?.x[0] ?? NaN);
+      expect(point.x).toBeLessThanOrEqual(view?.x[1] ?? NaN);
+    }
+    expect(overlay?.cursor).toBeTruthy();
+    await press("{ArrowRight}");
+  }
+});
+
+test("a click keeps the exact values after the pointer has left", async () => {
+  open(archived5);
+  await choose("Cl history");
+  const canvas = await canvasOf();
+  fireEvent.pointerMove(canvas, { clientX: 1000, clientY: 50 });
+  expect(readout()).toMatch(/^Iteration 2,000 Cl 0\.527214$/);
+  dragOn(canvas, [1000, 50], [1000, 50]);
+  fireEvent.pointerMove(canvas, { clientX: 300, clientY: 99 });
+  fireEvent.pointerLeave(canvas);
+  expect(readout()).toMatch(/^Iteration 2,000 Cl 0\.527213642142$/);
+  expect(latest().overlay?.cursor?.x).toBe(2000);
+  await press("+");
+  nothingRead(/^Point at the chart/);
+  await press("0");
+  expect(readout()).toMatch(/0\.527213642142$/);
+  await userEvent.click(main().getByRole("button", { name: "Clear reading" }));
+  nothingRead(/^Point at the chart/);
+  expect(document.activeElement).toBe(await chart());
+  dragOn(canvas, [1000, 50], [1000, 50]);
+  dragOn(canvas, [1000, 50], [1000, 50]);
+  fireEvent.pointerLeave(canvas);
+  nothingRead(/^Point at the chart/);
+});
+
+test("the keyboard reads exact values, at a wall station too", async () => {
+  open(archived5);
+  await choose("Cl history");
+  await press("{Home}");
+  expect(readout()).toMatch(/^Iteration 1 Cl 8\.78276683065$/);
+  fireEvent.pointerLeave(await canvasOf());
+  expect(readout()).toMatch(/8\.78276683065$/);
+  await choose("Surface Cp");
+  await press("{Home}{ArrowRight}");
+  expect(readout()).toMatch(
+    /^x\/c 2\.409308193033 × 10\^−4 Upper surface −0\.5395974864511112 Lower surface 0\.3092624874733333$/,
+  );
+});
+
+test("in Pan mode the arrow keys move a surface chart to its suction peak", async () => {
+  open(archived5);
+  await choose("Surface Cp");
+  expect((await chart()).getAttribute("aria-label")).toMatch(/Arrow keys inspect values/);
+  await userEvent.click(main().getByRole("button", { name: "Pan" }));
+  expect((await chart()).getAttribute("aria-label")).toMatch(/Arrow keys move the view/);
+  expect(readout()).toMatch(/arrow keys, to move the chart/);
+  const peak = { x: 0.008697037876715, y: -1.7558779622533331 };
+  const { full } = latest().plot;
+  await press("+");
+  const zoomed = latest().view ?? full;
+  expect(zoomed.x[0]).toBeGreaterThan(peak.x);
+  expect(zoomed.y[0]).toBeGreaterThan(peak.y);
+  await press("{ArrowUp}");
+  // Suction is upwards, so moving up shows lower Cp.
+  expect(latest().view?.y[0]).toBeLessThan(zoomed.y[0]);
+  expect(latest().view?.x).toEqual(zoomed.x);
+  await press("{ArrowLeft}");
+  expect(latest().view?.x[0]).toBeLessThan(zoomed.x[0]);
+  await press("{ArrowUp>12/}{ArrowLeft>12/}");
+  const { x, y } = latest().view ?? full;
+  expect(x[0]).toBeCloseTo(full.x[0], 9);
+  expect(y[0]).toBeCloseTo(full.y[0], 9);
+  expect(x[1] - x[0]).toBeCloseTo(zoomed.x[1] - zoomed.x[0], 9);
+  expect(peak.x > x[0] && peak.x < x[1] && peak.y > y[0] && peak.y < y[1]).toBe(true);
+  await press("{Home}");
+  expect(latest().overlay?.cursor?.x).toBe(0.0000481898794838);
+  await press("{ArrowDown>30/}{ArrowRight>30/}");
+  expect(latest().view?.x[1]).toBeCloseTo(full.x[1], 9);
+  expect(latest().view?.y[1]).toBeCloseTo(full.y[1], 9);
+  await userEvent.click(main().getByRole("button", { name: "Box zoom" }));
+  const before = latest().view;
+  await press("{ArrowLeft}");
+  expect(latest().view).toBe(before);
+  expect(latest().overlay?.cursor).toBeTruthy();
+});
+
+test.each(["Cl history", "Residuals"])("in Pan mode the up arrow shows higher values of the %s chart", async (name) => {
+  open(archived5);
+  await choose(name);
+  await userEvent.click(await main().findByRole("button", { name: "Pan" }));
+  await press("+");
+  const { full, y: axis } = latest().plot;
+  const before = latest().view ?? full;
+  const size = ([low, high]: [number, number]) => axis.log ? high / low : high - low;
+  await press("{ArrowUp}{ArrowRight}");
+  const after = latest().view ?? full;
+  expect(after.y[0]).toBeGreaterThan(before.y[0]);
+  expect(after.x[0]).toBeGreaterThan(before.x[0]);
+  expect(size(after.y) / size(before.y)).toBeCloseTo(1, 9);
+  await press("{ArrowUp>30/}");
+  expect((latest().view ?? full).y[1] / full.y[1]).toBeCloseTo(1, 9);
+  await press("{ArrowDown>30/}");
+  expect((latest().view ?? full).y[0] / full.y[0]).toBeCloseTo(1, 9);
+});
+
 test("dragging zooms, reset shows everything again", async () => {
   open(archived5);
   await choose("Residuals");
@@ -137,6 +301,50 @@ test("a curve can be hidden", async () => {
   await chart();
   await userEvent.click(main().getByRole("button", { name: "Lower surface" }));
   expect([...(latest().hidden ?? [])]).toEqual(["Lower surface"]);
+});
+
+test("every way to reset also shows hidden curves again", async () => {
+  open(archived5);
+  await choose("Cl history");
+  const canvas = await canvasOf();
+  const reset = () => main().getByRole<HTMLButtonElement>("button", { name: "Reset" });
+  const ways = [
+    () => userEvent.click(reset()),
+    () => press("0"),
+    () => { fireEvent.doubleClick(canvas); return Promise.resolve(); },
+  ];
+  for (const way of ways) {
+    expect(reset().disabled).toBe(true);
+    await userEvent.click(main().getByRole("button", { name: "Cl" }));
+    expect([...(latest().hidden ?? [])]).toEqual(["Cl"]);
+    expect(reset().disabled).toBe(false);
+    await press("+");
+    await way();
+    expect([...(latest().hidden ?? [])]).toEqual([]);
+    expect(latest().view).toEqual(latest().plot.full);
+    expect(main().getByRole("button", { name: "Cl" }).getAttribute("aria-pressed")).toBe("true");
+  }
+  expect(reset().disabled).toBe(true);
+});
+
+test("hidden curves stay hidden in the expanded chart and back, and not in another chart", async () => {
+  open(archived5);
+  await choose("Surface Cp");
+  await chart();
+  await userEvent.click(main().getByRole("button", { name: "Lower surface" }));
+  await userEvent.click(main().getByRole("button", { name: "Expand" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const shown = (of: typeof dialog, name: string) => of.getByRole("button", { name }).getAttribute("aria-pressed");
+  expect([shown(dialog, "Upper surface"), shown(dialog, "Lower surface")]).toEqual(["true", "false"]);
+  expect([...(latest().hidden ?? [])]).toEqual(["Lower surface"]);
+  await userEvent.click(dialog.getByRole("button", { name: "Lower surface" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Upper surface" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+  expect([shown(main(), "Upper surface"), shown(main(), "Lower surface")]).toEqual(["false", "true"]);
+  await choose("Wall y+");
+  await chart();
+  expect([shown(main(), "Upper surface"), shown(main(), "Lower surface")]).toEqual(["true", "true"]);
+  expect([...(latest().hidden ?? [])]).toEqual([]);
 });
 
 test("archived figures of both angles say so, and those of one do not", async () => {

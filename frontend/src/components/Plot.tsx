@@ -2,20 +2,29 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { type Box, draw, type Drawing } from "../chartjs";
-import { rounded } from "../format";
+import { exact, rounded } from "../format";
 import { drawable, fitted, type Plot as PlotOf } from "../plots";
-import { digitsFor, nearest, pan, valueAt, type View, zoom } from "../view";
+import { digitsFor, nearest, pan, valueAt, type View, within, zoom } from "../view";
 import { Digits } from "./ui";
 
 type Position = { x: number; y: number };
+/** What is read. One that is held stays when the pointer moves on, and is written exactly. */
+type Reading = { x: number; held: boolean };
 type Drag = { from: Position; view: View; area: Box };
 const SMALL = 8; // Pixels. A shorter drag is a click, or has no height or width of its own.
 const STEP = 1.5;
+const PAN = 0.1; // Of the visible range, for each press of an arrow key.
 
-export function Plot({ of, view, onView, synthetic, large }: {
+/** Kept outside the plot, so that a chart and its expanded copy show the same. */
+export type Hidden = ReadonlySet<string>;
+export const NONE: Hidden = new Set();
+
+export function Plot({ of, view, onView, hidden, onHidden, synthetic, large }: {
   of: PlotOf;
   view: View;
   onView: (view: View) => void;
+  hidden: Hidden;
+  onHidden: (hidden: Hidden) => void;
   synthetic: boolean;
   large: boolean;
 }) {
@@ -23,21 +32,20 @@ export function Plot({ of, view, onView, synthetic, large }: {
   const drawing = useRef<Drawing>(null);
   const drag = useRef<Drag>(null);
   const [mode, setMode] = useState<"zoom" | "pan">("zoom");
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  const [at, setAt] = useState<number | null>(null);
+  const [reading, setReading] = useState<Reading | null>(null);
   const [selection, setSelection] = useState<Box | null>(null);
 
-  const xs = useMemo(
-    () => [...new Set(of.series.flatMap((s) => s.points.map((p) => p.x)))].sort((a, b) => a - b),
-    [of],
-  );
-  const columns = useMemo(() => of.series.map((s) => s.points.map((p) => p.x)), [of]);
-  const x = at === null ? null : xs[at] ?? null;
+  // Only what is visible can be read, so a reading never names a place outside the view.
+  const visible = useMemo(() => of.series.map((s) => s.points.filter((p) => within(p.x, view.x))), [of, view]);
+  const columns = useMemo(() => visible.map((points) => points.map((p) => p.x)), [visible]);
+  const xs = useMemo(() => [...new Set(columns.flat())].sort((a, b) => a - b), [columns]);
+  const x = reading && xs.includes(reading.x) ? reading.x : null;
+  const held = x !== null && reading?.held === true;
   const digits = of.y.log ? 6 : digitsFor(view.y);
   const readings = useMemo(() => x === null ? [] : of.series.flatMap((s, i) => {
-    const point = s.points[nearest(columns[i] ?? [], x)];
+    const point = visible[i]?.[nearest(columns[i] ?? [], x)];
     return point && !hidden.has(s.name) ? [{ name: s.name, colour: s.colour, ...point }] : [];
-  }), [of, columns, x, hidden]);
+  }), [of, visible, columns, x, hidden]);
 
   useEffect(() => {
     if (!canvas.current) return;
@@ -51,6 +59,8 @@ export function Plot({ of, view, onView, synthetic, large }: {
     drawing.current?.overlay({ cursor: x === null ? null : { x, points }, selection });
   }, [of, synthetic, x, readings, selection]);
 
+  const whole = view.x === of.full.x && view.y === of.full.y;
+  const reset = () => { onView(of.full); onHidden(NONE); };
   const fraction = ({ x: px, y: py }: Position, area: Box): Position => {
     const up = (area.bottom - py) / (area.bottom - area.top);
     return { x: (px - area.left) / (area.right - area.left), y: of.y.reversed ? 1 - up : up };
@@ -84,8 +94,16 @@ export function Plot({ of, view, onView, synthetic, large }: {
     return () => { element.removeEventListener("wheel", listener); };
   }, [large]);
 
-  const inspect = (position: Position, area: Box) => {
-    setAt(nearest(xs, valueAt(view.x, fraction(position, area).x, of.x.log)));
+  const read = (index: number, hold: boolean) => {
+    const found = xs[index];
+    setReading(found === undefined ? null : { x: found, held: hold });
+  };
+  const nearestTo = (position: Position, area: Box) =>
+    nearest(xs, valueAt(view.x, fraction(position, area).x, of.x.log));
+  /** A second click on what is held lets it go. */
+  const click = (position: Position, area: Box) => {
+    const index = nearestTo(position, area);
+    read(index, !(held && xs[index] === x));
   };
   const down = (event: PointerEvent<HTMLCanvasElement>) => {
     const area = drawing.current?.area();
@@ -99,8 +117,9 @@ export function Plot({ of, view, onView, synthetic, large }: {
     const active = drag.current;
     if (!active) {
       const area = drawing.current?.area();
-      if (area && inside(position, area)) inspect(position, area);
-      else setAt(null);
+      if (held) return;
+      if (area && inside(position, area)) read(nearestTo(position, area), false);
+      else setReading(null);
       return;
     }
     const { from, area } = active;
@@ -115,10 +134,14 @@ export function Plot({ of, view, onView, synthetic, large }: {
     const active = drag.current;
     drag.current = null;
     setSelection(null);
-    if (!active || mode === "pan") return;
+    if (!active) return;
     const { from, area } = active;
     const box = boxOf(from, locate(event), area);
-    if (box.right - box.left < SMALL) { inspect(from, area); return; }
+    if (mode === "pan") {
+      if (box.right - box.left < SMALL && box.bottom - box.top < SMALL) click(from, area);
+      return;
+    }
+    if (box.right - box.left < SMALL) { click(from, area); return; }
     const [a, b] = [fraction({ x: box.left, y: box.bottom }, area), fraction({ x: box.right, y: box.top }, area)];
     const range: View["x"] = [valueAt(view.x, a.x, of.x.log), valueAt(view.x, b.x, of.x.log)];
     // A sideways drag chooses a range only, so the height follows the data in it.
@@ -129,18 +152,33 @@ export function Plot({ of, view, onView, synthetic, large }: {
 
   const key = (event: KeyboardEvent) => {
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey) return;
-    const visible = [nearest(xs, view.x[0]), nearest(xs, view.x[1])] as const;
     const step = event.shiftKey ? 25 : 1;
-    const go = (index: number) => { setAt(Math.min(Math.max(index, visible[0]), visible[1])); };
+    const last = xs.length - 1;
+    const go = (index: number) => { read(Math.min(Math.max(index, 0), last), true); };
+    // Fractions of the view, to the right and upwards as seen.
+    const shift = (right: number, up: number) => {
+      onView({
+        x: pan(view.x, right, of.full.x, of.x.log),
+        y: pan(view.y, of.y.reversed ? -up : up, of.full.y, of.y.log),
+      });
+    };
+    const arrows: Record<string, () => void> = mode === "pan" ? {
+      ArrowRight: () => { shift(PAN, 0); },
+      ArrowLeft: () => { shift(-PAN, 0); },
+      ArrowUp: () => { shift(0, PAN); },
+      ArrowDown: () => { shift(0, -PAN); },
+    } : {
+      ArrowRight: () => { go(x === null ? 0 : xs.indexOf(x) + step); },
+      ArrowLeft: () => { go(x === null ? last : xs.indexOf(x) - step); },
+    };
     const actions: Record<string, () => void> = {
-      ArrowRight: () => { go(at === null ? visible[0] : at + step); },
-      ArrowLeft: () => { go(at === null ? visible[1] : at - step); },
-      Home: () => { go(visible[0]); },
-      End: () => { go(visible[1]); },
+      ...arrows,
+      Home: () => { go(0); },
+      End: () => { go(last); },
       "+": () => { onView(scaled(STEP, { x: 0.5, y: 0.5 })); },
       "=": () => { onView(scaled(STEP, { x: 0.5, y: 0.5 })); },
       "-": () => { onView(scaled(1 / STEP, { x: 0.5, y: 0.5 })); },
-      "0": () => { onView(of.full); },
+      "0": reset,
     };
     const action = actions[event.key];
     if (!action) return;
@@ -162,7 +200,7 @@ export function Plot({ of, view, onView, synthetic, large }: {
               onClick={() => {
                 const next = new Set(hidden);
                 if (!next.delete(s.name)) next.add(s.name);
-                setHidden(next);
+                onHidden(next);
               }}
             >
               <svg width="30" height="8" aria-hidden="true">
@@ -180,14 +218,16 @@ export function Plot({ of, view, onView, synthetic, large }: {
           {finalWindow && (
             <button type="button" onClick={() => { onView(fitted(of, finalWindow)); }}>Final window</button>
           )}
-          <button type="button" disabled={view === of.full} onClick={() => { onView(of.full); }}>Reset</button>
+          <button type="button" disabled={whole && hidden.size === 0} onClick={reset}>Reset</button>
         </div>
       </div>
       <div
         className="canvas"
         role="group"
         tabIndex={0}
-        aria-label={`${of.title}, chart. Arrow keys inspect values, plus and minus zoom, zero resets.`}
+        aria-label={`${of.title}, chart. ${mode === "pan"
+          ? "Arrow keys move the view, Home and End read values"
+          : "Arrow keys inspect values, Pan makes them move the view"}, plus and minus zoom, zero resets.`}
         onKeyDown={key}
       >
         <canvas
@@ -197,30 +237,42 @@ export function Plot({ of, view, onView, synthetic, large }: {
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={() => { drag.current = null; setSelection(null); }}
-          onPointerLeave={() => { if (!drag.current) setAt(null); }}
-          onDoubleClick={() => { onView(of.full); }}
+          onPointerLeave={() => { if (!drag.current) setReading((now) => (now?.held ? now : null)); }}
+          onDoubleClick={reset}
         />
       </div>
-      <p className="readout" role="status">
-        {x === null
-          ? <span className="hint">Point at the chart, or use the arrow keys, to read values. Drag to zoom, double-click to reset.</span>
-          : (
-            <>
-              <span>{of.x.label} <b><Digits>{rounded(x)}</Digits></b></span>
-              {readings.map((r) => (
-                <span key={r.name}>
-                  <svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill={r.colour} /></svg>{" "}
-                  {r.name} <b title={String(r.y)}><Digits>{rounded(r.y, digits)}</Digits></b>
-                  {r.x !== x && <> at <Digits>{rounded(r.x)}</Digits></>}
-                </span>
-              ))}
-            </>
-          )}
-      </p>
+      <div className="reading">
+        <p className="readout" role="status">
+          {x === null
+            ? <span className="hint">{xs.length === 0 ? "No recorded value lies in this range." : HINT[mode]}</span>
+            : (
+              <>
+                <span>{of.x.label} <b><Digits>{held ? exact(x) : rounded(x)}</Digits></b></span>
+                {readings.map((r) => (
+                  <span key={r.name}>
+                    <svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill={r.colour} /></svg>{" "}
+                    {r.name} <b title={String(r.y)}><Digits>{held ? exact(r.y) : rounded(r.y, digits)}</Digits></b>
+                    {r.x !== x && <> at <Digits>{held ? exact(r.x) : rounded(r.x)}</Digits></>}
+                  </span>
+                ))}
+              </>
+            )}
+        </p>
+        {held && (
+          <button type="button" onClick={() => { setReading(null); canvas.current?.parentElement?.focus(); }}>
+            Clear reading
+          </button>
+        )}
+      </div>
       {of.notes.map((note) => <p key={note} className="plotnote">{note}</p>)}
     </div>
   );
 }
+
+const HINT = {
+  zoom: "Point at the chart, or use the arrow keys, to read values. Click to keep them. Drag to zoom, double-click to reset.",
+  pan: "Drag, or use the arrow keys, to move the chart. Click to read values. Double-click to reset.",
+};
 
 const inside = (p: Position, area: Box) =>
   p.x >= area.left && p.x <= area.right && p.y >= area.top && p.y <= area.bottom ? p : null;
