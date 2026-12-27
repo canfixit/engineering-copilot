@@ -466,22 +466,16 @@ template=$(get "http://$api/api/v1/templates" | python3 -c 'import json, sys; [t
 case_id=$(act "$address" /cases "{\"project_id\":\"$(field id <<< "$created")\",\"template_id\":\"$template\",\"name\":\"Synthetic proxy check\"}" | field id)
 draft() { act "$1" /proposals "{\"case_id\":\"$case_id\",\"parameters\":{\"angle_of_attack\":{\"value\":5,\"unit\":\"deg\"}}}" | field id; }
 
-# The API owns the payload. Does this one refuse a field that validate and queue do not have?
-# No record has this ID, so asking changes nothing.
-strict=yes
-for path in "/proposals/$P/validate" "/executions/$E/queue"; do
-    [[ "$(act "$api" "$path" '{"unexpected":1}')" =~ \ (400|422)$ ]] || strict=no
-done
-# only_empty LABEL PATH: a payload or another site changes nothing, through either proxy
+# only_empty LABEL PATH: the API, directly and through either proxy, refuses a field that these
+# two do not have, and any other site. Neither changes anything.
 only_empty() {
     local proxy answer
     records=$(scripts/db.sh fingerprint)
-    for proxy in "$address" "$dev"; do
+    for proxy in "$api" "$address" "$dev"; do
         answer=$(act "$proxy" "$2" '{}' -H 'Sec-Fetch-Site: cross-site')
         [[ "$answer" == *' 403' ]] || die "$1 from another site: expected 403, found $answer"
-        [[ $strict == yes ]] || continue
         answer=$(act "$proxy" "$2" '{"unexpected":1}')
-        [[ "$answer" =~ \ (400|422)$ ]] || die "$1 with an unexpected payload: expected a refusal, found $answer"
+        [[ "$answer" == *'"code":"invalid_request"'*' 422' ]] || die "$1 with an unexpected payload: expected a refusal, found $answer"
     done
     unchanged "$1: a refused request changed no record"
 }
@@ -501,8 +495,7 @@ for proxy in "$address" "$dev"; do
     is 'queue accepts {}, but not without an authorisation' "${answer##* } $(field error.code <<< "$answer")" '409 invalid_transition'
 done
 unchanged 'an unauthorised execution stays as it was'
-if [[ $strict == yes ]]; then pass 'an unexpected payload is refused by the API, through both proxies'
-else echo '--     not checked: this API does not refuse an unexpected payload on validate and queue'; fi
+pass 'an unexpected payload is refused by the API, directly and through both proxies'
 
 container=$(web ps --quiet web)
 is 'unprivileged, read-only, no capabilities' \

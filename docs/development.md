@@ -35,6 +35,8 @@ Then open <http://127.0.0.1:8000/docs>, or follow the [API example](api.md#examp
 | `scripts/web.sh build`, `up`, `dev`, `stop` | [Workbench](workbench.md#start) |
 | `scripts/test-frontend.sh` | Workbench types, lint, tests and build, offline |
 | `scripts/test-web.sh` | The workbench containers with a temporary API |
+| `scripts/test-browser.sh` | The whole workbench, in a real browser. [Modes](workbench.md#checks-in-a-browser) |
+| `scripts/test-workflow.sh` | Review & Execute, in a real browser, with a temporary API and a stub solver |
 | `scripts/frontend-types.sh` | Regenerate the API types after an API change |
 | `scripts/lock-frontend.sh` | Update the workbench's pinned dependencies |
 
@@ -163,6 +165,7 @@ database, as described above.
 | Command-line approval | `scripts/test-approval.sh <mesh>` | The typed approval, with a stub solver |
 | Workbench | `scripts/test-frontend.sh` | API types, states, missing and failing data, synthetic runs, accessibility |
 | Workbench containers | `scripts/test-web.sh` | Proxy routes, hosts, origins and types, isolation, API outage |
+| Review & Execute | `scripts/test-workflow.sh` | Every decision in Chromium through both proxies, lost answers, stale hashes, other websites, and that nothing starts without the typed approval |
 | Execution | `scripts/test-worker.sh` | Request to outcome, refusals, Ctrl-C, killed worker, outages, recovery, with a stub solver |
 
 API tests use a real PostgreSQL 17 in a separate Compose project with its data in
@@ -172,6 +175,11 @@ the tests runs the solver.
 `test-worker.sh` generates nine real meshes, so it takes four to five minutes. It replaces
 the solver with `tests/fixtures/stub-worker`, checks that before it starts, and removes the
 executions it created.
+
+`test-workflow.sh` generates six meshes and takes about ten minutes. It needs the browser image, about
+1 GB, and the OpenFOAM image. It has the same stub, fixed by its image ID, and never types the approval. Everything
+it makes has a name of its own and is removed, except its findings in `evidence/workflow-*`, which
+Git ignores. [What it checks](workbench.md#acceptance-of-the-workflow)
 
 ## Changing the schema
 
