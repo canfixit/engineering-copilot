@@ -223,10 +223,12 @@ class Browser {
     }, role, field, value);
   }
 
-  async screenshot(name: string): Promise<void> {
+  /** The top of the window, down to `height`. WebP, because the repository has a size limit. */
+  async screenshot(name: string, height = 900): Promise<void> {
     await sleep(300); // Fonts and the last frame of the charts.
-    const { data } = await this.send("Page.captureScreenshot", { format: "png" });
-    writeFileSync(`${out}/${name}.png`, Buffer.from(String(data), "base64"));
+    const clip = { x: 0, y: 0, width: 1440, height, scale: 1 };
+    const { data } = await this.send("Page.captureScreenshot", { format: "webp", quality: 75, clip });
+    writeFileSync(`${out}/${name}.webp`, Buffer.from(String(data), "base64"));
   }
 }
 
@@ -511,7 +513,7 @@ async function scenarioA(browser: Browser): Promise<Comparison> {
     await browser.click("Final window", ".overlays > div:nth-child(1)");
     await browser.click("Final window", ".overlays > div:nth-child(2)");
     await browser.run(() => { document.querySelector("#pair-charts")?.scrollIntoView({ block: "start" }); });
-    await browser.screenshot("comparison-forces");
+    await browser.screenshot("comparison-forces", 650);
     await browser.click("Expand", ".overlays > div:nth-child(1)");
     await sleep(300);
     await browser.press("Escape");
@@ -586,7 +588,7 @@ async function scenarioC(browser: Browser): Promise<void> {
     if (label === "C") {
       await accessible(browser, "C");
       await browser.run(() => { document.querySelector("main")?.scrollTo(0, 0); });
-      if (live) await browser.screenshot("comparison-withheld");
+      if (live) await browser.screenshot("comparison-withheld", 735);
     }
     await neverStale(browser, label);
   }
