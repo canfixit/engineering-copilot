@@ -47,10 +47,13 @@ if [[ -n "$temporary" || $mode == outcomes ]]; then
 fi
 web() { docker compose --project-name "$project" -f compose.web.yaml --profile dev "$@"; }
 worker_test=
+answering=
 cleanup() {
     local status=$? id
     trap - EXIT
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
+    # Without this it would wait for notes forever after a check that failed.
+    [[ -z "$answering" ]] || kill "$answering" 2>/dev/null || true
     # The containers, the images' tags, the networks, the database and the executions were created by this run.
     docker rm --force "$project-chromium" >/dev/null 2>&1 || true
     web down >/dev/null 2>&1 || true
