@@ -29,7 +29,7 @@ const FORWARD = pairOf(archived0, archived5);
 const REVERSE = pairOf(archived5, archived0);
 const swapRuns = () => userEvent.click(main().getByRole("button", { name: "Swap" }));
 const chart = () => screen.queryByTestId("chart")?.textContent;
-const images = () => main().queryAllByRole("img").map((i) => i.getAttribute("alt"));
+const images = () => [...document.querySelectorAll("main img")].map((i) => i.getAttribute("alt"));
 const shown = async () => {
   const table = await differences();
   return [cells(table, /^Cl/)[2], cells(table, /^Cd/)[2], cells(table, /^Cd/)[3]];

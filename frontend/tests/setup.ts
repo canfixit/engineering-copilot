@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach } from "vitest";
+import { cleanup, configure } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
 
+// The checks run beside each other and keep every processor busy, so the first render of a
+// file can take five times as long as alone. These limits only stop a test that hangs.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 20_000 });
 // jsdom has no object URLs.
 URL.createObjectURL = (blob) => `blob:${(blob as Blob).size}`;
 URL.revokeObjectURL = () => {};
