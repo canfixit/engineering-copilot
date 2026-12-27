@@ -69,8 +69,10 @@ test("the four charts draw both runs, each from its own files", async () => {
   // The last upper face, at x/c 0.99995.
   expect([last(CP, "Reference"), last(CP, "Other")]).toEqual([0.21479937049288889, 0.1986575870942222]);
   expect([last(YPLUS, "Reference"), last(YPLUS, "Other")]).toEqual([39.8732518493, 33.7951884557]);
-  // Each file is read once for both of its charts.
-  expect(requests.filter((r) => /content$/.test(r)).sort()).toEqual(Object.keys(FILES).map((f) => `GET /api/v1${f}`).sort());
+  // Each file is read once for both of its charts. The fields beside them read their own images.
+  const images = [file(archived0, "pressure-aoa0.png"), file(archived5, "pressure-aoa5.png")];
+  const read = requests.filter((r) => r.endsWith("/content") && !images.some((i) => r.endsWith(i)));
+  expect(read.sort()).toEqual(Object.keys(FILES).map((f) => `GET /api/v1${f}`).sort());
 });
 
 test("each chart says which runs it draws, and from which files", async () => {
