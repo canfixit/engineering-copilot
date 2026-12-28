@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // The proposals of one case: a new draft, all that were made before, and one of them in full.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { type Case, type CaseRecords, createProposal, type Execution, loadProposals, type Proposal, type Template } from "../api/client";
 import { at, entriesAt, numberAt, textAt, time, words } from "../format";
-import { chosenIn, type Choice, parametersOf, templateOf, type Understood, written } from "../template";
+import { chosenIn, type Choice, identityOf, parametersOf, templateOf, type Understood, written } from "../template";
 import { type Intent, useIntent } from "../useIntent";
 import { type Resource, useCurrent } from "../useResource";
-import { IntentForm, isOpen, NOT_CURRENT, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
+import { CheckField, IntentForm, isOpen, NOT_CURRENT, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
 import { Assistant } from "./Copilot";
 import { actOnAttempt, type AttemptAct, AttemptActed, Attempts } from "./Attempts";
 import { act, type Act, Acted, Approved, CheckDraft, ConfigurationReview, Decide, Issues } from "./Review";
@@ -131,6 +131,27 @@ export function Proposals({ item, templates, listsCurrent, records, recordsCurre
   );
 }
 
+/** What a changed template changed about a form, or null if everything in it still means the same. */
+function changesOf(
+  before: Understood, now: Understood, values: Partial<Record<string, string>>, kept: Partial<Record<string, string>>,
+): string | null {
+  if (!before.choices.some(({ name }) => values[name])) return null;
+  const labels = (of: Choice[]) => of.map(({ label }) => label.toLowerCase()).join(", ");
+  const lost = before.choices.filter(({ name }) => values[name] && kept[name] === undefined);
+  const defaults = now.choices.filter(({ name, unit, fallback }) => {
+    const old = before.choices.find((choice) => choice.name === name);
+    return !values[name] && (old?.unit !== unit || old?.fallback !== fallback);
+  });
+  const { version, definition_sha256 } = before.template;
+  const same = now.template.version === version && now.template.definition_sha256 === definition_sha256;
+  if (lost.length === 0 && defaults.length === 0 && same) return null;
+  return [
+    lost.length > 0 && `No longer offered, so not chosen any more: ${labels(lost)}.`,
+    defaults.length > 0 && `Another default: ${labels(defaults)}.`,
+    !same && "It has another version or definition.",
+  ].filter(Boolean).join(" ");
+}
+
 function NewProposal({ item, template: understood, sent, state, current, unassisted, onSubmit }: {
   item: Case;
   template: Understood;
@@ -142,15 +163,29 @@ function NewProposal({ item, template: understood, sent, state, current, unassis
   onSubmit: (body: Body) => void;
 }) {
   const { template, choices } = understood;
+  const identity = identityOf(understood);
+  // The fields hold positions, which mean something only in the choices that they were made from.
+  const [basis, setBasis] = useState(understood);
+  /** What a person has to look at again, because it no longer is what was chosen or left to the API. */
+  const [changes, setChanges] = useState<string | null>(null);
   const before = sent ? chosenIn(choices, sent.parameters) : {};
   const { values, field, change, ready } = useFields<string>(
-    { ...Object.fromEntries(choices.map(({ name }) => [name, before[name] ?? ""])), request: sent?.original_request ?? "" },
+    { ...Object.fromEntries(choices.map(({ name }) => [name, before[name] ?? ""])), request: sent?.original_request ?? "", template: "" },
     (all) => ({
       ...Object.fromEntries(choices.map(({ name, label, required }) =>
         [name, required && !all[name] ? `Choose a value for ${label.toLowerCase()}.` : undefined])),
       request: textProblem(all.request ?? "", "text"),
+      template: changes !== null && all.template !== identity ? "Look at the choices and defaults, and confirm it here." : undefined,
     }),
   );
+  if (identity !== identityOf(basis)) {
+    // Before anything is shown or sent: the same values at their new places, and nothing in place of the others.
+    const kept = chosenIn(choices, parametersOf(basis.choices, values));
+    const found = changesOf(basis, understood, values, kept);
+    change(Object.fromEntries(choices.map(({ name }) => [name, kept[name] ?? ""])));
+    if (found !== null) setChanges(changes === null || changes.includes(found) ? changes ?? found : `${changes} ${found}`);
+    setBasis(understood);
+  }
   const request = values.request ?? "";
   return (
     <>
@@ -182,6 +217,11 @@ function NewProposal({ item, template: understood, sent, state, current, unassis
             />
           ))}
         </div>
+        {changes !== null && (
+          <CheckField of={field("template")} value={identity}>
+            The template changed while this form was open. {changes} I have looked at every choice and default again.
+          </CheckField>
+        )}
         <TextField
           label="Original request" of={field("request")} optional lines={4}
           hint="Kept word for word, for the record. Nothing reads it: only the parameters above count."

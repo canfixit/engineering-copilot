@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The offline assistant next to recorded runs: what it quotes, against the API's own answers, with the
-// pointer on a desktop and with the keyboard alone on a phone. It may ask nobody and keep nothing.
+// pointer and with the keyboard alone, each on a desktop and on a phone. It may ask nobody and keep nothing.
 import type { Assessment, Comparison } from "../../src/api/client";
 import { accessible, type Browser, check, is, number, sleep } from "./browser.ts";
 
@@ -20,7 +20,7 @@ const said = (browser: Browser): Promise<Said> => browser.run((query) => {
 export type Question = { label: string; address: string; asks: string; right: (said: Said) => boolean };
 
 export async function explained(browser: Browser, { label, address, asks, right }: Question): Promise<void> {
-  for (const [width, how] of [[1440, "pointer"], [390, "keyboard"]] as const) {
+  for (const [width, how] of [[1440, "pointer"], [1440, "keyboard"], [390, "keyboard"], [390, "pointer"]] as const) {
     const what = `assistant, ${label}, ${width} px, ${how}`;
     const operate = async (name: string) => {
       if (how === "pointer") { await browser.click(name, PANEL); return; }
@@ -58,7 +58,7 @@ export async function explained(browser: Browser, { label, address, asks, right 
         return left < 0 || end > innerWidth;
       })], PANEL), [false, false, false]);
     await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
-    await browser.screenshot(`assistant-${label.replaceAll(" ", "-")}-${width}`, 900, width);
+    await browser.screenshot(`assistant-${label.replaceAll(" ", "-")}-${width}-${how}`, 900, width);
     is(`${what}: it asked nobody, and kept nothing`, [browser.asked.slice(from).filter((r) => r.path !== "/health/ready").map((r) => r.url),
       await browser.run(() => [localStorage.length, sessionStorage.length, document.cookie, location.href.includes("canary")])], [[], [0, 0, "", false]]);
     if (!address.includes("view=compare")) continue;

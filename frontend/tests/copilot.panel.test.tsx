@@ -271,6 +271,71 @@ test("a template that is another one after a refresh takes the suggestion with i
   expect(await form("New proposal")).toBeTruthy();
 });
 
+/** The template of the case after a refresh, with other choices for some parameters. */
+async function refreshedWith(answers: ReturnType<typeof withWorkflow>, parameters: object, more: object = {}) {
+  Object.assign(template(answers).parameters, parameters);
+  Object.assign(template(answers), more);
+  await refresh();
+  await waitFor(() => { expect(screen.queryByText(/The records are being read/)).toBeNull(); });
+}
+const ANGLE = { unit: "deg", required: true };
+const ownWords = async () => (await form("New proposal")).getByRole<HTMLTextAreaElement>("textbox", { name: /Original request/ });
+/** What a click on "Save as draft" sends now, or nothing. */
+async function saved(): Promise<unknown> {
+  await userEvent.click(button("Save as draft"));
+  return writes.map(({ body }) => (JSON.parse(body) as { parameters: unknown }).parameters);
+}
+
+test("a choice that was put in the form keeps its value, and not its place in the list, through a refresh", async () => {
+  const { answers } = await start();
+  answers["POST /proposals"] = "pending";
+  fireEvent.change(await ownWords(), { target: { value: "My own words" } });
+  await request("0 degrees");
+  await usable();
+  await userEvent.click(button("Use in proposal"));
+  await refreshedWith(answers, { angle_of_attack: { ...ANGLE, supported: [5, 0] } });
+  expect(await chosen()).toMatchObject({ angle: "0°" });
+  expect((await ownWords()).value).toBe("My own words");
+  expect(await saved()).toEqual([{ angle_of_attack: { value: 0, unit: "deg" } }]);
+  expect(JSON.parse(writes[0]?.body ?? "")).toMatchObject({ original_request: "My own words" });
+});
+
+test.each<[string, object, object, object, object]>([
+  ["a value is no longer offered", { density: { unit: "kg/m^3", required: false, supported: [1.2], default: 1.2 } }, {},
+    { angle: "5°", density: "" }, { angle_of_attack: { value: 5, unit: "deg" } }],
+  ["a value has another unit", { density: { unit: "g/m^3", required: false, supported: [1.225], default: 1.225 } }, {},
+    { angle: "5°", density: "" }, { angle_of_attack: { value: 5, unit: "deg" } }],
+  ["a default that was left to the API is another one",
+    { freestream_velocity: { unit: "m/s", required: false, supported: [30, 40], default: 40 } }, {},
+    { angle: "5°", density: "1.225 kg/m³" }, { angle_of_attack: { value: 5, unit: "deg" }, density: { value: 1.225, unit: "kg/m^3" } }],
+  ["the definition is another one", {}, { definition_sha256: "0".repeat(64) },
+    { angle: "5°", density: "1.225 kg/m³" }, { angle_of_attack: { value: 5, unit: "deg" }, density: { value: 1.225, unit: "kg/m^3" } }],
+])("if %s after a refresh, nothing is saved until a person has looked again", async (_, parameters, more, now, sent) => {
+  const { answers } = await start();
+  answers["POST /proposals"] = "pending";
+  fireEvent.change(await ownWords(), { target: { value: "My own words" } });
+  await request("5 degrees, density 1.225 kg/m3");
+  await usable();
+  await userEvent.click(button("Use in proposal"));
+  await refreshedWith(answers, parameters, more);
+  expect(await chosen()).toMatchObject(now);
+  expect((await ownWords()).value).toBe("My own words");
+  expect(await saved()).toEqual([]);
+  const proposal = await form("New proposal");
+  expect(proposal.getByText(/^Look at the choices and defaults/)).toBeTruthy();
+  await userEvent.click(proposal.getByRole("checkbox", { name: /template changed/ }));
+  expect(await saved()).toEqual([sent]);
+});
+
+test("a form in which nothing is chosen has nothing to look at again", async () => {
+  const { answers } = await start();
+  answers["POST /proposals"] = "pending";
+  await refreshedWith(answers, { angle_of_attack: { ...ANGLE, supported: [5] } });
+  expect(screen.queryByRole("checkbox", { name: /template changed/ })).toBeNull();
+  await pick(/Angle of attack/, "5°");
+  expect(await saved()).toEqual([{ angle_of_attack: { value: 5, unit: "deg" } }]);
+});
+
 test.each<[string, string]>([
   ["the case", `/cases/${EMPTY_CASE.id}/revisions?limit=100&offset=0`],
   ["the proposals", proposalsOf(EMPTY_CASE.id)],

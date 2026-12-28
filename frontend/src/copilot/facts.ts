@@ -5,7 +5,7 @@
 // Pure, and for the page only. No provider and no interpreter ever gets a record or a fact.
 import type { Artifact, Assessment, Comparison, Revision, Run } from "../api/client";
 import { at, exact, MISSING, words } from "../format";
-import { isId, isObject, isSha256, isText } from "../shape";
+import { type Check, exactly, isId, isObject, isSha256, isText, orNull, shaped } from "../shape";
 import type { Understood } from "../template";
 import type { Topic } from "./contract";
 
@@ -33,6 +33,8 @@ export type Views = Readonly<Record<Topic, () => Projection>>;
 
 /** Undefined is what could not be read. An assessment that does not exist is null. */
 export type RunRecords = {
+  /** The case that is shown, which a run itself does not name. */
+  caseId: string | null;
   run: Run;
   revision: Revision | undefined;
   assessment: Assessment | null | undefined;
@@ -56,7 +58,17 @@ const safely = (current: boolean, project: () => Projection) => (): Projection =
 const never = (reason: string) => (): Projection => ({ state: "unavailable", reason });
 
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const oneOf = (value: unknown, ...known: string[]) => isText(value) && known.includes(value);
+const isStated: Check = (value) => isText(value) && value.trim() !== "";
+const isCount: Check = (value) => Number.isSafeInteger(value) && (value as number) > 0;
+const isBoolean: Check = (value) => typeof value === "boolean";
+const isVector: Check = (value) => Array.isArray(value) && value.length === 3 && value.every(isNumber);
+const isDirection: Check = (value) => isVector(value) && (value as number[]).some((part) => part !== 0);
+const oneOf = (...known: string[]): Check => (value) => isText(value) && known.includes(value);
+const all = (names: readonly string[], check: Check) => shaped(Object.fromEntries(names.map((name) => [name, check])));
+const optional = (check: Check): Check => (value) => value === null || value === undefined || check(value);
+const isUnique = (values: unknown[]) => new Set(values).size === values.length;
+/** The same texts, in any order. */
+const sameTexts = (a: string[], b: string[]) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 const STATE = /(?:origin|status|numerical_convergence)$/;
 
 /** A "?" after the path marks what can be missing. Anything else that is missing is damage. */
@@ -90,13 +102,35 @@ const CONFIGURATION: Row[] = [
   ["Turbulence model", "configuration.solver.turbulence_model"],
 ];
 
-/** The run with its own configuration. */
-function checkedRun({ run, revision }: RunRecords): { revision: Revision; source: { runId: string; configurationSha256: string } } {
-  need(isId(run.id) && oneOf(run.origin, "archived", "executed", "synthetic") &&
-    oneOf(run.status, "QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"));
+const isRun = shaped({
+  id: isId, revision_id: isId, origin: oneOf("archived", "executed", "synthetic"), execution_id: orNull(isId),
+  archive_reference: orNull(isStated), status: oneOf("QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"),
+  exit_code: orNull(Number.isSafeInteger), failure: orNull(isStated), solver_name: isStated, solver_version: isStated,
+});
+/** What a revision states twice, in a column and in its configuration, with the unit of both. */
+const REPEATED: [column: keyof Revision, path: string, unit?: string][] = [
+  ["angle_of_attack_deg", "physical.angle_of_attack", "deg"], ["freestream_velocity_m_s", "physical.freestream_velocity", "m/s"],
+  ["density_kg_m3", "physical.density", "kg/m^3"], ["kinematic_viscosity_m2_s", "physical.kinematic_viscosity", "m^2/s"],
+  ["chord_m", "physical.chord", "m"], ["span_m", "physical.span", "m"], ["reference_area_m2", "derived.reference_area"],
+  ["reynolds_number", "derived.reynolds_number"], ["mesh_cells", "mesh.cells"],
+];
+const isRevision: Check = (value) => shaped({
+  id: isId, revision_number: isCount, configuration_sha256: isSha256, configuration: shaped({
+    derived: all(["lift_direction", "drag_direction"], isDirection), mesh: shaped({ variant: isStated }),
+    solver: shaped({ turbulence_model: isStated }),
+  }),
+})(value) && REPEATED.every(([column, path, unit]) => {
+  const [stated, own] = [at(value, column), at(value, "configuration", ...path.split("."))];
+  return isNumber(stated) && (unit === undefined ? own === stated : at(own, "value") === stated && at(own, "unit") === unit);
+});
+
+/** The run with its own configuration, both of the case that is shown. */
+function checkedRun({ caseId, run, revision }: RunRecords): { revision: Revision; source: { runId: string; configurationSha256: string } } {
+  need(isId(caseId) && isRun(run) && (run.origin === "archived") === (run.execution_id === null));
   need(run.status !== "COMPLETED" || (run.exit_code === 0 && run.failure === null));
-  need(revision !== undefined && revision.id === run.revision_id && isSha256(revision.configuration_sha256),
+  need(revision !== undefined && revision.id === run.revision_id && revision.case_id === caseId,
     "The configuration of this run is not in its case.");
+  need(isRevision(revision));
   return { revision, source: { runId: run.id, configurationSha256: revision.configuration_sha256 } };
 }
 
@@ -141,18 +175,44 @@ const MOMENT: Row[] = [
 /** The names of values in a warning, by its place among the warnings. */
 const WARNED: [string, string][] = [["cp_min", "lowest Cp"], ["x_over_c", "its place, x/c"], ["yplus", "y+ there"]];
 
+const isWarning = shaped({ message: isStated, values: optional(all(WARNED.map(([name]) => name), isNumber)) });
+const isAssessment = shaped({
+  id: isId, run_id: isId, method_version: isStated, physical_validation_status: exactly("not_validated"),
+  numerical_convergence: oneOf("converged", "not_converged", "not_assessable"),
+  reasons: (value) => Array.isArray(value) && value.every(isStated),
+  warnings: (value) => Array.isArray(value) && value.every(isWarning),
+  criteria: shaped({ window: isCount, limits: all(WINDOW, isNumber) }),
+  stable_from_iteration: orNull(isCount), final_window: orNull(all(WINDOW, isNumber)),
+  ...Object.fromEntries(["cl", "cd", "yplus_min", "yplus_mean", "yplus_max"].map((name) => [name, orNull(isNumber)])),
+  pressure_integration: orNull(shaped({ agrees: isBoolean })),
+  surface: orNull(all(["upper", "lower"], all(["Cp_min", "xc_at_min", "faces_below_30"], isNumber))),
+  // A part that is missing is left out below, with all of the moment. A part in another form is damage.
+  pitching_moment: orNull(shaped({
+    angle: optional(isNumber), centre: optional(isVector), convention: optional(isStated),
+    openfoam: optional(shaped({ CmPitch: optional(isNumber), axis: optional(isDirection) })),
+  })),
+});
+
+/** The run's own assessment, or null if it was never assessed. */
+function checkedAssessment({ run, revision, assessment }: RunRecords): Assessment | null {
+  need(assessment !== undefined, "The assessment could not be read, or is still being read.");
+  if (assessment === null) return null;
+  need(isAssessment(assessment) && assessment.run_id === run.id);
+  const { numerical_convergence: convergence, cl, cd, pitching_moment } = assessment;
+  need(convergence === "converged"
+    ? run.status === "COMPLETED" && cl !== null && cd !== null && assessment.stable_from_iteration !== null && assessment.final_window !== null
+    : convergence !== "not_assessable" || (cl === null && cd === null));
+  // A moment is about the angle of this run, and is accepted only if the independent one agrees.
+  const [angle, agrees] = [at(pitching_moment, "angle") ?? null, at(pitching_moment, "agrees") ?? true];
+  need((angle === null || angle === revision?.angle_of_attack_deg) && agrees === true);
+  return assessment;
+}
+
 function assessmentFacts(of: RunRecords): Projection {
   const { revision, source: ofRun } = checkedRun(of);
-  const { assessment, run } = of;
-  need(assessment !== undefined, "The assessment could not be read.");
+  const assessment = checkedAssessment(of);
   need(assessment !== null, "This run has not been assessed.");
-  const { id, run_id, method_version, numerical_convergence: convergence, cl, cd, pitching_moment: moment, warnings, reasons } = assessment;
-  const converged = convergence === "converged";
-  need(isId(id) && run_id === run.id && Array.isArray(warnings) && Array.isArray(reasons) &&
-    oneOf(convergence, "converged", "not_converged", "not_assessable") && oneOf(assessment.physical_validation_status, "not_validated"));
-  need(converged
-    ? run.status === "COMPLETED" && isNumber(cl) && isNumber(cd) && assessment.stable_from_iteration !== null && isObject(assessment.final_window)
-    : convergence !== "not_assessable" || (cl === null && cd === null));
+  const { id, method_version, pitching_moment: moment, warnings, reasons } = assessment;
   const source = { ...ofRun, assessmentId: id, methodVersion: method_version };
   const own = (rows: Row[]) => quote(assessment, "assessment.", source, rows);
   const hidden = notShown(of, assessment);
@@ -190,16 +250,34 @@ function assessmentFacts(of: RunRecords): Projection {
   };
 }
 
+const isArtifact = shaped({
+  id: isId, name: isStated, artifact_type: isStated, availability: oneOf("available", "unavailable"),
+  sha256: orNull(isSha256), unavailable_reason: orNull(isStated), assessment_id: orNull(isId),
+});
+
+/** The run's own files, and of no other assessment than its own. */
+function checkedArtifacts(of: RunRecords): Artifact[] {
+  const { run, artifacts } = of;
+  need(artifacts !== undefined, "The list of evidence could not be read, or is still being read.");
+  need(artifacts.every((artifact) => isArtifact(artifact) && artifact.run_id === run.id &&
+    (artifact.availability === "unavailable" || (artifact.sha256 !== null && artifact.unavailable_reason === null))));
+  need(isUnique(artifacts.map(({ id }) => id)));
+  const cited = artifacts.flatMap(({ assessment_id }) => assessment_id ?? []);
+  if (cited.length > 0) {
+    const own = checkedAssessment(of)?.id;
+    need(cited.every((id) => id === own));
+  }
+  return artifacts;
+}
+
 function evidenceFacts(of: RunRecords): Projection {
   const { source } = checkedRun(of);
-  need(of.artifacts !== undefined, "The list of evidence could not be read.");
-  need(of.artifacts.length > 0, "No evidence is recorded for this run.");
+  const artifacts = checkedArtifacts(of);
+  need(artifacts.length > 0, "No evidence is recorded for this run.");
   return {
     state: "available",
-    facts: of.artifacts.map((artifact, i) => {
-      const { id, run_id, sha256, name, artifact_type, availability, unavailable_reason, assessment_id } = artifact;
-      need(isId(id) && run_id === of.run.id && isText(name) && isText(artifact_type) &&
-        (sha256 === null || isSha256(sha256)) && oneOf(availability, "available", "unavailable"));
+    facts: artifacts.map((artifact, i) => {
+      const { id, sha256, name, artifact_type, availability, unavailable_reason, assessment_id } = artifact;
       return {
         label: words(artifact_type),
         value: [`${name}. ${words(availability)}.`, unavailable_reason, sha256 === null ? "No hash is recorded." : null].filter(Boolean).join(" "),
@@ -212,28 +290,70 @@ function evidenceFacts(of: RunRecords): Projection {
   };
 }
 
-const NAME = "[a-z][a-z_]*"; // No digit, so no value.
-/** What the reasons of backend/app/domain/comparison.py say about one run, without their details. */
-const REASONS: [RegExp, string][] = [
-  [/^the result is synthetic test data, not CFD$/, "synthetic_test_data"],
-  [/^execution status is /, "execution_not_completed"], [/^solver exit code is /, "solver_exit_code_not_zero"],
-  [/^no assessment is recorded$/, "not_assessed"], [/^force coefficients are incomplete$/, "coefficients_incomplete"],
-  [/^numerical convergence is not_converged /, "not_converged"], [/^numerical convergence is not_assessable /, "not_assessable"],
-  [new RegExp(`^(required evidence is unavailable): (${NAME})$`), "required_evidence_unavailable"],
-  [/^Evidence [a-z]/, "evidence_not_readable"],
+// The names of backend/app/domain/comparison.py and app/services/results.py. Any other text of the API
+// is said to be another reason, because it can hold values of a run or an instruction.
+const CHECKS = [
+  "same_template", "same_solver", "same_solver_settings", "same_reference_quantities", "same_mesh_definition",
+  "same_boundary_conditions", "same_assessment_method", "same_mesh_files", "only_flow_direction_differs",
 ];
-const CHECK = new RegExp(`^Runs are not comparable: (${NAME}) failed(?: \\([^]*\\))?$`);
+const EVIDENCE = ["residual_force_history", "wall_data", "assessment_summary", "input_manifest", "provenance"];
+const CHECK = new RegExp(`^Runs are not comparable: (${CHECKS.join("|")}) failed(?: \\([^]*\\))?$`);
+const OTHER = "other_reason";
+type Compared = Comparison["runs"][number];
+/** What a reason says about one run, without its details, and whether the records agree with it. */
+const REASONS: [RegExp, category: string, holds: (run: Run, of: Compared) => boolean][] = [
+  [/^the result is synthetic test data, not CFD$/, "synthetic_test_data", ({ origin }) => origin === "synthetic"],
+  [/^execution status is /, "execution_not_completed", ({ status }) => status !== "COMPLETED"],
+  [/^solver exit code is /, "solver_exit_code_not_zero", ({ exit_code }) => exit_code !== 0],
+  [/^no assessment is recorded$/, "not_assessed", (_, of) => of.numerical_convergence === null],
+  [/^force coefficients are incomplete$/, "coefficients_incomplete", (_, of) => of.numerical_convergence === "converged"],
+  [/^numerical convergence is not_converged /, "not_converged", (_, of) => of.numerical_convergence === "not_converged"],
+  [/^numerical convergence is not_assessable /, "not_assessable", (_, of) => of.numerical_convergence === "not_assessable"],
+  ...EVIDENCE.map((kind): [RegExp, string, () => boolean] =>
+    [new RegExp(`^required evidence is unavailable: ${kind}$`), `required_evidence_unavailable: ${kind}`, () => true]),
+  [/^Evidence [a-z]/, "evidence_not_readable", () => true],
+];
+
+const isAnswer = shaped({
+  status: oneOf("compared", "withheld"),
+  reasons: (value) => Array.isArray(value) && value.every(isStated),
+  compatibility: (value) => Array.isArray(value) && value.length > 0 &&
+    value.every(shaped({ check: isStated, passed: isBoolean, detail: orNull(isText) })),
+  warnings: (value) => Array.isArray(value) && value.every(shaped({ warning: isWarning, run_ids: Array.isArray })),
+  runs: (value) => Array.isArray(value) && value.length === 2 && value.every(shaped({
+    cl: orNull(isNumber), cd: orNull(isNumber),
+    evidence: (list) => Array.isArray(list) && list.every(shaped({ artifact_id: isId, name: isStated, sha256: orNull(isSha256) })),
+  })),
+});
+
+/** One run of the answer, if everything that the answer says about it is also in the loaded records. */
+function checkedSide(role: Role, side: RunRecords, answer: Comparison) {
+  const found = answer.runs[role === "reference" ? 0 : 1];
+  const { revision, source } = checkedRun(side);
+  const [assessment, artifacts, { run }] = [checkedAssessment(side), checkedArtifacts(side), side];
+  need(found?.role === role && shaped({
+    run_id: exactly(run.id), origin: exactly(run.origin), archive_reference: exactly(run.archive_reference),
+    execution_status: exactly(run.status), case_id: exactly(side.caseId), revision_id: exactly(revision.id),
+    revision_number: exactly(revision.revision_number), configuration_sha256: exactly(revision.configuration_sha256),
+    reynolds_number: exactly(revision.reynolds_number), angle_of_attack_deg: exactly(revision.angle_of_attack_deg),
+    numerical_convergence: exactly(assessment?.numerical_convergence ?? null),
+    physical_validation_status: exactly(assessment?.physical_validation_status ?? null),
+  })(found));
+  // The API lists every file of these kinds, available or not.
+  const listed = artifacts.filter(({ artifact_type }) => EVIDENCE.includes(artifact_type));
+  const files = (of: { id: string; name: string; sha256: string | null }[]) => of.map(({ id, name, sha256 }) => JSON.stringify([id, name, sha256]));
+  need(sameTexts(files(listed), files(found.evidence.map(({ artifact_id, ...file }) => ({ id: artifact_id, ...file })))));
+  return { role, run, found, revision, assessment, listed, source };
+}
 
 function comparisonFacts(sides: Record<Role, RunRecords>, answer: Comparison): Projection {
   const pair = { reference: sides.reference.run.id, other: sides.other.run.id };
+  need(isAnswer(answer) && pair.reference !== pair.other);
   const { status, runs, reasons, compatibility, differences, warnings } = answer;
-  need(runs.length === 2 && pair.reference !== pair.other && compatibility.length > 0 && reasons.every(isText));
-  const both = (["reference", "other"] as const).map((role, i) => {
-    const [side, found] = [sides[role], runs[i]];
-    const { revision, source } = checkedRun(side);
-    need(found?.role === role && found.run_id === side.run.id && found.revision_id === revision.id &&
-      found.configuration_sha256 === revision.configuration_sha256 && found.origin === side.run.origin && found.execution_status === side.run.status);
-    return { role, found, revision, source: { ...source, pair: { ...pair, role } } };
+  need(isUnique(compatibility.map(({ check }) => check)));
+  const both = (["reference", "other"] as const).map((role) => {
+    const side = checkedSide(role, sides[role], answer);
+    return { ...side, source: { ...side.source, pair: { ...pair, role } } };
   });
   if (status === "withheld") {
     need(differences === null && reasons.length > 0 && runs.every(({ cl, cd }) => cl === null && cd === null));
@@ -243,32 +363,40 @@ function comparisonFacts(sides: Record<Role, RunRecords>, answer: Comparison): P
         ...reasons.map((reason, i): WithheldReason => {
           const path = `reasons[${i}]`;
           const check = CHECK.exec(reason)?.[1];
-          if (check !== undefined) return { category: `check_failed: ${check}`, source: { path, pair } };
-          for (const { role, found, source } of both) {
+          if (check !== undefined) {
+            need(compatibility.some((one) => one.check === check && !one.passed));
+            return { category: `check_failed: ${check}`, source: { path, pair } };
+          }
+          for (const { role, run, found, source } of both) {
             const start = `${role} run ${found.archive_reference ?? found.run_id}: `;
             if (!reason.startsWith(start)) continue;
-            for (const [pattern, category] of REASONS) {
-              const [match, , kind] = pattern.exec(reason.slice(start.length)) ?? [];
-              if (match !== undefined) return { category: kind === undefined ? category : `${category}: ${kind}`, source: { ...source, path } };
-            }
-            return { category: "other_reason", source: { ...source, path } };
+            const known = REASONS.find(([pattern]) => pattern.test(reason.slice(start.length)));
+            need(known === undefined || known[2](run, found));
+            return { category: known?.[1] ?? OTHER, source: { ...source, path } };
           }
-          return { category: "other_reason", source: { path, pair } };
+          return { category: OTHER, source: { path, pair } };
         }),
         ...compatibility.flatMap(({ check, passed }, i) => passed ? [] :
-          [{ category: new RegExp(`^${NAME}$`).test(check) ? `check_failed: ${check}` : "other_reason", source: { path: `compatibility[${i}]`, pair } }]),
+          [{ category: CHECKS.includes(check) ? `check_failed: ${check}` : OTHER, source: { path: `compatibility[${i}]`, pair } }]),
       ],
     };
   }
-  need(oneOf(status, "compared") && reasons.length === 0 && differences !== null && compatibility.every(({ passed }) => passed));
-  need(runs.every((run) => run.origin !== "synthetic" && run.execution_status === "COMPLETED" &&
-    run.numerical_convergence === "converged" && run.evidence.length > 0));
+  need(reasons.length === 0 && differences !== null && sameTexts(compatibility.map(({ check }) => check), CHECKS) &&
+    compatibility.every(({ passed }) => passed));
+  for (const { role, run, assessment, listed, found } of both) {
+    need(run.origin !== "synthetic" && run.status === "COMPLETED" && assessment?.numerical_convergence === "converged");
+    need(found.cl === assessment.cl && found.cd === assessment.cd);
+    need(EVIDENCE.every((kind) => listed.some((file) => file.artifact_type === kind && file.availability === "available")));
+    // Every limitation of the run is in the answer, and no other is said to be about it.
+    const own = warnings.filter(({ run_ids }) => run_ids.includes(pair[role])).map(({ warning }) => JSON.stringify(warning.message));
+    need(sameTexts(own, assessment.warnings.map((warning) => JSON.stringify(at(warning, "message")))));
+  }
   const changes = (["cl", "cd"] as const).flatMap((key) => {
     const { reference, other, absolute_difference: change, relative_difference: ratio, relative_difference_note: note } = differences[key];
     const name = key === "cl" ? "Cl" : "Cd";
     need(isNumber(reference) && isNumber(other) && isNumber(change) && reference === runs[0]?.[key] && other === runs[1]?.[key]);
-    // The sign has to be that of the other run minus the reference.
-    need(change === 0 ? other === reference : change > 0 === other > reference);
+    // The sign has to be that of the other run minus the reference. Equal values have no difference.
+    need(change > 0 === other > reference && change < 0 === other < reference);
     need(ratio === null ? isText(note) && note.trim() !== "" : isNumber(ratio) && Math.sign(ratio) === Math.sign(change) && note === null);
     const of = (role: Role) => quote(answer, "", both[role === "other" ? 1 : 0]?.source ?? { pair }, [[`${name}, ${role} run`, `differences.${key}.${role}`]]);
     return [...of("reference"), ...of("other"), ...quote(answer, "", { pair }, [

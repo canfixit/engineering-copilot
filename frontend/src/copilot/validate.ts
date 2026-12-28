@@ -3,7 +3,7 @@
 // when it is read here, and if every value in it is one that the API's template offers.
 import type { Parameters } from "../api/client";
 import { isObject, isSha256 } from "../shape";
-import { type Choice, chosenIn, parametersOf, type Refused, type Understood } from "../template";
+import { type Choice, chosenIn, identityOf, parametersOf, type Refused, type Understood } from "../template";
 import { LIMITS, type Outcome, type Provider } from "./contract";
 import { decimal, quantity, read, UNITS } from "./grammar";
 
@@ -28,8 +28,7 @@ export function offerOf(caseId: string, { template, choices }: Understood): Offe
       unit === UNITS[name] && new Set(supported).size === supported.length &&
       (fallback === undefined || supported.includes(fallback)));
   if (!usable) return { problem: "The assistant does not understand the choices of this template. The form still offers them." };
-  const { id, key, version, definition_sha256, capabilities } = template;
-  return { template, choices, pin: JSON.stringify([caseId, id, key, version, definition_sha256, capabilities, choices]) };
+  return { template, choices, pin: JSON.stringify([caseId, identityOf({ template, choices })]) };
 }
 
 /** Equal in every key, type and value. */
@@ -54,10 +53,16 @@ function repeatsKey(json: string): boolean {
   return false;
 }
 
+/** `JSON.parse` rounds, so 9.0000000000000001 would become the integer 9. Only plain digits are taken. */
+function hasOtherNumber(json: string): boolean {
+  const numbers = json.replace(/"(?:[^"\\]|\\.)*"/g, "").match(/[-\d][-+.\dEe]*/g) ?? [];
+  return !numbers.every((number) => /^(?:0|[1-9]\d{0,8})$/.test(number));
+}
+
 function decoded(reply: unknown): unknown {
   if (typeof reply !== "string" || bytes(reply) > LIMITS.output) return undefined;
   try {
-    return repeatsKey(reply) ? undefined : JSON.parse(reply);
+    return repeatsKey(reply) || hasOtherNumber(reply) ? undefined : JSON.parse(reply);
   } catch {
     return undefined;
   }
@@ -73,7 +78,7 @@ function indexIn({ unit, supported }: Choice, written: string): number {
 /** For the fields of the form, which hold positions: every choice, with "" for one that is not stated. */
 export function transferOf(choices: Choice[], parameters: Parameters): Record<string, string> | null {
   const chosen = chosenIn(choices, parameters);
-  // Looking up a position ignores the unit. Going back puts the template's own in, and shows any difference.
+  // Going back shows whatever has no position: another value, another unit or another field.
   if (!same(parametersOf(choices, chosen), parameters)) return null;
   return Object.fromEntries(choices.map(({ name }) => [name, chosen[name] ?? ""]));
 }

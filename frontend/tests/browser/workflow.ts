@@ -351,16 +351,20 @@ async function assisted(browser: Browser, project: Project, main: Case): Promise
   const choices = () => browser.run((query) =>
     [...document.querySelectorAll<HTMLSelectElement>(`${query} select`)].flatMap((s) => s.value ? [s.selectedOptions[0]?.text] : []), form("New proposal"));
   const failedAt = failures;
+  let opened = from;
   await unchanged("the assistant, up to the choices in the form", async () => {
     for (const [width, how, request, before, after] of [
       [1440, "pointer", "five degrees at 30 metres per second", [], ["5°", "30 m/s"]],
       [390, "keyboard", "0 degrees", ["5°", "30 m/s"], ["0°"]],
+      [1440, "keyboard", "5 degrees at 30 m/s", ["0°"], ["5°", "30 m/s"]],
+      [390, "pointer", "0 degrees", ["5°", "30 m/s"], ["0°"]],
     ] as const) {
       const what = `assistant, ${width} px, ${how}`;
       await browser.size(width);
-      if (width === 1440) {
+      if (before.length === 0) {
         await browser.open(`${base}/?${new URLSearchParams({ view: "review", project: project.id, workflow_case: item.id })}`);
         await settled(browser);
+        opened = browser.asked.length;
         is(`${what}: closed until a person opens it`, await present(browser, `${PANEL} textarea`), false);
         await browser.says(`${PANEL} summary`, "optional", "Offline · advisory");
         await browser.click(`${PANEL} summary`, await browser.text(`${PANEL} summary`) ?? "");
@@ -394,14 +398,16 @@ async function assisted(browser: Browser, project: Project, main: Case): Promise
         is(`${what}: without a confirmation the form keeps its choices`, await choices(), before);
         await operate(browser, how, ".confirm", (await browser.text(`${PANEL} .confirm`) ?? "").trim(), " ");
       }
-      await screenshot(browser, `assistant-${width}`, PANEL, 900, width);
+      await screenshot(browser, `assistant-${width}-${how}`, PANEL, 900, width);
       await browser.size(width);
       await operate(browser, how, "button", "Use in proposal");
       await browser.says(`${PANEL} [role=status]`, "Put in the form", "Nothing was saved or checked.");
       is(`${what}: the form has what was stated, and nothing else`, await choices(), after);
     }
-    is("assistant: the page sent no request about it", browser.asked.slice(from).filter((r) =>
+    is("assistant: opening the page only read, and named nothing of a request", browser.asked.slice(from, opened).filter((r) =>
       r.method !== "GET" || /canary|degrees/.test(decodeURIComponent(r.url))).map((r) => [r.method, r.url]), []);
+    is("assistant: from then on the page asked for nothing but the state of the API", browser.asked.slice(opened).filter((r) =>
+      r.method !== "GET" || r.url !== `${base}/health/ready`).map((r) => [r.method, r.url]), []);
     is("assistant: nothing of a request is stored", await browser.run(() =>
       [localStorage.length, sessionStorage.length, document.cookie, JSON.stringify(history.state ?? null), /canary|degrees/.test(location.href)]),
       [0, 0, "", "null", false]);
