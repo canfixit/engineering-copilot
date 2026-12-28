@@ -5,6 +5,7 @@ They run here against a recorder instead of Docker, so nothing real can be made 
 """
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -160,6 +161,104 @@ class EvidenceTests(unittest.TestCase):
                 self.isolated(plan, mode)
                 self.assertFalse(self.directory.exists())
                 self.assertEqual(sorted(p.name for p in self.directory.parent.iterdir()), [])
+
+
+# The commands of docs/execution-demo.md. The database knows the executions in $PLANS, but only while
+# $COMPOSE_PROJECT_NAME is $OWNER.
+DEMO = BROWSER.replace('cat "$PLANS"', '[[ $COMPOSE_PROJECT_NAME != "${OWNER-}" ]] || cat "$PLANS"').replace(
+    'scripts/worker.sh()', 'scripts/demo.sh() { bash scripts/demo.sh "$@"; }\nscripts/worker.sh()').replace(
+    'scripts/app.sh() { :; }', 'scripts/app.sh() { [[ $1 != init ]] || echo secret > "$COMPOSE_ENV_FILES"; [[ -z "${FAIL_BUILD-}" || $1 != build ]]; }').replace(
+    'echo "$*" >>', 'echo "${COMPOSE_PROJECT_NAME-} $*" >>')
+
+
+class DemonstrationTests(unittest.TestCase):
+    """The demonstration that a person follows, pasted from its page."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        shutil.copytree(SCRIPTS, self.root/'scripts')
+        (self.root/'tmp').mkdir()
+        (self.root/'recorder').write_text(DEMO)
+        (self.root/'plans').write_text('')
+        self.executions = self.root/'evidence/executions'
+        self.executions.mkdir(parents=True)
+
+    def block(self, heading):
+        """The first block of commands under a heading."""
+        page = (SCRIPTS.parent/'docs/execution-demo.md').read_text()
+        return re.search(r'^```bash\n(.*?)^```', page.split(f'## {heading}\n')[1], re.M | re.S)[1]
+
+    def paste(self, *commands, **env):
+        """What a terminal prints, and what Docker was asked to change."""
+        record = self.root/'record'
+        record.write_text('')
+        env = {k: v for k, v in os.environ.items() if k in ('PATH', 'HOME')} | dict(
+            BASH_ENV=str(self.root/'recorder'), RECORD=str(record), PLANS=str(self.root/'plans'),
+            TMPDIR=str(self.root/'tmp')) | env
+        done = subprocess.run(['bash'], input='\n'.join(commands), env=env, cwd=self.root,
+                              capture_output=True, text=True, timeout=60)
+        return done.stdout + done.stderr, [line for line in record.read_text().splitlines() if CHANGES & set(line.split())]
+
+    def settings(self):
+        return {path.name: (path/'env').read_text() for path in (self.root/'tmp').iterdir()}
+
+    def test_a_second_start_shares_nothing_with_the_first(self):
+        self.paste(self.block('Start'))
+        (first,) = self.settings()
+        (self.root/'tmp'/first/'env').write_text('settings of the first')
+        shown, changes = self.paste(self.block('Start'), self.block('Clean up'))
+        self.assertEqual(self.settings(), {first: 'settings of the first'}, shown)
+        self.assertRegex(first, r'^ec-demo-\d+-[0-9a-f]{8}$')
+        self.assertTrue(any('down --volumes' in change for change in changes), changes)
+        self.assertEqual([change for change in changes if first in change or 'ec-demo-' not in change], [])
+
+    def test_a_terminal_that_belongs_to_a_demonstration_cannot_start_another(self):
+        shown, changes = self.paste(self.block('Start'), COMPOSE_PROJECT_NAME='ec-demo')
+        self.assertIn('Nothing was made', shown)
+        self.assertEqual((changes, self.settings()), ([], {}))
+
+    def test_only_the_attempts_of_the_demonstration_are_removed(self):
+        older = ['22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333']
+        for name in older:
+            (self.executions/name).mkdir()
+            (self.executions/name/'plan.json').write_text('plan\n')
+        fresh, stale = {}, dict(execution=older[0], second=older[1], demo=str(self.executions/older[0]))
+        for variables in fresh, stale:
+            for attempts in [], [ID], [ID, ID[:-1]+'2']:
+                with self.subTest(variables=variables, attempts=attempts):
+                    for name in attempts:  # Prepared with the commands of the page, which set no variable.
+                        (self.executions/name).mkdir()
+                        (self.executions/name/'plan.json').write_text('plan\n')
+                    (self.root/'plans').write_text(''.join(f'{name}|{PLAN}\n' for name in attempts))
+                    shown, _ = self.paste(self.block('Start'), 'export OWNER=$COMPOSE_PROJECT_NAME',
+                                          self.block('Clean up'), 'echo "left: ${COMPOSE_PROJECT_NAME-}${demo-}"', **variables)
+                    self.assertEqual(sorted(path.name for path in self.executions.iterdir()), older, shown)
+                    self.assertEqual(self.settings(), {})
+                    self.assertIn('left: \n', shown)
+
+    def test_nothing_is_removed_without_the_settings_and_database_of_a_demonstration(self):
+        self.paste(self.block('Start'))
+        (name,) = self.settings()
+        directory = self.root/'tmp'/name
+        other = self.root/'tmp/ec-demo'
+        other.mkdir()
+        (other/'env').write_text('')
+        clean = 'scripts/demo.sh clean '
+        for command, env in ((self.block('Clean up'), {}), (clean+str(other), {}), (clean+str(self.root), {}),
+                             (clean+str(directory), dict(NO_DATABASE='yes')),
+                             (f'echo /elsewhere > {directory}/root; {clean}{directory}', {})):
+            with self.subTest(command=command):
+                _, changes = self.paste(command, **env)
+                self.assertEqual([change for change in changes if ' up ' not in change], [])
+                self.assertEqual(set(self.settings()), {name, 'ec-demo'})
+
+    def test_a_failed_start_removes_what_it_made(self):
+        shown, changes = self.paste(self.block('Start'), 'echo "demo: $demo"', FAIL_BUILD='yes')
+        self.assertIn('demo: \n', shown)
+        self.assertEqual(self.settings(), {})
+        self.assertTrue(any('down --volumes' in change for change in changes), changes)
 
 
 if __name__ == '__main__':

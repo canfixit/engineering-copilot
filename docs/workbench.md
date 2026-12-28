@@ -372,17 +372,16 @@ EXECUTED_EVIDENCE=/path/to/evidence/executions scripts/test-browser.sh
 
 **The step between queued and running is a person's.** `isolated` ends there. `outcomes` sees what comes after it, but
 in attempts that the worker test made. To see one attempt from beginning to end, do the
-[demonstration with a stub](execution-demo.md) in the workbench. After its first block of commands, in the same terminal:
+[demonstration with a stub](execution-demo.md) in the workbench. After its [first command](execution-demo.md#start), in the
+same terminal:
 
 ```bash
-export WEB_PORT=8090 WEB_IMAGE_TAG=demo
-scripts/web.sh build && scripts/web.sh up
+[[ "${COMPOSE_PROJECT_NAME:?}" == ec-demo-* ]] && scripts/web.sh build && scripts/web.sh up
 ```
 
-Open `http://127.0.0.1:8090/?view=review`, and follow the page. Type the commands that it shows, and the approval, in that
-terminal. The result has to be marked **Synthetic**. Afterwards run `scripts/web.sh stop` in the same terminal, then the
-commands that clean up the demonstration, and `unset WEB_PORT WEB_IMAGE_TAG`. In another terminal, without these variables,
-`scripts/web.sh stop` would stop the workbench of your own installation.
+Open the address that it prints, choose **Review & Execute**, and follow the page. Type the commands that it shows, and the
+approval, in that terminal. The result has to be marked **Synthetic**. Afterwards use only the command under
+[Clean up](execution-demo.md#clean-up), in the same terminal. It also removes this workbench, and needs none of the IDs.
 
 ## Development
 

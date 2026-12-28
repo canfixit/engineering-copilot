@@ -38,7 +38,7 @@ remove_executions() {
     while IFS='|' read -r id plan; do
         [[ -n "$id" ]] && dir=$(execution_dir "$id") && [[ -e "$dir" || -L "$dir" ]] || continue
         if [[ -n "$plan" && ! -L "$dir" && -f "$dir/plan.json" &&
-              "$(sha256sum < "$dir/plan.json" | cut -d' ' -f1)" == "$plan" ]]; then rm -rf -- "$dir"
+              "$(sha256sum < "$dir/plan.json" | cut -d' ' -f1)" == "$plan" ]]; then rm -rf -- "$dir" || return 1
         else echo "Left alone, because it does not hold a plan of this run: ${dir#"$root"/}" >&2; fi
     done <<< "$rows"
 }
