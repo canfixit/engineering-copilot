@@ -9,6 +9,9 @@ export type Resource<T> =
   | { state: "error"; error: ApiError }
   | { state: "ready"; value: T };
 
+/** What was read, or nothing while or because it could not be. */
+export const ready = <T>(of: Resource<T>): T | undefined => of.state === "ready" ? of.value : undefined;
+
 /** Changes when the person asks for current data. */
 export const RefreshContext = createContext({ version: 0, refresh: () => {} });
 

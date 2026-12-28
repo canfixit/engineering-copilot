@@ -154,7 +154,7 @@ function NewProposal({ item, template: understood, sent, state, current, unassis
   const request = values.request ?? "";
   return (
     <>
-      <Assistant item={item} understood={understood} values={values} blocked={unassisted} onUse={change} />
+      <Assistant item={item} understood={understood} values={values} current={current} blocked={unassisted} onUse={change} />
       <IntentForm
         label="New proposal" action="Save as draft" intent={state}
         blocked={current ? undefined : NOT_CURRENT}

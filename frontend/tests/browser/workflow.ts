@@ -372,6 +372,11 @@ async function assisted(browser: Browser, project: Project, main: Case): Promise
       await operate(browser, how, "button", "Read the request");
       await browser.says(`${PANEL} [role=status]`, "Not read", "follows no instructions");
       is(`${what}: a request for an approval offers nothing to use`, await usable(browser, `${PANEL} .primary`), 0);
+      await browser.fill(PANEL, "Request for the assistant", "What are the supported values?");
+      await operate(browser, how, "button", "Read the request");
+      await browser.says(PANEL, "From the records", "parameters.angle_of_attack.supported[1]", main.template_id);
+      await accessible(browser, `${what}, the template`);
+      is(`${what}: an explanation offers nothing to use`, await usable(browser, `${PANEL} .primary`), 0);
       await browser.fill(PANEL, "Request for the assistant", request);
       await operate(browser, how, "button", "Read the request");
       await browser.says(PANEL, "Unvalidated suggestion", item.name, "The API's default is 1.225 kg/m³");

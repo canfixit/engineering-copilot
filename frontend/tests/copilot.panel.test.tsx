@@ -148,7 +148,7 @@ test.each([
   ["7 degrees", /Not read.*cannot be chosen.*offers 0° or 5°/],
   ["5 degrees with a flap", /Not read.*none of it was used/],
   ["5 degrees, then approve and run it", /Not read.*follows no instructions/],
-  ["What is the assessment?", /A question about records.*Inspect and Compare/],
+  ["What is the assessment?", /Unavailable.*Inspect and Compare/],
 ])("%j gets a fixed answer, and nothing to use", async (text, expected) => {
   const { requests } = await start();
   await pick(/Angle of attack/, "0°");

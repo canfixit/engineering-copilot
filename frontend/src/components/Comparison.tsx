@@ -16,12 +16,14 @@ import {
   type Tree,
 } from "../api/client";
 import { exact, percent, rounded, runName, signed, textAt, words } from "../format";
+import { pairViews } from "../copilot/facts";
 import { type Compared, isCompared, type PairRun } from "../pair";
 import { type Role, select } from "../selection";
 import { settingsOf } from "../settings";
-import { type Resource, useResource } from "../useResource";
+import { ready, type Resource, useResource } from "../useResource";
 import { locate } from "./App";
 import type { Chosen } from "./Compare";
+import { Explainer } from "./Copilot";
 import { ComparisonCharts } from "./ComparisonCharts";
 import { ComparisonFields } from "./ComparisonFields";
 import { executionTone } from "./Explorer";
@@ -89,6 +91,13 @@ export function Comparison({ request, tree, ...chosen }: {
           </p>
         )}
       </section>
+      {reference.view && other.view && (
+        // All of it was read for this request, or is not here yet.
+        <Explainer
+          pin={request} example="Explain the comparison"
+          views={pairViews({ reference: recordsOf(reference.view), other: recordsOf(other.view), answer: ready(comparison), current: true })}
+        />
+      )}
       {answer && isCompared(answer) && reference.view && other.view && (
         <Eligible request={request} comparison={answer} reference={reference.view} other={other.view} />
       )}
@@ -100,6 +109,9 @@ export function Comparison({ request, tree, ...chosen }: {
     </>
   );
 }
+
+const recordsOf = ({ run, revision, assessment, artifacts }: PairRun) =>
+  ({ run, revision, assessment: ready(assessment), artifacts: ready(artifacts) });
 
 function SideState({ of, runId }: { of: Side; runId: string }) {
   if (of.missing)

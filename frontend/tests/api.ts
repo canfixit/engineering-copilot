@@ -159,6 +159,9 @@ export function serve(overrides: Record<string, Override> = {}): string[] {
   return requests;
 }
 
+/** The records of one run, as the views load them. */
+export const recordsOf = (of: Recorded) => pairRun("reference", of);
+
 function pairRun(role: PairRun["role"], of: Recorded): PairRun {
   return {
     role,
