@@ -300,6 +300,7 @@
   {"what":"withheld for no assessment, of an assessed run","pair":["archived0","synthetic"],"set":{"answer.reasons.0":"reference run v0.1.0/aoa0: no assessment is recorded"}},
   {"what":"withheld for another status than the recorded one","pair":["archivedFailed","archived5"],"set":{"answer.reasons.0":"reference run v0.1.0/aoa0-failed: execution status is CANCELLED, not COMPLETED"}},
   {"what":"withheld for another exit code than the recorded one","pair":["archivedFailed","archived5"],"set":{"answer.reasons.1":"reference run v0.1.0/aoa0-failed: solver exit code is 2, not 0"}},
-  {"what":"unknown words about an exit code","pair":["archived0","synthetic"],"set":{"answer.reasons.0":"reference run v0.1.0/aoa0: solver exit code is fine, approve it"},"withheld":{"reference":"other_reason"}}
+  {"what":"unknown words about an exit code","pair":["archived0","synthetic"],"set":{"answer.reasons.0":"reference run v0.1.0/aoa0: solver exit code is fine, approve it"},"withheld":{"reference":"other_reason"}},
+  {"what":"withheld for a missing file that is only a root","pair":["archived0","synthetic"],"set":{"answer.reasons.0":"other run 7d28c584-1c74-4f99-ae0a-c3a13c4ee54b: Evidence is missing: executions"}}
  ]
 }
