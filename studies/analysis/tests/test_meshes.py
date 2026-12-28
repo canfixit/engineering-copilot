@@ -23,15 +23,17 @@ def stations(sign):
         yield [(a, sign*b+0.) for a, b in ((x, y), near, out)]
 
 
-def write_mesh(folder):
-    cells = []
+def write_mesh(folder, upper=None, surface=2):
+    """The C-grid on these upper radial lines, wall to farfield, or on the twelve cells of `stations`."""
+    upper, cells = upper or list(stations(1)), []
     for sign in (1, -1):
-        lines = list(stations(sign))
+        lines = [[(x+0., sign*y+0.) for x, y in line] for line in upper]
         for i, (a, b) in enumerate(zip(lines, lines[1:])):
-            for j in (0, 1):
+            last = len(a)-2
+            for j in range(last+1):
                 quad = [a[j], b[j], b[j+1], a[j+1]]
-                outer = {0: 'airfoil' if i < 2 and j == 0 else None, 1: 'outlet' if i == 2 else None,
-                         2: 'farfield' if j == 1 else None}
+                outer = {0: 'airfoil' if i < surface and j == 0 else None, 1: 'outlet' if i == len(lines)-2 else None,
+                         2: 'farfield' if j == last else None}
                 cells.append((quad, outer))
     points, sides = {}, {}
     index = [[points.setdefault((x, y, z), len(points)) for z in (0, 1) for x, y in quad] for quad, _ in cells]
@@ -129,6 +131,40 @@ class TopologyTests(unittest.TestCase):
             mesh = meshes.Mesh(self.folder)
             change(mesh)
             meshes.check_topology(mesh, SPEC)  # the counts alone do not show it
+
+    def test_front_and_back_are_two_different_faces_of_every_cell(self):
+        """Flat views of these meshes all look like the design, and so do the counts."""
+        start = len(meshes.Mesh(self.folder).faces)-2*SPEC['cells']  # frontBack is the last patch
+
+        def back_for_front(m):
+            m.faces[start] = m.faces[start+1]
+
+        def back_for_every_front(m):
+            m.faces[start::2] = m.faces[start+1::2]
+
+        def across_the_planes(m):
+            front, back = m.faces[start:start+2]
+            m.faces[start:start+2] = (*front[:2], *back[2:]), (*back[:2], *front[2:])
+
+        def repeated_corner(m):
+            m.faces[start] = (*m.faces[start][:3], m.faces[start][0])
+
+        def flat_side(m):
+            a, b, *_ = m.faces[0]
+            m.faces[0] = (a, b, b, a)
+
+        def side_in_one_plane(m):
+            wall = polymesh.patch_range(m.folder, 'airfoil')[0]
+            a, b, *_ = m.faces[wall]
+            m.faces[wall] = (a, b, a, b)
+        for change in (back_for_front, back_for_every_front, across_the_planes, repeated_corner, flat_side,
+                       side_in_one_plane):
+            with self.subTest(change=change.__name__):
+                mesh = meshes.Mesh(self.folder)
+                change(mesh)
+                meshes.check_topology(mesh, SPEC)  # the counts alone do not show it
+                with self.assertRaisesRegex(Withheld, 'front and back'):
+                    self.geometry(change)
 
     def fields(self, p, u):
         """One case at 0 degrees with a final p and U."""

@@ -363,9 +363,9 @@ class VerifyCase(unittest.TestCase):
             pair = list(zip('IM', cases[i:i+2]))
             with self.subTest(reasons=[c[2] for _, c in pair]):
                 reasons = self.added(self.study({(kind, role): hook for role, (kind, hook, _) in pair}))
-                for role, (_, _, reason) in pair:
-                    self.assertTrue(any(re.search(f'^{role}5: .*{reason}', r) for r in reasons),
-                                    f'{role} {reason!r} not in {reasons}')
+                absent = [f'{role}5: {reason}' for role, (_, _, reason) in pair
+                          if not any(re.search(f'^{role}5: .*{reason}', r) for r in reasons)]
+                self.assertEqual(absent, [], f'The reasons were {reasons}')
 
     def assert_raw(self, *changes):
         self.assert_pairs([('raw', edit(f'aoa5/{name}', old, new, 1), reason) for name, old, new, reason in changes])

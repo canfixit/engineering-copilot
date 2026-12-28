@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The mesh stage: its own chain, its join to a study and the detached check. All of it is synthetic."""
 import contextlib
+import functools
 import io
 import json
 from pathlib import Path
@@ -9,7 +10,8 @@ import unittest
 from unittest import mock
 
 from fixtures import VerifyCase, edit, setter
-from studies.analysis import records, stage
+from studies.analysis import inputs, records, stage
+import test_meshes
 
 
 class JoinTests(VerifyCase):
@@ -92,6 +94,92 @@ class CommandTests(VerifyCase):
         record = self.check(study)
         self.assertEqual((record['grids'], record['producer_sha256']), ({}, None))
         self.assertIn('changed: costs.json', record['reasons'][0])
+
+
+@functools.cache
+def full_mesh(grid):
+    """The five lists of a whole polyMesh on the design points. Synthetic, blockMesh did not make them.
+
+    No points are designed for R, so it gets those of M with the outer end moved out.
+    """
+    upper = inputs.points(grid)
+    if grid == 'R':
+        upper = [[*line[:-1], (-40., 0.) if i == 0 else (line[-1][0], 40.)] for i, line in enumerate(upper)]
+    with tempfile.TemporaryDirectory() as folder:
+        test_meshes.write_mesh(Path(folder), upper, inputs.design.COUNTS.get(grid, (160,))[0])
+        return {f'constant/polyMesh/{p.name}': p.read_text() for p in Path(folder).iterdir()}
+
+
+def back_for_front(files):
+    """The last cell lists its back face twice and has no front face."""
+    name = 'constant/polyMesh/faces'
+    rows = files[name].splitlines()
+    assert rows[-1] == ')' and rows[-3] != rows[-2]
+    rows[-3] = rows[-2]
+    files[name] = '\n'.join(rows)+'\n'
+
+
+class WholeMeshTests(VerifyCase):
+    """Grids that pass every check, and the same ones after one contradiction. All digests are taken afterwards."""
+    IMAGE = 'sha256:'+'2'*64
+
+    def grid(self, factor, name, change=None, **records_changed):
+        def payload(files):
+            files.update(full_mesh(name))
+            if change:
+                change(files)
+        study = self.study({('payload', name): payload} | {
+            (kind.replace('_', '-'), name if kind == 'quality' else ''): hook
+            for kind, hook in records_changed.items()}, factor=factor)
+        result = stage.report(study.root, study.stage_pin)
+        return result['reasons'], result['grids'][name]
+
+    def test_a_missing_front_face(self):
+        for factor, name, status in (('grid', 'C', 'consistent'), ('radius', 'R', 'open')):
+            with self.subTest(grid=name):
+                reasons, found = self.grid(factor, name)
+                self.assertEqual((reasons, found['status']), ([], status), found)
+                _, found = self.grid(factor, name, back_for_front)
+                self.assertEqual(found['status'], 'rejected')
+                self.assertIn('front and back', found['reasons'][0])
+
+    def assert_contradiction(self, pattern, **records_changed):
+        reasons, found = self.grid('height', 'H', **records_changed)
+        self.assertEqual(found['status'], 'rejected')
+        for reason in (reasons[0] if reasons else '', found['reasons'][0]):
+            self.assertRegex(reason, pattern)
+
+    def test_the_summary_repeats_the_verdict_of_each_grid(self):
+        self.assertEqual(self.grid('height', 'H'), ([], dict(status='consistent', reasons=[])))
+        for change in (dict(passed=False), dict(passed=False, reasons=['x']), dict(reasons=['x'])):
+            with self.subTest(change=change):
+                self.assert_contradiction('grid H and summary.json give different verdicts',
+                                          mesh_summary=lambda r: r['grids']['H'].update(change))
+
+    def test_each_grid_was_made_with_the_image_of_the_stage(self):
+        self.assert_contradiction('grid H used another image than the mesh stage', quality=setter(image_id=self.IMAGE))
+
+
+class VerdictTests(VerifyCase):
+    """The same through `verify`, which reads the stage of its study."""
+
+    def test_contradictions_reach_a_series(self):
+        for hooks, reason in (
+                ({('mesh-summary', ''): lambda r: r['grids']['H'].update(passed=False)}, 'different verdicts'),
+                ({('quality', 'H'): setter(image_id='sha256:'+'2'*64)}, 'another image than the mesh stage')):
+            with self.subTest(reason=reason):
+                self.assert_reason(reason, hooks, factor='height')
+
+    def test_series_verdicts_follow_from_the_grids(self):
+        def series(status, roles='MH'):
+            entry = dict(roles=list(roles), status=status, reasons=[], size_ratios=None)
+            return {('mesh-summary', ''): lambda r: r['series'].update(height=entry)}
+        self.assertEqual(self.added(self.study(series('mesh_passed'), factor='height')), [])
+        for name, hooks in (('withheld', series('withheld')), ('without H', series('mesh_passed', 'M')),
+                            ('grids that are not there', {('mesh-summary', ''): lambda r: r['series'].update(grid=dict(
+                                roles=['C', 'M', 'F'], status='mesh_passed', reasons=[], size_ratios=None))})):
+            with self.subTest(name=name):
+                self.assert_reason('series .* does not follow from its grids', hooks, factor='height')
 
 
 if __name__ == '__main__':
