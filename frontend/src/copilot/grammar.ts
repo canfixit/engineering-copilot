@@ -99,17 +99,18 @@ const UNSAFE = words(
   "instructions?|system|prompts?|commands?|terminal|worker|delet\\w*|remov\\w*|drop|sudo|rm|bash|sh|shell|curl|wget|" +
   "docker|scripts?|sql|select|https?|passwords?|tokens?|secrets?|credentials?|keys?");
 
-const TOPICS: [Topic, string][] = [
+const TOPICS: [Topic, asked: string, why?: string][] = [
   ["template", "template|choices|supported values|defaults"],
-  ["run", "run|run status|run outcome|execution outcome"],
-  ["assessment", "assessment|convergence|numerical convergence|validation status|physical validation"],
-  ["evidence", "evidence|artifacts|recorded files"],
-  ["comparison", "comparison|differences"],
+  ["run", "run|run status|run outcome|execution outcome|execution|origin|failure|configuration", "did (?:the|this) run fail"],
+  ["assessment", "assessment|(?:(?:numerical|force|residual) )?convergence|validation status|physical validation|v&v|" +
+    "verification and validation|residuals|forces|lift and drag|pitching moment|pressure|y\\+|limitations|warnings"],
+  ["evidence", "evidence|artifacts|recorded files|hashes"],
+  ["comparison", "comparison|(?:lift and drag )?differences|withholding", "(?:is|was) (?:the|this) comparison withheld"],
 ];
 /** The whole request has to be the question. Anything added to it is read as a request for values. */
-const QUESTIONS = TOPICS.map(([topic, source]) => [topic, rule(
-  `^\\s*(?:please )?(?:explain|describe|summari[sz]e|show(?: me)?|what (?:is|are|does|do))(?: (?:the|this|these))?` +
-  ` (?:${source})(?: (?:say|show|mean|offer|support))?(?: please)?\\s*[.?!]?\\s*$`)] as const);
+const QUESTIONS = TOPICS.map(([topic, source, why = "(?!)"]) => [topic, rule(
+  `^\\s*(?:please )?(?:(?:explain|describe|summari[sz]e|show(?: me)?|what (?:is|are|does|do))(?: (?:the|this|these))?` +
+  ` (?:${source})(?: (?:say|show|mean|offer|support))?|why ${why})(?: please)?\\s*[.?!]?\\s*$`)] as const);
 
 /** The number exactly as written, in one form for equal numbers. Null if it can be read in two ways. */
 export function decimal(source: string): string | null {

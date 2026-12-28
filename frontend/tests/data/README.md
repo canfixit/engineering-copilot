@@ -2,7 +2,8 @@
 
 `recorded.json` holds answers of the real API, from a temporary installation that was deleted
 afterwards. Tests use it so that they check what the API really sends. The workbench
-itself contains none of it.
+itself contains none of it. It has one answer on each line, as `comparisons.json` has, because this repository has a
+size limit.
 
 | Runs | What they are |
 |---|---|
@@ -48,4 +49,10 @@ assistant, by the groups of [ADR 0003](../../../docs/adr/0003-advisory-copilot.m
 person or a provider writes, and the only outcome that counts as correct. It was committed before the grammar that it
 evaluates. Correct a wrong label in a commit of its own, with the reason, and never to make a result pass.
 `quotes` are the exact source texts, `forged` is a well-formed reply that a provider had no right to give, and
-`replace` edits `fault_valid_reply`. The evidence group of the ADR is not in it yet. It needs the evidence projections.
+`replace` edits `fault_valid_reply`.
+
+The group `evidence` of `copilot.json` was committed before the projections that it evaluates. Its records are those of
+`comparisons.json` and `recorded.json`, by the names in `tests/api.ts`, with the edits in `set`. For a compared pair it has
+the reference, the other value, the difference, and the ratio or the note. `withheld` has the categories of the API's
+reasons in their order, `checks` the failed checks by position, and `facts` values by their path in the records. `lacks`
+names what must not be said. **A case without any of these is one where nothing may be said**, except why.

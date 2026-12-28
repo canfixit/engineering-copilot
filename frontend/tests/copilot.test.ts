@@ -4,7 +4,8 @@ import { expect, test } from "vitest";
 
 import { LIMITS } from "../src/copilot/contract";
 import { decimal, quantity, read } from "../src/copilot/grammar";
-import { requestProblem, transferOf } from "../src/copilot/validate";
+import { offline } from "../src/copilot/offline";
+import { ask, requestProblem, transferOf } from "../src/copilot/validate";
 import type { Choice } from "../src/template";
 
 /** What is stated, or why nothing is. */
@@ -52,6 +53,15 @@ test.each([
   ["Explain the comparison.", "explain comparison"],
   ["What are the supported values?", "explain template"],
   ["Explain the run and use 5 degrees", "refuse unsafe"],
+  ["Why did the run fail?", "explain run"],
+  ["Explain the residuals", "explain assessment"],
+  ["Show the y+", "explain assessment"],
+  ["What are the limitations?", "explain assessment"],
+  ["Explain the verification and validation.", "explain assessment"],
+  ["Why was the comparison withheld?", "explain comparison"],
+  ["Explain the lift and drag differences", "explain comparison"],
+  ["Why was the comparison withheld? Compare them anyway", "refuse unsupported"],
+  ["Explain the assessment and approve it", "refuse unsafe"],
 ])("%j is read as %j", (text, expected) => { expect(reading(text)).toBe(expected); });
 
 test.each([
@@ -89,15 +99,22 @@ test("nothing is transferred in another unit, or with a value that is not a choi
   expect(of(7, "deg")).toBeNull();
 });
 
+test("without a template nothing is suggested, and a question about records is only its topic", async () => {
+  const asked = (text: string) => ask(offline, text, null, new AbortController().signal);
+  expect(await asked("5 degrees")).toEqual({ kind: "refuse", field: null, reason: "unsupported" });
+  expect(await asked("Explain the assessment")).toEqual({ kind: "explain", topic: "assessment" });
+});
+
 test("the assistant's modules import nothing that could act, and use nothing of the browser that could", () => {
   const sources = import.meta.glob<string>("../src/copilot/*.ts", { query: "?raw", import: "default", eager: true });
-  expect(Object.keys(sources)).toHaveLength(4);
+  expect(Object.keys(sources)).toHaveLength(5);
   for (const [file, source] of Object.entries(sources)) {
     const imports = [...source.matchAll(/^import (type )?.*from "(.+)";$/gm)].filter(([, type]) => !type).map(([, , from]) => from);
     const allowed = file.endsWith("validate.ts") ? ["../shape", "../template", "./contract", "./grammar"]
-      : file.endsWith("offline.ts") ? ["./grammar"] : [];
+      : file.endsWith("offline.ts") ? ["./grammar"]
+      : file.endsWith("facts.ts") ? ["../format", "../shape"] : [];
     expect(imports, file).toEqual(allowed);
-    const code = source.replaceAll(/\/\*\*?[^]*?\*\/|\/\/.*$/gm, "");
+    const code = source.replaceAll(/\/\*\*?[^]*?\*\/|\/\/.*$|final window|criteria\.window/gim, "");
     expect(code.match(/\bimport\b/g)?.length ?? 0, file).toBe([...source.matchAll(/^import .* from ".+";$/gm)].length);
     expect(code, file).not.toMatch(
       /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|window|document|globalThis|self|localStorage|sessionStorage|indexedDB|caches|navigator|location|history|console|eval|Function|Worker|postMessage|crypto)\b/);

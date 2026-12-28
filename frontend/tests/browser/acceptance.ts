@@ -9,11 +9,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-import type { Artifact, Case, Comparison, Run } from "../../src/api/client";
+import type { Artifact, Assessment, Case, Comparison, Run } from "../../src/api/client";
 import {
-  accessible, type Answer, type Asked, base, BASELINE, Browser, check, COMPARED, contentOf, equal, EXECUTED, is, listed, live,
+  accessible, type Answer, type Asked, base, BASELINE, Browser, check, COMPARED, contentOf, equal, EXECUTED, get, is, listed, live,
   mode, number, observe, post, records, report, sleep,
 } from "./browser.ts";
+import { explained, quotesPair, quotesRun, withholds } from "./explained.ts";
 import { type Inspected, inspected } from "./inspect.ts";
 
 const TIMEOUT = 30_000;
@@ -642,6 +643,17 @@ await report("evidence", async () => {
   if (mode === "isolated") console.log("--     B: this temporary API has no executed run. Use recorded answers, or the live mode.");
   else await scenarioB(browser, archived);
   await scenarioC(browser);
+  await explained(browser, {
+    label: "run", address: `/?${new URLSearchParams({ case: caseOf.get(ARCHIVED_5) ?? "", run: ARCHIVED_5 })}`,
+    asks: "Explain the assessment", right: quotesRun(await get<Assessment>(`/runs/${ARCHIVED_5}/assessment`)),
+  });
+  await explained(browser, {
+    label: "compared", address: address(ARCHIVED_0, ARCHIVED_5), asks: "Explain the comparison", right: quotesPair(archived),
+  });
+  await explained(browser, {
+    label: "withheld", address: address(FAILED, ARCHIVED_5), asks: "Why was the comparison withheld?",
+    right: withholds((await answerTo(FAILED, ARCHIVED_5)).body as Comparison),
+  });
   is("no error, warning or policy violation in the console before D", browser.complaints, []);
   // The files of the recorded synthetic run were not kept, which the browser reports as an error.
   // The mode "outcomes" draws such files.
