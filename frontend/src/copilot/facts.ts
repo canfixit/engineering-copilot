@@ -184,6 +184,14 @@ const inMoment = (moment: unknown, path: string) => at(moment, ...path.split("."
 /** The names of values in a warning, by its place among the warnings. */
 const WARNED: [string, string][] = [["cp_min", "lowest Cp"], ["x_over_c", "its place, x/c"], ["yplus", "y+ there"]];
 
+const COEFFICIENTS = ["Cl", "Cd"];
+/** It says that it agrees if, and only if, each difference that it states is below the tolerance that it states. */
+const isPressure: Check = (value) => shaped({
+  agrees: isBoolean, tolerance: isNumber, independent: all(COEFFICIENTS, isNumber),
+  absolute_difference: all(COEFFICIENTS, (one) => isNumber(one) && one >= 0),
+})(value) && at(value, "agrees") === COEFFICIENTS.every((name) =>
+  Number(at(value, "absolute_difference", name)) < Number(at(value, "tolerance")));
+
 const isWarning = shaped({ message: isStated, values: optional(all(WARNED.map(([name]) => name), isNumber)) });
 const isAssessment = shaped({
   id: isId, run_id: isId, method_version: isStated, physical_validation_status: exactly("not_validated"),
@@ -193,7 +201,7 @@ const isAssessment = shaped({
   criteria: shaped({ window: isCount, limits: all(WINDOW, isNumber) }),
   stable_from_iteration: orNull(isCount), final_window: orNull(all(WINDOW, isNumber)),
   ...Object.fromEntries(["cl", "cd", "yplus_min", "yplus_mean", "yplus_max"].map((name) => [name, orNull(isNumber)])),
-  pressure_integration: orNull(shaped({ agrees: isBoolean, independent: all(["Cl", "Cd"], isNumber) })),
+  pressure_integration: orNull(isPressure),
   surface: orNull(all(["upper", "lower"], all(["Cp_min", "xc_at_min", "faces_below_30"], isNumber))),
   // A part that is missing is left out below, with all of the moment. A part in another form is damage.
   pitching_moment: orNull(shaped({
@@ -321,6 +329,7 @@ const CHECKED: Record<string, (side: Side) => unknown> = {
   same_assessment_method: ({ assessment }) => assessment?.method_version,
 };
 const isThere = ({ availability }: Artifact) => availability === "available";
+const isPlaced = shaped({ storage_root: isStated, relative_path: isStated });
 /** What a reason says about one run, without its details, and whether the records agree with it. */
 const REASONS: [RegExp, category: string, holds: (side: Side, stated: string) => boolean][] = [
   [/^the result is synthetic test data, not CFD$/, "synthetic_test_data", ({ run }) => run.origin === "synthetic"],
@@ -336,9 +345,9 @@ const REASONS: [RegExp, category: string, holds: (side: Side, stated: string) =>
     [new RegExp(`^required evidence is unavailable: ${kind}$`), `required_evidence_unavailable: ${kind}`,
       ({ listed }) => !listed.some((file) => file.artifact_type === kind && isThere(file))]),
   // A file that is recorded and could not be read. A place that is not allowed can be named by its root alone.
-  [/^Evidence \w+ is not allowed: ([^/]+)$/, "evidence_not_readable",
+  [/^Evidence location is not allowed: ([^/]+)$/, "evidence_not_readable",
     ({ listed }, root) => listed.some((file) => isThere(file) && file.storage_root === root)],
-  [/^Evidence (?:is missing|was modified|\w+ is not (?:usable|allowed)): ([^]+)$/, "evidence_not_readable",
+  [/^Evidence (?:is missing|was modified|location is not (?:usable|allowed)): ([^]+)$/, "evidence_not_readable",
     ({ listed }, place) => listed.some((file) => isThere(file) && `${file.storage_root ?? ""}/${file.relative_path ?? ""}` === place)],
   [/^The evidence record is incomplete$/, "evidence_record_incomplete",
     ({ listed }) => listed.some((file) => isThere(file) && (file.storage_root === null || file.relative_path === null))],
@@ -424,7 +433,9 @@ function comparisonFacts(sides: Record<Role, RunRecords>, answer: Comparison): P
   for (const { role, run, assessment, listed, found } of both) {
     need(run.origin !== "synthetic" && run.status === "COMPLETED" && assessment?.numerical_convergence === "converged");
     need(found.cl === assessment.cl && found.cd === assessment.cd && at(assessment, "pressure_integration", "agrees") === true);
+    // The API reads every available file of these kinds, so each has its place in the record.
     need(EVIDENCE.every((kind) => listed.some((file) => file.artifact_type === kind && isThere(file))));
+    need(listed.filter(isThere).every(isPlaced));
     // Every limitation of the run is in the answer, and no other is said to be about it.
     const own = warnings.filter(({ run_ids }) => run_ids.includes(pair[role])).map(({ warning }) => JSON.stringify(warning.message));
     need(sameTexts(own, assessment.warnings.map((warning) => JSON.stringify(at(warning, "message")))));
