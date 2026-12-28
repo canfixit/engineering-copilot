@@ -21,6 +21,7 @@ DERIVED = ('convergence.svg', 'history.csv', 'surface.svg', 'wall.csv')
 COEFFICIENTS = 'postProcessing/coefficients/0/coefficient.dat'
 WALL_HISTORY = 'postProcessing/wallResolution/0/yPlus.dat'
 ASSESSMENT = Path(__file__).resolve().parents[2]/'results/baseline/summaries/assessment.json'
+TUPLE = r'\(([^()]*)\)'
 WRITTEN = 1e-9  # relative, two prints of one number with at least 12 digits
 
 
@@ -66,8 +67,8 @@ def read_field(path, cells):
     listed = re.fullmatch(rf'\s*nonuniform\s+List<{kind.lower()}>\s*(\d+)\s*\((.*)\)\s*', entry, re.S)
     count, body = (1, single[1]) if single else (int(listed[1]), listed[2]) if listed else (0, '')
     if vector:
-        rows = [row.split() for row in re.findall(r'\(([^()]*)\)', body)]
-        whole = body.count('(') == body.count(')') == len(rows) and all(len(row) == size for row in rows)
+        rows = [row.split() for row in re.findall(TUPLE, body)]
+        whole = not re.sub(TUPLE, '', body).strip() and all(len(row) == size for row in rows)
         numbers = [x for row in rows for x in row] if whole else []
     else:
         numbers = body.split()
@@ -99,8 +100,11 @@ def check_fields(case, cells, wall_faces):
             before = values
 
 
-def read_columns(path, names, times):
-    """Header entries and the numbers of the named columns. The rows are those of `times`, in order."""
+def read_columns(path, names, times, patch=None):
+    """Header entries and the numbers of the named columns. The rows are those of `times`, in order.
+
+    With `patch`, every row must also be for that patch.
+    """
     lines = path.read_text().splitlines()
     header = [line[1:] for line in lines if line.startswith('#')]
     rows = [line.split() for line in lines if not line.startswith('#')]
@@ -108,6 +112,8 @@ def read_columns(path, names, times):
     wrong = f'{path.name} does not have one finite row per '+('field write' if times is TIMES else 'iteration')
     check(set(names) <= set(columns) and len(rows) == len(times) and
           all(len(row) == len(columns) for row in rows), wrong)
+    check(patch is None or 'patch' in columns and {row[columns.index('patch')] for row in rows} == {patch},
+          f'{path.name} names another patch than {patch}')
     where = [columns.index(name) for name in names]
     try:
         table = [[float(row[i]) for i in where] for row in rows]
@@ -142,11 +148,17 @@ def check_coefficients(case, log, steps, angle):
 
 
 def check_wall_history(case, log):
-    """The y+ record at every field write, against the log."""
+    """The y+ record of the wall at every field write, against the log and the wall values of that write."""
     path = case/WALL_HISTORY
-    _, table = read_columns(path, ('min', 'max', 'average'), TIMES)
-    logged = [list(map(float, m)) for m in re.findall(r'patch airfoil y\+ : min = (\S+), max = (\S+), average = (\S+)', log)]
-    check(len(logged) == len(TIMES) and all(map(_agree, table, logged)), f'{path.name} differs from the log')
+    _, table = read_columns(path, ('min', 'max', 'average'), TIMES, patch='airfoil')
+    # The log prints this line after the iteration that it belongs to.
+    logged = [(part.split(None, 1)[0], list(map(float, m))) for part in re.split(r'^Time = ', log, flags=re.M)
+              for m in re.findall(r'patch airfoil y\+ : min = (\S+), max = (\S+), average = (\S+)', part)]
+    check([time for time, _ in logged] == list(map(str, TIMES)) and
+          all(_agree(row, stats) for row, (_, stats) in zip(table, logged)), f'{path.name} differs from the log')
+    for time, row in zip(TIMES, table):
+        check(wall.has_statistics(wall.read_yplus(case/str(time)/'yPlus'), row),
+              f'{time}/yPlus differs from the wall statistics')
 
 
 def check_loads(case, log, final, rows, angle):

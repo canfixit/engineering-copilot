@@ -50,6 +50,26 @@ def read(root, pinned=None):
     return record
 
 
+def check_verdict(root, grid):
+    """The audit record of one grid. The stage and its summary must say the same about it."""
+    record, _ = records.read(root/RECORD, 'mesh-provenance')
+    summary, _ = records.read(root/'meshes/summary.json', 'mesh-summary')
+    quality, _ = records.read(root/f'meshes/{grid}/quality.json', 'quality')
+    require(quality['image_id'] == record['image_id'], f'The audit of grid {grid} used another image than the mesh stage')
+    stated = summary['grids'].get(grid, {})
+    require(all(stated.get(key) == quality[key] for key in ('passed', 'reasons')),
+            f'The audit of grid {grid} and summary.json give different verdicts')
+    return quality
+
+
+def check_series(summary):
+    """A series passed if all of its grids did. The summary may not say anything else."""
+    for factor, entry in summary['series'].items():
+        passed = all(summary['grids'].get(grid, {}).get('passed') for grid in design.SERIES[factor])
+        require(tuple(entry['roles']) == design.SERIES[factor] and (entry['status'] == 'mesh_passed') == passed,
+                f'The verdict of summary.json on series {factor} does not follow from its grids')
+
+
 def check(root, record):
     """The stage is finished, follows its own chain and was made from the inputs used here."""
     require(record['status'] == 'complete', 'The mesh stage is incomplete, so no series can use it')
@@ -67,21 +87,24 @@ def check(root, record):
                if path.count('/') == 1 and path.endswith('/quality.json')}
     require({g: v['quality_sha256'] for g, v in summary['grids'].items()} == quality,
             'summary.json does not list the quality records of this stage')
+    for grid in sorted(quality):
+        check_verdict(root, grid)
+    check_series(summary)
     return True
 
 
 def check_joined(root, protocol):
     """The join between a frozen protocol and the mesh stage of the same revision."""
     record = read(root)
-    check(root, record)
     require(record['image_id'] == protocol['image_id'], 'The mesh stage used another image')
+    check(root, record)
     require(protocol['solver_version'].split() in [v.split() for v in record['tool_versions']],
             'The mesh stage does not record the solver version of the protocol')
 
 
 def check_grid(root, grid):
     """One grid from its record down to every point and face, against the regenerated design."""
-    record, _ = records.read(root/f'meshes/{grid}/quality.json', 'quality')
+    record = check_verdict(root, grid)
     payload = meshes.check_payload(root/f'meshes/{grid}', record)
     spec, files = record['mesh'], record['mesh_manifest']
     design.check_groups(record, grid, 0, ('mesh',))
@@ -94,7 +117,9 @@ def check_grid(root, grid):
     inputs.check_rendered(files, grid, 0)
     mesh = meshes.Mesh(payload/'constant/polyMesh')
     meshes.check_topology(mesh, spec)
-    if grid not in design.OPEN:
+    if grid in design.OPEN:
+        meshes.check_extrusion(mesh)
+    else:
         meshes.check_geometry(mesh, inputs.points(grid), spec['surface'])
 
 

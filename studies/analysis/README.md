@@ -42,6 +42,7 @@ is only used on labelled synthetic numbers.
    at the other angle, both must share one mesh.
 6. The mesh audit against both of its `checkMesh` reports. Folder, record and logs must belong to
    one grid. Then every point, cell, internal face and patch edge of the mesh against the design.
+   Each cell needs its own front and back face. R and D get that check too, without a design to compare.
 7. The history, the fields at all four writes with name, time, dimensions and size, the reference
    values, axes and rows of `coefficient.dat`, y+, pressure loads, moment and continuity, all from
    the raw files, with mirrored fields at 0°. Limits come from `src/`.
@@ -58,12 +59,13 @@ design open.
 ## Check a mesh stage
 
 `mesh` checks what `study-mesh.sh audit` wrote: the seal, the chain, the records, the dictionary and
-the geometry of each grid. The digest is that of `meshes/provenance.json`.
+the geometry of each grid. The verdict and image in each audit must be those of the summary and the
+stage. The digest is that of `meshes/provenance.json`.
 
 | Status | Meaning |
 |---|---|
 | `consistent` | Records, logs, dictionary and mesh agree with the closed design |
-| `open` | The same without the regenerated dictionary and geometry. R and D have no reviewed counts |
+| `open` | The same without the regenerated dictionary and geometry. Only front and back faces are checked. R and D have no reviewed counts |
 | `rejected` | Something does not agree. The command fails |
 
 **None of these is an approval.** The design review stays pending.
@@ -76,7 +78,10 @@ all paths, fields, sources and digests.
 ## Limits
 
 - `blockMesh` does not run here, so the exact bytes of a changed polyMesh are not generated again. Only
-  points, cells and faces are compared. Which way a face points is left to `checkMesh`.
+  points, cells and faces are compared. The order of the corners of a face, and so which way it points,
+  is left to `checkMesh`.
+- The wall y+ of each write must have the minimum, maximum and average that `yPlus.dat` and the log
+  report for the airfoil at that time. Other values that keep all three are not noticed.
 - The mesh code that made a stage is named by its digest in the report. A reviewer has to compare it.
 - The boundary diagnostics of the protocol are not analysed: station pressure and deficit, outlet
   flux, reverse flow and the decay of k and omega.

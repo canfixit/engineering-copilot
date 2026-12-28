@@ -83,11 +83,34 @@ def _places(upper):
     return numbers, find
 
 
+def check_extrusion(mesh, where=None):
+    """The mesh is one cell deep: each cell has its own front and back, and every other face joins them.
+
+    The other checks look at a flat view, which cannot tell the front from the back.
+    `where` names the place of each point in that view. By default it is the rounded position.
+    """
+    where = where or [(round(x, 9), round(y, 9)) for x, y, _ in mesh.points]
+    start, count = polymesh.patch_range(mesh.folder, 'frontBack')
+    ends, sound = {}, True
+    for i, (face, cell) in enumerate(zip(mesh.faces, mesh.owner)):
+        front, back = (frozenset(where[p] for p in face if mesh.points[p][2] == z) for z in (0., parameters.SPAN))
+        if start <= i < start+count:
+            ends.setdefault(cell, []).append((front, back))
+            sound = sound and len(face) == 4 and {len(front), len(back)} == {0, 4}
+        else:
+            sound = sound and len(face) == 4 and len(front) == 2 and front == back
+    # With one face in each plane, both unions are the same four places.
+    sound = sound and 2*len(ends) == count and all(
+        len(pair) == 2 and pair[0][0] | pair[1][0] == pair[0][1] | pair[1][1] for pair in ends.values())
+    check(sound, 'Not every cell has its own front and back face, with side faces that join the two planes')
+    return True
+
+
 def check_geometry(mesh, upper, surface):
     """Every point, cell and face against the design. `upper` holds its radial lines, wall to farfield.
 
     With all points in place and every cell on its own quadrilateral of the design, spacing, growth
-    and overlap with another design follow. Face orientation is left to checkMesh.
+    and overlap with another design follow. The order of the corners of a face is left to checkMesh.
     """
     numbers, find = _places(upper)
     where = [find(x, y) for x, y, _ in mesh.points]
@@ -111,6 +134,7 @@ def check_geometry(mesh, upper, surface):
             corners[cell].update(where[p] for p in face)
     check(len(set(cells)) == len(cells) and set(map(frozenset, corners)) == set(cells),
           'The cells are not those of the design')
+    check_extrusion(mesh, where)
     internal = [frozenset(where[p] for p in face) for face in mesh.faces[:len(mesh.neighbour)]]
     sound = len(set(internal)) == len(internal) and all(
         len(pair) == 2 and pair <= corners[a] and pair <= corners[b] and a != b
