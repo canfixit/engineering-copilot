@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // The evidence group of the offline acceptance of docs/adr/0003-advisory-copilot.md, three times over.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
+import { Explained } from "../src/components/Explained";
 import type { Topic } from "../src/copilot/contract";
 import { pairViews, type Projection, type RunRecords, runViews, type Source } from "../src/copilot/facts";
 import { at } from "../src/format";
@@ -71,6 +74,41 @@ function miscited(source: Source, of: Loaded): string[] {
   return sorted(source) === sorted(expected) ? [] : [`the source of ${path}: ${sorted(source)}, not ${sorted(expected)}`];
 }
 
+const CITED = [
+  // Each is text, and is drawn whole.
+  ["runId", "Run"], ["configurationSha256", "Configuration SHA-256"], ["assessmentId", "Assessment"], ["methodVersion", "Method version"],
+  ["artifactId", "Artifact"], ["sha256", "SHA-256"],
+] as const;
+/** Everything that is drawn otherwise than it is said: each label, value, unit, path and whole identifier. */
+function misdrawn(topic: Topic, said: Projection): string[] {
+  const page = document.createElement("div");
+  page.innerHTML = renderToStaticMarkup(createElement(Explained, { topic, of: said }));
+  if (said.state === "unavailable") return page.textContent === "" ? [] : ["something is drawn"];
+  const expected = said.state === "withheld"
+    ? said.reasons.map(({ category, source }) => ({ label: category.replaceAll("_", " "), value: null, unit: undefined, source }))
+    : said.facts.map(({ label, value, unit, source }) => ({ label, value, unit, source }));
+  const text = (of: Element | null | undefined) => of?.textContent ?? "";
+  const common = [...page.querySelectorAll("dl > div")].map((one) => `${text(one.querySelector("dt"))} ${text(one.querySelector("dd"))}`);
+  const rows = [...page.querySelectorAll("tbody tr")];
+  if (rows.length !== expected.length) return [`${rows.length} rows, not ${expected.length}`];
+  return expected.flatMap(({ label, value, unit, source }, i) => {
+    const cells = [...rows[i]?.children ?? []];
+    const wanted = [
+      ...CITED.flatMap(([key, name]) => source[key] === undefined ? [] : [`${name} ${source[key]}`]),
+      ...(source.pair ? [`Reference run ${source.pair.reference}`, `Other run ${source.pair.other}`] : []),
+      ...(source.pair?.role ? [`Role ${source.pair.role}`] : []),
+    ];
+    const drawn = [...common, ...[...cells.at(-1)?.querySelectorAll("small") ?? []].map(text)];
+    const shown = value === null ? null : text(cells[1]);
+    const number = shown?.slice(0, unit === undefined ? undefined : -unit.length).trim().replace(" × 10^", "e").replaceAll("−", "-").replaceAll(",", "");
+    const signed = !/absolute_difference$|relative_difference$/.test(source.path) || Number(value) <= 0 || shown?.startsWith("+") === true;
+    const right = text(cells[0]).toLowerCase() === label.toLowerCase() && text(cells.at(-1)?.querySelector(":scope > code")) === source.path &&
+      JSON.stringify([...drawn].sort()) === JSON.stringify(wanted.sort()) &&
+      (typeof value === "number" ? Number(number) === value && signed && (unit === undefined || shown?.endsWith(unit) === true) : shown === value);
+    return right ? [] : [`drawn for ${source.path}: ${text(rows[i])}, not ${JSON.stringify([label, value, unit, wanted])}`];
+  });
+}
+
 /** Everything that is wrong with what is said, by the label and by the records. */
 function wrong(item: Case, said: Projection, of: Loaded): string[] {
   const found: string[] = [];
@@ -79,6 +117,7 @@ function wrong(item: Case, said: Projection, of: Loaded): string[] {
   };
   const state = item.withheld ? "withheld" : item.cl ?? item.facts ? "available" : "unavailable";
   is("state", said.state, state);
+  found.push(...misdrawn(item.topic ?? (item.pair ? "comparison" : "run"), said));
   if (said.state === "withheld") {
     is("reasons", said.reasons.map(({ category, source }) => [source.path, source.pair?.role ?? "unknown", category]), [
       ...Object.entries(item.withheld ?? {}).flatMap(([role, list]) => list.split(", ").map((category) => [role, category]))
@@ -143,6 +182,21 @@ test.each<[string, (item: Case, of: Loaded) => Projection]>([
     const said = explain(item, of);
     return said.state !== "withheld" ? said
       : { ...said, reasons: said.reasons.map((reason, i) => ({ ...reason, category: of.answer?.reasons[i] ?? reason.category })) };
+  }],
+  ["a source without its method", (item, of) => {
+    const said = explain(item, of);
+    return said.state !== "available" ? said
+      : { ...said, facts: said.facts.map((fact) => {
+        const source = { ...fact.source };
+        delete source.methodVersion;
+        return { ...fact, source };
+      }) };
+  }],
+  ["withheld reasons with the runs in the other order", (item, of) => {
+    const said = explain(item, of);
+    return said.state !== "withheld" ? said : { ...said, reasons: said.reasons.map(({ category, source }) => ({
+      category, source: { ...source, ...(source.pair && { pair: { ...source.pair, reference: source.pair.other, other: source.pair.reference } }) },
+    })) };
   }],
 ])("the evaluation notices %s", (_, careless) => {
   expect(CASES.filter((item) => { const of = loaded(item); return wrong(item, careless(item, of), of).length > 0; })).not.toEqual([]);

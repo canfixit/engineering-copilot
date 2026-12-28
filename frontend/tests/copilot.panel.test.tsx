@@ -322,7 +322,7 @@ test.each<[string, object, object, object, object]>([
   expect((await ownWords()).value).toBe("My own words");
   expect(await saved()).toEqual([]);
   const proposal = await form("New proposal");
-  expect(proposal.getByText(/^✕ Look at the choices/)).toBeTruthy();
+  expect(proposal.getByText(/^Look at the choices and defaults/)).toBeTruthy();
   await userEvent.click(proposal.getByRole("checkbox", { name: /template changed/ }));
   expect(await saved()).toEqual([sent]);
 });
