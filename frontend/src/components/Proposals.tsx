@@ -182,7 +182,8 @@ function NewProposal({ item, template: understood, sent, state, current, unassis
     // Before anything is shown or sent: the same values at their new places, and nothing in place of the others.
     const kept = chosenIn(choices, parametersOf(basis.choices, values));
     const found = changesOf(basis, understood, values, kept);
-    change(Object.fromEntries(choices.map(({ name }) => [name, kept[name] ?? ""])));
+    // A confirmation was about what the form held then, also if the template comes back to what it was.
+    change({ ...Object.fromEntries(choices.map(({ name }) => [name, kept[name] ?? ""])), template: "" });
     if (found !== null) setChanges(changes === null || changes.includes(found) ? changes ?? found : `${changes} ${found}`);
     setBasis(understood);
   }
