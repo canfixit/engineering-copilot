@@ -10,6 +10,8 @@ mounts=()
 for name in src tests public index.html package.json tsconfig.json vite.config.ts eslint.config.js; do
     mounts+=(--mount "type=bind,src=$root/frontend/$name,dst=/app/$name,readonly")
 done
+# frontend/ is /app here, so ../results in the repository is /results. Tests read the published histories.
+mounts+=(--mount "type=bind,src=$root/results/baseline/data,dst=/results/baseline/data,readonly")
 # The sandbox of common.sh, without the engineering source.
 in_image() {
     docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \

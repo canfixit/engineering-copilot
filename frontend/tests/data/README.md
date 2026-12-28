@@ -27,10 +27,9 @@ whether it was a replay. The project, cases and requests in it were made up for 
 of the execution were made before it was cancelled, so they show it as `PREPARING`. It was never
 prepared, and no worker or solver ran. `withWorkflow`, `answered` and `bodyOf` in `tests/api.ts` serve it.
 
-`history-0.csv` and `history-5.csv` have every row of the files of the same name in
-`results/baseline/data/`, because a history with missing iterations is refused. `wall-0.csv` and
-`wall-5.csv` have rows copied unchanged from the files there: the first 20 faces of each surface
-followed by every tenth.
+`tests/csv.ts` reads the histories from `results/baseline/data/` itself, because a history with
+missing iterations is refused and a second copy would be large. `wall-0.csv` and `wall-5.csv` have
+rows copied unchanged from the files there: the first 20 faces of each surface followed by every tenth.
 
 `executions.json` holds attempts to run one approved configuration, recorded on 27 December 2026 at commit
 `097cb6a` in a temporary installation that was deleted afterwards. `states` has the execution and its events after
