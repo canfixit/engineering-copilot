@@ -4,6 +4,7 @@
 A record that parses is well formed. It is not yet trusted: digests show that bytes did
 not change, never who produced them.
 """
+import csv
 import hashlib
 import json
 import math
@@ -13,6 +14,10 @@ import re
 
 from simulation.integrity import digest
 from validation.convergence import Withheld
+
+
+# RecursionError comes from deeply nested JSON. csv.Error is not a ValueError.
+DAMAGED = (OSError, ValueError, LookupError, TypeError, AttributeError, ArithmeticError, RecursionError, csv.Error)
 
 
 class Rejected(Withheld):
@@ -56,6 +61,10 @@ def _number(value):
 
 def _positive(value):
     return _number(value) and value > 0
+
+
+def _any(value):
+    return True
 
 
 def _optional(shape):
@@ -130,6 +139,29 @@ SHAPES = dict(
                 quantities=Map(_text, dict(unit=_text, status=_text, values=[_number], differences=[_number],
                                            diagnostics=[_text]), 'quantity'),
                 physical_validation=_text),
+    rejection=dict(study_id=UUID, revision=_positive_integer, factor=FACTOR, angle_deg=ANGLE,
+                   provenance_sha256=SHA, status=_one_of('withheld'), reasons=[_text],
+                   physical_validation=_one_of('not_validated')),
+    # The records of the mesh stage. studies/mesh writes them and nothing here imports it.
+    **{'mesh-geometry': dict(grid=GRID, changed_from_M=_any, geometry=_any, checkMesh_flags=_any, flagged_cells=_any,
+                             shared_with_M=_any, baseline_identical=_any),
+       'mesh-summary': dict(study_id=UUID, revision=_positive_integer, scope=_text,
+                            grids=Map(GRID, dict(passed=_one_of(True, False), reasons=[_text],
+                                                 quality_sha256=_optional(SHA)), 'grid'),
+                            series=Map(FACTOR, dict(roles=[ROLE], status=_one_of('mesh_passed', 'withheld'),
+                                                    reasons=[_text], size_ratios=_any), 'factor'),
+                            design_review=_one_of('pending'), physical_validation=_one_of('not_validated')),
+       'mesh-costs': dict(study_id=UUID, revision=_positive_integer, measured=_text, workers=_positive_integer,
+                          elapsed_s=_number, grids=_any),
+       'mesh-provenance': dict(study_id=UUID, revision=_positive_integer, status=_one_of('complete', 'incomplete'),
+                               parent_sha256=_optional(SHA), created_utc=UTC, image_id=IMAGE, code_sha256=SHA,
+                               tool_versions=[_text], protocol_doc_sha256=SHA, baseline_manifest_sha256=SHA,
+                               commands=COMMANDS, files=MANIFEST),
+       # Written by studies.analysis.stage.
+       'mesh-check': dict(study_id=UUID, revision=_positive_integer, provenance_sha256=SHA,
+                          producer_sha256=_optional(SHA), reasons=[_text],
+                          grids=Map(GRID, dict(status=_one_of('consistent', 'open', 'rejected'), reasons=[_text]), 'grid'),
+                          design_review=_one_of('pending'), physical_validation=_one_of('not_validated'))},
     provenance=dict(study_id=UUID, revision=_positive_integer, protocol_sha256=SHA, created_utc=UTC,
                     producer_sha256=SHA, commands=COMMANDS, files=MANIFEST,
                     origins=Map(_path, MANIFEST, 'path')),
@@ -221,3 +253,17 @@ def check_inventory(folder, manifest):
     require(folder.is_dir() and not folder.is_symlink(), f'{folder.name} is missing')
     found = differences(manifest, inventory(folder))
     require(not found, f'{folder.name} does not match its inventory. {found}')
+    return True
+
+
+class Reasons(list):
+    """Runs checks one by one, so that one defect does not hide the next."""
+
+    def attempt(self, label, function, *args):
+        try:
+            return function(*args)
+        except Withheld as error:
+            self.append(f'{label}: {error}' if label else str(error))
+        except DAMAGED as error:
+            self.append(f'{label or "Study"}: Unreadable evidence, {type(error).__name__}')
+        return None

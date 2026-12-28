@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -68,15 +69,20 @@ class Tools:
 
     def run(self, cwd, name, command):
         path = self.logs/f'{self.prefix}{name}.log'
-        started = time.monotonic()
+        started, cost = time.monotonic(), {}
         with path.open('x') as out:
-            process = subprocess.Popen(command, cwd=cwd, stdout=out, stderr=subprocess.STDOUT)
-            _, status, usage = os.wait4(process.pid, 0)
-        process.returncode = os.waitstatus_to_exitcode(status)
+            try:
+                process = subprocess.Popen(command, cwd=cwd, stdout=out, stderr=subprocess.STDOUT)
+            except OSError as error:
+                out.write(f'{command[0]} could not be started: {error.strerror}\n')
+                code = 127  # as a shell reports it
+            else:
+                _, status, usage = os.wait4(process.pid, 0)
+                code = process.returncode = os.waitstatus_to_exitcode(status)
+                cost = dict(cpu_s=round(usage.ru_utime+usage.ru_stime, 3), peak_rss_kib=usage.ru_maxrss)
         self.commands.append(list(command))
-        self.exits.append(process.returncode)
-        self.costs.append(dict(log=path.name, elapsed_s=round(time.monotonic()-started, 3),
-                               cpu_s=round(usage.ru_utime+usage.ru_stime, 3), peak_rss_kib=usage.ru_maxrss))
+        self.exits.append(code)
+        self.costs.append(dict(log=path.name, elapsed_s=round(time.monotonic()-started, 3), **cost))
         return path.read_text(errors='replace')
 
 
@@ -158,17 +164,21 @@ def audit_text(design, text, out, image, reference=None):
     with ThreadPoolExecutor(2) as pool:
         (work, report), (again, _) = pool.map(lambda t: generate(text, t), (tools, repeat))
     files, repeated = mesh_files(work), mesh_files(again)
-    for name in files:
-        (payload/name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(work/name, payload/name)
+    # Two generations that differ are both evidence. Equal ones are kept once.
+    for source, target, names in ((work, payload, files), (again, payload/'repeat', repeated if repeated != files else ())):
+        for name in names:
+            (target/name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source/name, target/name)
     shutil.rmtree(work)
     shutil.rmtree(again)
     commands, exits = tools.commands+repeat.commands, tools.exits+repeat.exits
     metrics, passed = read_metrics(report)
-    record = dict(grid=design.grid, changed_from_M=designs.changed(design))
+    # Every key is always there. What could not be found out stays None.
+    record = dict(grid=design.grid, changed_from_M=designs.changed(design)) | dict.fromkeys(
+        ('geometry', 'checkMesh_flags', 'flagged_cells', 'shared_with_M', 'baseline_identical'))
     reasons = [f'{" ".join(c)} exited with {e}' for c, e in zip(commands, exits) if e]
     if repeated != files:
-        reasons.append('A repeated generation gave a different mesh')
+        reasons.append('A repeated generation gave a different mesh. Both are kept')
     if tools.exits[-1] == 0:
         folder = payload/'constant/polyMesh'
         gc.disable()  # millions of small tuples and no cycles
@@ -217,7 +227,7 @@ def series_status(results):
     for factor, roles in SERIES.items():
         reasons = [f'{g} was not audited' if g not in results else f'{g} was rejected'
                    for g in roles if g not in results or not results[g]['passed']]
-        entry = dict(roles=roles, status='withheld' if reasons else 'mesh_passed', reasons=reasons)
+        entry = dict(roles=roles, status='withheld' if reasons else 'mesh_passed', reasons=reasons, size_ratios=None)
         if factor == 'grid' and not reasons:
             cells = [results[g]['metrics']['cells'] for g in roles]
             entry['size_ratios'] = [math.sqrt(b/a) for a, b in zip(cells, cells[1:])]
@@ -231,57 +241,114 @@ def code_sha256():
     return launch.tree_sha256({p.relative_to(APP).as_posix(): integrity.digest(p) for p in files})
 
 
-def audit(output, grids, study, revision, image, parent=None):
-    """Audit M and the named grids into output/meshes, which must not exist. Returns the summary."""
+def check_identity(study, revision, image, parent):
     if str(uuid.UUID(study)) != study or revision < 1 or not launch.IMAGE_ID.fullmatch(image):
         raise ValueError('Expected a canonical study ID, a positive revision and an image ID')
     if (revision > 1) != (parent is not None):
         raise ValueError('A revision after the first names the provenance of the one before it')
+
+
+def seal(root, study, revision, image, parent, status, commands):
+    """Write provenance.json as the last file of a stage and make the stage read-only.
+
+    `incomplete` means that a grid has no quality record or that the audit was interrupted.
+    """
+    versions = root/'M/payload/logs/versions.log'
+    write(root/'provenance.json', dict(
+        schema='m12/mesh-provenance/1', study_id=study, revision=revision, status=status, parent_sha256=parent,
+        created_utc=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), image_id=image,
+        code_sha256=code_sha256(), tool_versions=versions.read_text().splitlines() if versions.is_file() else [],
+        protocol_doc_sha256=integrity.digest(PROTOCOL), baseline_manifest_sha256=integrity.digest(BASELINE),
+        commands=commands, files=inventory(root)))
+    for path in root.rglob('*'):
+        if path.is_file():
+            path.chmod(0o444)
+
+
+def close(output, study, revision, image, parent=None):
+    """Seal what an interrupted audit left behind, unchanged. Its grids serve no series."""
+    check_identity(study, revision, image, parent)
+    root = Path(output)/'meshes'
+    root.mkdir(exist_ok=True)
+    seal(root, study, revision, image, parent, 'incomplete', [['scripts/study-mesh.sh', 'close', study, str(revision)]])
+
+
+def end_group(group, patience=10):
+    """Kill the tools that a dead worker left running, or they would go on writing into a sealed stage."""
+    deadline = time.monotonic()+patience
+    while time.monotonic() < deadline:
+        try:
+            os.killpg(group, signal.SIGKILL)
+            os.waitpid(-group, 0)  # as process 1 of the container, this one inherits them
+        except ProcessLookupError:
+            return
+        except ChildProcessError:
+            time.sleep(.05)
+    raise RuntimeError('Tools of a stopped audit are still running, so this stage is not sealed')
+
+
+def isolated(*arguments):
+    """audit_text in a process group of its own. Returns its result, or the reason why there is none.
+
+    A new process for each grid, or the tools of the next one would be charged with its memory. If
+    it is killed, only this grid is lost.
+    """
+    with ProcessPoolExecutor(1, multiprocessing.get_context('spawn'), initializer=os.setpgrp) as pool:
+        group = pool.submit(os.getpid).result()
+        try:
+            return pool.submit(audit_text, *arguments).result()
+        except Exception as error:
+            reason = f'The audit of this grid stopped, {type(error).__name__}. It has no quality record'
+    end_group(group)
+    return reason
+
+
+def audit(output, grids, study, revision, image, parent=None):
+    """Audit M and the named grids into output/meshes, which must not exist. Returns the summary."""
+    check_identity(study, revision, image, parent)
     chosen = [designs.design(g) for g in designs.DESIGNS if g == 'M' or g in grids]
     if len(set(grids) | {'M'}) != len(chosen):
         raise ValueError(f'The designs are {", ".join(designs.DESIGNS)}')
     root = Path(output)/'meshes'
     root.mkdir()
-    started = time.monotonic()
-    created, results, costs, reference = datetime.now(timezone.utc), {}, {}, None
+    started, results, costs = time.monotonic(), {}, {}
 
     def keep(design, outcome):
-        results[design.grid], costs[design.grid], shared = outcome
-        print(f'{design.grid}: {design.spec()["cells"]:,} cells', flush=True)
-        for reason in results[design.grid]['reasons'] or ['passed']:
+        """Take over one outcome and return the parts it shares with M."""
+        grid, shared = design.grid, None
+        if isinstance(outcome, str):
+            results[grid] = dict(passed=False, reasons=[outcome])
+        else:
+            results[grid], costs[grid], shared = outcome
+        print(f'{grid}: {design.spec()["cells"]:,} cells', flush=True)
+        for reason in results[grid]['reasons'] or ['passed']:
             print(f'    {reason}', flush=True)
         return shared
 
-    def arguments(design):
+    def arguments(design, reference=None):
         return design, designs.dictionary(design), root/design.grid, image, reference
 
     medium, *others = chosen
-    # A new process for each grid, or the tools of the next one would be charged with its memory.
-    with ProcessPoolExecutor(WORKERS, multiprocessing.get_context('spawn'), max_tasks_per_child=1) as pool:
-        reference = keep(medium, pool.submit(audit_text, *arguments(medium)).result())
+    reference = keep(medium, isolated(*arguments(medium)))
+    with ThreadPoolExecutor(WORKERS) as pool:
         # Largest first, so that the long one does not run alone at the end.
-        queued = {d.grid: pool.submit(audit_text, *arguments(d))
+        queued = {d.grid: pool.submit(isolated, *arguments(d, reference))
                   for d in sorted(others, key=lambda d: -d.spec()['cells'])}
         for design in others:
             keep(design, queued[design.grid].result())
     identity = dict(study_id=study, revision=revision)
+    records = {g: root/g/'quality.json' for g in results}
     summary = dict(schema='m12/mesh-summary/1', **identity, scope='Mesh checks only. No case, approval or solver run.',
                    grids={g: dict(passed=r['passed'], reasons=r['reasons'],
-                                  quality_sha256=integrity.digest(root/g/'quality.json')) for g, r in results.items()},
+                                  quality_sha256=integrity.digest(records[g]) if g in costs else None)
+                          for g, r in results.items()},
                    series=series_status(results), design_review='pending', physical_validation='not_validated')
     write(root/'summary.json', summary)
     write(root/'costs.json', dict(schema='m12/mesh-costs/1', **identity, measured='Mesh tools and audit only. '
                                   'Says nothing about solver time or memory.', workers=WORKERS,
                                   elapsed_s=round(time.monotonic()-started, 3), grids=costs))
-    write(root/'provenance.json', dict(
-        schema='m12/mesh-provenance/1', **identity, parent_sha256=parent,
-        created_utc=created.strftime('%Y-%m-%dT%H:%M:%SZ'), image_id=image, code_sha256=code_sha256(),
-        tool_versions=(root/'M/payload/logs/versions.log').read_text().splitlines(),
-        protocol_doc_sha256=integrity.digest(PROTOCOL), baseline_manifest_sha256=integrity.digest(BASELINE),
-        commands=[['scripts/study-mesh.sh', 'audit', study, str(revision), *results]], files=inventory(root)))
-    for path in root.rglob('*'):
-        if path.is_file():
-            path.chmod(0o444)
+    seal(root, study, revision, image, parent, 'complete' if costs.keys() == results.keys() else 'incomplete',
+         [['scripts/study-mesh.sh', 'audit', study, str(revision), *results]])
     return summary
 
 
@@ -290,11 +357,16 @@ def main():
     parser.add_argument('--study', required=True)
     parser.add_argument('--revision', type=int, required=True)
     parser.add_argument('--image', required=True)
+    parser.add_argument('--close', action='store_true', help='only seal an interrupted revision')
     parser.add_argument('grids', nargs='*')
     args = parser.parse_args()
     parent = Path('/parent.json')
-    summary = audit('/output', args.grids or list(designs.DESIGNS), args.study, args.revision, args.image,
-                    integrity.digest(parent) if parent.is_file() else None)
+    parent = integrity.digest(parent) if parent.is_file() else None
+    if args.close:
+        close('/output', args.study, args.revision, args.image, parent)
+        print('Closed as incomplete. Its files are kept and no series can use them.')
+        return
+    summary = audit('/output', args.grids or list(designs.DESIGNS), args.study, args.revision, args.image, parent)
     rejected = [g for g, r in summary['grids'].items() if not r['passed']]
     if rejected:
         sys.exit(f'Rejected: {", ".join(rejected)}. The evidence is kept and their series are withheld.')

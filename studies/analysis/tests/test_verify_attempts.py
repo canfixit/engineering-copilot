@@ -37,9 +37,35 @@ class ForgedAttemptTests(VerifyCase):
         self.assert_reason('flags this mesh', {
             ('payload', 'M'): edit('logs/checkMesh.log', 'Mesh OK.', 'Failed 2 mesh checks.'),
             ('quality', 'M'): lambda r: r['metrics'].update(failed_checks=2)})
+        self.assert_reason('disagree with logs/repeat-checkMesh.log', {
+            ('payload', 'M'): edit('logs/repeat-checkMesh.log', 'aspect ratio = 20', 'aspect ratio = 21')})
+        self.assert_reason('logs are missing: blockMesh', {('payload', 'M'): lambda f: f.pop('logs/blockMesh.log')})
+        self.assert_reason('not those of a finished audit', {
+            ('quality', 'M'): lambda r: r.update(commands=r['commands'][:4], exits=[0]*4)})
+        self.assert_reason('geometry.json under grid M names grid H', {('geometry', 'M'): setter(grid='H')})
+
+    def test_the_audit_record_names_the_grid_it_is_stored_under(self):
+        # M and H have the same counts, so H's record could borrow the clean log of M.
+        self.assert_reason('H5: .*under grid H names grid M', {
+            ('quality', 'H'): setter(grid='M'),
+            ('payload', 'H'): edit('logs/checkMesh.log', 'aspect ratio = 20', 'aspect ratio = 25')}, factor='height')
+        self.assert_reason('H5: .*under grid H names grid M', {
+            ('quality', 'H'): lambda r: r['mesh'].update(grid='M')}, factor='height')
+        self.assert_reason('H5: .*disagree.*max_aspect', {
+            ('payload', 'H'): edit('logs/checkMesh.log', 'aspect ratio = 20', 'aspect ratio = 25')}, factor='height')
 
     def test_missing_origin(self):
         self.assert_reason('no origin', {('provenance', ''): setter(origins={})})
+        run, table = RUN['I'], f'assessments/{identifier(18)}/derived/wall.csv'
+        # The log alone explains neither the pressures nor the face positions.
+        self.assert_reason('I5: The origin of wall.csv is not its complete.*missing: .*2000/p', {
+            ('provenance', ''): lambda r: r['origins'].update({table: {
+                f'{run}/raw/simpleFoam.log': r['files'][f'{run}/raw/simpleFoam.log']}})})
+        self.assert_reason('I5: The origin of wall.csv is not its complete.*unexpected: protocol.json', {
+            ('provenance', ''): lambda r: r['origins'][table].update({'protocol.json': r['files']['protocol.json']})})
+        self.assert_reason('not for a derived file: protocol.json', {
+            ('provenance', ''): lambda r: r['origins'].update({'protocol.json': {
+                'reference.json': r['files']['reference.json']}})})
         self.assert_reason('origin.*digest', {('provenance', ''): lambda r: next(
             iter(r['origins'].values())).update({f"{RUN['M']}/raw/simpleFoam.log": '0'*64})})
 
