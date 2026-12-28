@@ -34,6 +34,7 @@ test.each([
   ["30 m/s,5 degrees", "clarify ambiguous angle_of_attack"],
   ["up to 5 degrees", "refuse unsupported"],
   ["increase it by 5 degrees", "refuse unsupported"],
+  ["change the 5 degrees", "refuse unsupported"],
   ["5 degrees if possible", "refuse unsupported"],
   ["don’t use 5 degrees", "clarify ambiguous"],
   ["twenty five degrees", "clarify ambiguous angle_of_attack"],
