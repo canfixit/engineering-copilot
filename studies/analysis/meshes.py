@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Recheck a mesh audit from its own files, for any size in the closed design."""
+import re
+
+from meshing import polymesh
+from meshing.cgrid import patch_faces
+from meshing.quality import parse_check_mesh
+from validation.convergence import check
+
+from studies.analysis import design
+
+TYPES = dict(airfoil='wall', farfield='patch', outlet='patch', frontBack='empty')
+CHECK_MESH = ['checkMesh', '-allTopology', '-allGeometry']
+REPORT = 'logs/checkMesh.log'  # below payload/
+LENGTH = 1e-8  # m, coordinates are written with 12 digits
+
+
+class Mesh:
+    """The lists of one ASCII polyMesh, read once."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.points, self.faces = polymesh.points(folder), polymesh.faces(folder)
+        self.owner, self.neighbour = polymesh.labels(folder/'owner'), polymesh.labels(folder/'neighbour')
+
+
+def faces_expected(spec):
+    """Internal and total face counts of a one-cell-deep C-grid."""
+    patches = patch_faces(design.variant(spec))
+    sides = sum(n for name, n in patches.items() if name != 'frontBack')
+    internal = (4*spec['cells']-sides)//2
+    return internal, internal+sum(patches.values())
+
+
+def check_topology(mesh, spec):
+    """Counts, patches and leading dimensions, taken from the mesh and not from its labels."""
+    internal, total = faces_expected(spec)
+    check(len(mesh.faces) == total, f'The mesh lists {len(mesh.faces)} faces, expected {total}')
+    check(len(mesh.owner) == total and len(mesh.neighbour) == internal and
+          set(mesh.owner) == set(range(spec['cells'])), 'The mesh cells do not match the specification')
+    boundary, start = polymesh.body(mesh.folder/'boundary'), internal
+    for name, count in patch_faces(design.variant(spec)).items():
+        entry = polymesh.patch_entry(boundary, name)
+        check(re.search(rf"\btype\s+{TYPES[name]}\s*;", entry) and
+              polymesh.patch_range(mesh.folder, name) == (start, count), f'Unexpected patch {name}')
+        start += count
+    x, y = ([p[i] for p in mesh.points] for i in (0, 1))
+    for actual, target, name in ((min(x), -spec['radius_m'], 'radius'), (max(x), 1+spec['aft_m'], 'outlet'),
+                                 (max(y), spec['radius_m'], 'radius'), (min(y), -spec['radius_m'], 'radius')):
+        check(abs(actual-target) < LENGTH, f'The {name} is not where the specification puts it')
+    plane = {(a, b) for a, b, c in mesh.points if c == 0}
+    for (a, b), name in (((-spec['first_m'], 0.), 'first height at the leading edge'),
+                         ((1., spec['first_m']), 'first height at the trailing edge'),
+                         ((1+spec['wake_step_m'], 0.), 'first wake step')):
+        check(any(abs(a-c) < LENGTH and abs(b-d) < LENGTH for c, d in plane), f'The {name} differs')
+
+
+def cell_corners(mesh, cells):
+    """In-plane corners per cell, as in validation.release.cell_keys but for any size."""
+    corners = [set() for _ in range(cells)]
+    for cells_of in (mesh.owner, mesh.neighbour):
+        for face, cell in zip(mesh.faces, cells_of):
+            corners[cell].update((round(mesh.points[i][0], 9), round(mesh.points[i][1], 9)) for i in face)
+    return [frozenset(c) for c in corners]
+
+
+def check_quality(record, payload, spec):
+    """The audit must have passed, and its report must still say so."""
+    check(record['mesh'] == spec, 'The audit is for another mesh specification')
+    check(record['passed'] is True and not record['reasons'], 'The mesh audit did not pass')
+    check(len(record['commands']) == len(record['exits']) and not any(record['exits']) and
+          CHECK_MESH in record['commands'] and ['blockMesh'] in record['commands'],
+          'The mesh commands are incomplete or failed')
+    text = (payload/REPORT).read_text(errors='replace')
+    parsed, metrics = parse_check_mesh(text), record['metrics']
+    volume = re.search(r'Min volume = ([-+0-9.eE]+)', text)
+    found = dict(cells=parsed['cells'], max_aspect=parsed['max_aspect_ratio'],
+                 min_determinant=parsed['min_determinant'], max_skew=parsed['max_skewness'],
+                 max_nonorth_deg=parsed['max_non_orthogonality_deg'], failed_checks=parsed['failed_checks'],
+                 high_aspect_cells=parsed['high_aspect_ratio_cells'],
+                 low_determinant_cells=parsed['small_determinant_cells'],
+                 min_volume_m3=float(volume[1].rstrip('.')) if volume else None)
+    wrong = sorted(k for k, v in found.items() if v is None or metrics[k] != v)
+    check(not wrong, f'Mesh metrics disagree with checkMesh: {", ".join(wrong)}')
+    check(parsed['passed'] and not (found['failed_checks'] or found['high_aspect_cells'] or
+                                    found['low_determinant_cells']) and found['min_volume_m3'] > 0,
+          'checkMesh flags this mesh')
+    check((metrics['cells'], metrics['wall_faces']) == (spec['cells'], spec['wall_faces']),
+          'The mesh size does not match the specification')
