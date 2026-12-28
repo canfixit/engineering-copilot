@@ -39,8 +39,8 @@ It takes about 10 minutes, and does this:
    installation and its database are not touched.
 2. Imports the archived results, films the storyboard below, and encodes it with the encoder in the browser image.
 3. Checks that the page sent only six changes, and that nothing was claimed, launched or recorded as a run.
-4. Plays the file to its end in Chromium at normal speed. It checks the length, the size, that every frame is decoded, and that
-   there is no sound.
+4. Plays the file to its end in Chromium at normal speed. It checks the length, the size, that every
+   written frame is decoded and none is dropped, and that there is no sound.
 5. Compares the times and captions with the table below, and stops if one differs.
 6. Copies the result to a new directory in the one you chose, and removes everything else that it made, except its
    observations in `evidence/`.

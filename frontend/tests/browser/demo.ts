@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { Artifact, Assessment, Case, Execution, Project, Run, Template } from "../../src/api/client";
 import { Browser, check, contentOf, get, is, listed, mode, observe, out, post, report, sleep } from "./browser.ts";
 import { Film, FPS, type Scene, SIZE } from "./film.ts";
+import { playedWhole } from "./playback.ts";
 
 if (mode !== "demo") throw new Error("Usage: demo.ts demo BASE OUT");
 const FILE = "workbench-demo.webm";
@@ -380,7 +381,7 @@ async function playback(): Promise<void> {
   check(`the file lasts ${played.duration} s, and playing it took ${seconds} s`,
     Math.abs(played.duration - TOTAL) < .1 && Math.abs(played.at - TOTAL) < .1 && Math.abs(seconds - TOTAL) < 5, played);
   check(`frames decoded: ${played.totalVideoFrames} of ${film.length}, dropped by the player: ${played.droppedVideoFrames}`,
-    played.totalVideoFrames >= film.length - 2, played);
+    playedWhole(played, film.length), played);
 
   const columns = 4;
   const [width, height] = [480, 360];

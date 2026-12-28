@@ -10,22 +10,20 @@ interruption and recovery. For a real run, see the
 
 ## Start
 
-You need Bash, `curl` and the OpenFOAM image from `scripts/build.sh openfoam`. The
-demonstration has its own Compose project, settings, database and image tags, so your own records and
-images are not touched. It uses ports 8010 and, with the workbench, 8090. Run everything in one terminal, from the repository root.
+You need Bash, `curl` and the OpenFOAM image from `scripts/build.sh openfoam`. Run everything
+in one terminal, from the repository root.
 
 ```bash
-export COMPOSE_PROJECT_NAME=ec-demo COMPOSE_ENV_FILES=/tmp/ec-demo.env API_PORT=8010 API_IMAGE_TAG=demo
-export OPENFOAM_IMAGE=engineering-copilot/stub-worker:converged
-docker build -q -t "$OPENFOAM_IMAGE" \
-  --build-arg BASE=engineering-copilot/openfoam:1912 tests/fixtures/stub-worker
-scripts/app.sh init
-scripts/app.sh build
-scripts/app.sh up
+demo=$(scripts/demo.sh start) && source "${demo:?}/shell"
 ```
 
+This builds the stub, checks that it is one, and starts an API for it. Each start has a Compose
+project, settings, database, image tags and ports of its own, so your records and images, and any
+earlier demonstration, are not touched. `demo` is the directory with the settings. If the command
+fails, stop here: it has removed what it made.
+
 ```bash
-api=http://127.0.0.1:8010/api/v1
+api=http://$(docker compose port api 8000)/api/v1
 post() { curl -sS -X POST "$api/$1" -H 'Content-Type: application/json' -d "$2"; }
 get() { curl -sS "$api/$1"; }
 pick() { docker compose exec -T api python -c '
@@ -130,10 +128,16 @@ both have finished. Ctrl-C stops only the waiting.
 
 ## Clean up
 
-This removes the demonstration's own database and executions, and nothing else:
+This works wherever you stopped, and also if you used the [workbench](workbench.md#checks-in-a-browser):
 
 ```bash
-docker compose --project-name ec-demo --profile worker down --volumes
-rm -r "evidence/executions/${execution:?}" "evidence/executions/${second:?}" /tmp/ec-demo.env
-unset COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT API_IMAGE_TAG OPENFOAM_IMAGE
+scripts/demo.sh clean "${demo:?}" &&
+  unset demo COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT API_IMAGE_TAG WEB_PORT WEB_IMAGE_TAG OPENFOAM_IMAGE
 ```
+
+It removes this demonstration's containers, database, images and settings, and the directories of its
+executions. It takes the IDs from the demonstration's own database, not from the terminal, and removes a
+directory only if it holds the plan that is recorded there. Anything else is named and left alone, for
+example an attempt whose preparation failed.
+
+In another terminal, use the path that `echo "$demo"` prints here.

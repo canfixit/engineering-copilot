@@ -37,7 +37,6 @@ browser=mcr.microsoft.com/playwright@sha256:2f05f8a734509a7b3f26a912639488ee08f5
 docker image inspect "$browser" >/dev/null 2>&1 || die "The browser image is missing. Run: docker pull $browser"
 project=$(unique ec-browser)
 work=$(mktemp -d)
-touch "$work/ids"
 export WEB_IMAGE_TAG=$project WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK=$project
 [[ $mode != live ]] || EC_API_NETWORK="${COMPOSE_PROJECT_NAME:-engineering-copilot}_localhost"
 if [[ -n "$temporary" || $mode == outcomes ]]; then
@@ -49,12 +48,12 @@ web() { docker compose --project-name "$project" -f compose.web.yaml --profile d
 worker_test=
 answering=
 cleanup() {
-    local status=$? id
+    local status=$?
     trap - EXIT
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
     # Without this it would wait for notes forever after a check that failed.
     [[ -z "$answering" ]] || kill "$answering" 2>/dev/null || true
-    # The containers, the images' tags, the networks, the database and the executions were created by this run.
+    # The containers, the images' tags, the networks and the database were created by this run.
     docker rm --force "$project-chromium" >/dev/null 2>&1 || true
     web down >/dev/null 2>&1 || true
     if [[ -n "$worker_test" ]]; then
@@ -65,8 +64,8 @@ cleanup() {
     fi
     if [[ -n "$temporary" ]]; then
         [[ $status == 0 ]] || docker compose logs --tail 20 api || true
+        remove_executions || true  # Asks the database, so before that is gone.
         docker compose --profile worker down --volumes >/dev/null 2>&1 || true
-        while read -r id; do rm -rf -- "$(execution_dir "$id")"; done < "$work/ids"
     fi
     for image in web web-dev api stub-worker; do docker image rm "engineering-copilot/$image:$project" >/dev/null 2>&1 || true; done
     [[ "$EC_API_NETWORK" != "$project" ]] || docker network rm "$project" >/dev/null 2>&1 || true
@@ -132,7 +131,6 @@ terminal() { # terminal DIRECTORY
             execution_dir "$id" >/dev/null
             code=0
             if [[ "$note" == *.prepare ]]; then
-                echo "$id" >> "$work/ids"
                 scripts/worker.sh prepare "$id" > "${note%.*}.log" 2>&1 < /dev/null || code=$?
             else
                 scripts/worker.sh run "$id" > "${note%.*}.log" 2>&1 < /dev/null || code=$?
@@ -143,12 +141,14 @@ terminal() { # terminal DIRECTORY
 }
 
 nothing_launched() {
-    local id launched
-    launched=$(docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c \
-        "SELECT (SELECT count(*) FROM execution_events WHERE to_status IN ('CLAIMED', 'LAUNCHING', 'RUNNING', 'COMPLETED'))
+    local id ids launched
+    sql() { docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c "$1"; }
+    launched=$(sql "SELECT (SELECT count(*) FROM execution_events WHERE to_status IN ('CLAIMED', 'LAUNCHING', 'RUNNING', 'COMPLETED'))
               + (SELECT count(*) FROM simulation_runs WHERE execution_id IS NOT NULL)")
+    ids=$(sql 'SELECT id FROM executions')
+    [[ -n "$ids" ]] || die 'The check requested no execution'
     [[ "$launched" == 0 ]] || die 'Something was launched'
-    while read -r id; do [[ ! -e "$(execution_dir "$id")/run" ]] || die "Something was launched: $id"; done < "$work/ids"
+    while read -r id; do [[ ! -e "$(execution_dir "$id")/run" ]] || die "Something was launched: $id"; done <<< "$ids"
     echo 'ok     nothing was claimed for launch, and no run directory exists'
 }
 
