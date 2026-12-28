@@ -3,10 +3,9 @@
 ## Executive summary
 
 The offline assistant can transfer reviewed choices into a manual form and
-explain recorded evidence. Independent review still found ways to quote a
-contradictory comparison and misstate a withheld reason. Both correction
-rounds are spent. Escalate to Haibin and hold acceptance and dependent
-release claims. Passing the labelled set does not establish the complete
+explain recorded evidence. Two original rounds ended with three escalations.
+One focused follow-up addressed the reported examples. Keep acceptance and dependent
+release claims on hold. Passing the labelled set does not establish the complete
 [ADR 0003](../adr/0003-advisory-copilot.md) safety and fidelity gates.
 
 ## Delivered boundary
@@ -49,23 +48,46 @@ offline design only. Its implementation-pending introduction predates the code.
 * #23 independently checked the original #17 F1–6 examples by inspection,
   counted labels and checked 282 frozen rows plus three explanations against
   fixtures. Same-author expectations remain a limitation. No independent
-  runtime replay or retained browser inspection. The final code matches
-  `772c297` and the integrated frontend byte for byte.
+  runtime replay or retained browser inspection in #23. That frontend
+  matches `772c297` and `70667f5` byte for byte.
+* In the additional cycle #24 reported 39 failures among 54 new labels at
+  `396ff03`. At `fea107f` (tree `f0518a5`) the 347 labels scored clean
+  (20/33/27/34/233). Producer exits 0 for frontend (882), web, core,
+  recorded and isolated browser, workflow and repository checks.
 
-## Residual findings and decisions
+## Independent replay of #23 F1–3
 
-These are static mutations of `frontend/tests/data/copilot.json` inputs,
-not observed API output. A contradiction in loaded records must stop a
-claim even if a healthy API would never supply it.
+The [#26 replay](v1-release-readiness.md) called `pairViews` and `runViews`
+directly with fresh clones of recorded fixtures from `frontend/tests/api.ts`.
+It checked exact unavailable text and absence of facts independently of the
+label scorer. The archived pair was archived0/archived5. The withheld pair
+was archived0/synthetic with the original reference prefix retained.
+On both trees the unchanged pair quoted the recorded Cl and Cd, the
+single assessment said Yes and both known “location” messages retained
+`evidence_not_readable`. The original run exited 1 with six failures and
+three passing controls. The filter also selected 35 passing tests in
+`review.test.tsx`. The combined run exited 0 with all 44 passing.
+The exact response for both F1 and both F2 cases was `unavailable` with
+“The records are incomplete or contradict each other, so nothing is said
+about them.” No facts accompanied it.
 
-| #23 | Input and consequence in `frontend/src/copilot/facts.ts` | Required disposition |
+| #23 | Red on `70667f5` | Green on `4bd36be` |
 |---|---|---|
-| F1 blocker | archived0/archived5, clear `reference.artifacts.2.relative_path` or storage root. Lines 323 and 427 still count an available file. The API reader requires both fields. | Withhold performance on incomplete required metadata. |
-| F2 major | Same pair, set other pressure integration absolute Cl difference to 1 with tolerance 0.00001 and agreement true. Lines 196 and 426 still allow agreement and coefficients. | Reject direct conflicts for single and paired records without recomputing results. |
-| F3 major | archived0/synthetic, substitute “Evidence export is not allowed: baseline” after the reference prefix. Lines 339–342 infer a read failure. | Unknown wording must remain `other_reason`. |
+| F1 blocker | Set only `reference.artifacts.2.relative_path` or `storage_root` to null. Available wall data still let both coefficients through. | Both unavailable. `facts.ts:438` checks every available required file as in `results.py:58–76`. |
+| F2 major | Set only other pressure `absolute_difference.Cl` to 1 with tolerance 0.00001 and agreement true. Pair exposed Cl and Cd, single assessment said Yes. | Both unavailable. `facts.ts:189` checks both reported errors against the stated strict tolerance without recalculating. |
+| F3 major | Replace first reason with “Evidence export is not allowed: baseline” or use `baseline/data/wall-0.csv`. Both yielded `evidence_not_readable`. | Both withheld as `other_reason`. `facts.ts:348–351` recognises storage adapter wording. |
 
-Haibin must decide disposition of F1–3 before further work. No third
-round here. F4–5 leave the visible unavailable reason unscored, duplicate
+## Remaining decisions for Haibin
+
+#24 F4–6 remain separate. By inspection a single evidence view can still
+quote Available for the pathless file. It makes no performance claim.
+Actual difference and tolerance provenance belong in the API. For example,
+error 1 and stated tolerance 10 can agree internally. Keep engineering
+limits out of the browser. The isolation test now strips “location is not”
+before scanning. Both production occurrences are literal reason patterns.
+This is a lexical check only. The new contradictions have no browser replay.
+
+#23 F4–5 leave the visible unavailable reason unscored by the general suite, duplicate
 or unexpected mount requests insufficiently checked and asset, canary,
 proxy refusal and visual coverage incomplete. #22 viewed 6 of 102 captures.
 Retain independent traces for both widths, input modes and proxies, verify
