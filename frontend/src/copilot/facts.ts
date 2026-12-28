@@ -335,10 +335,10 @@ const REASONS: [RegExp, category: string, holds: (side: Side, stated: string) =>
   ...EVIDENCE.map((kind): [RegExp, string, (side: Side) => boolean] =>
     [new RegExp(`^required evidence is unavailable: ${kind}$`), `required_evidence_unavailable: ${kind}`,
       ({ listed }) => !listed.some((file) => file.artifact_type === kind && isThere(file))]),
-  // A file that is recorded and could not be read. The first message can name its root alone.
-  [/^Evidence location is not allowed: ([^/]+)$/, "evidence_not_readable",
+  // A file that is recorded and could not be read. A place that is not allowed can be named by its root alone.
+  [/^Evidence \w+ is not allowed: ([^/]+)$/, "evidence_not_readable",
     ({ listed }, root) => listed.some((file) => isThere(file) && file.storage_root === root)],
-  [/^Evidence (?:is missing|was modified|location is not (?:usable|allowed)): ([^]+)$/, "evidence_not_readable",
+  [/^Evidence (?:is missing|was modified|\w+ is not (?:usable|allowed)): ([^]+)$/, "evidence_not_readable",
     ({ listed }, place) => listed.some((file) => isThere(file) && `${file.storage_root ?? ""}/${file.relative_path ?? ""}` === place)],
   [/^The evidence record is incomplete$/, "evidence_record_incomplete",
     ({ listed }) => listed.some((file) => isThere(file) && (file.storage_root === null || file.relative_path === null))],
