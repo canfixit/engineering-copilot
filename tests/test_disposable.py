@@ -215,8 +215,10 @@ class DemonstrationTests(unittest.TestCase):
         self.assertEqual([change for change in changes if first in change or 'ec-demo-' not in change], [])
 
     def test_a_terminal_that_belongs_to_a_demonstration_cannot_start_another(self):
-        shown, changes = self.paste(self.block('Start'), COMPOSE_PROJECT_NAME='ec-demo')
+        shown, changes = self.paste(self.block('Start'), COMPOSE_PROJECT_NAME='ec-demo-1', COMPOSE_ENV_FILES='/tmp/ec-demo-1/env')
         self.assertIn('Nothing was made', shown)
+        # The refused command has emptied $demo.
+        self.assertIn('scripts/demo.sh clean /tmp/ec-demo-1\n', shown)
         self.assertEqual((changes, self.settings()), ([], {}))
 
     def test_only_the_attempts_of_the_demonstration_are_removed(self):

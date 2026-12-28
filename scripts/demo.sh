@@ -37,7 +37,8 @@ undo() {
 start() {
     local base=$OPENFOAM_IMAGE real variable
     [[ "${COMPOSE_PROJECT_NAME:-}" != ec-demo* ]] ||
-        die "This terminal still belongs to $COMPOSE_PROJECT_NAME. Clean that up, or use another terminal. Nothing was made."
+        die "Nothing was made. This terminal still belongs to $COMPOSE_PROJECT_NAME. Use another, or first run and unset what the page says:
+scripts/demo.sh clean $(dirname "${COMPOSE_ENV_FILES:-}")"
     real=$(image_id "$base")
     name=$(unique ec-demo)
     claim "$name"
