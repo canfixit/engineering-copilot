@@ -1,18 +1,27 @@
 # SPDX-License-Identifier: Apache-2.0
 """Recheck a mesh audit from its own files, for any size in the closed design."""
+import math
 import re
 
 from meshing import polymesh
 from meshing.cgrid import patch_faces
 from meshing.quality import parse_check_mesh
+from simulation import parameters
 from validation.convergence import check
 
-from studies.analysis import design
+from studies.analysis import design, records
 
 TYPES = dict(airfoil='wall', farfield='patch', outlet='patch', frontBack='empty')
-CHECK_MESH = ['checkMesh', '-allTopology', '-allGeometry']
-REPORT = 'logs/checkMesh.log'  # below payload/
-LENGTH = 1e-8  # m, coordinates are written with 12 digits
+GENERATE = [['foamDictionary', 'system/blockMeshDict', '-entry', 'scale', '-value'], ['blockMesh'],
+            ['checkMesh', '-allTopology', '-allGeometry']]
+# What a finished audit ran: the tool versions, one generation and the repeated one.
+COMMANDS = [['dpkg-query', '-W', 'openfoam', 'libopenfoam'], *GENERATE, *GENERATE]
+# Below payload/, one log for each command above.
+LOGS = ('versions', *(prefix+name for prefix in ('', 'repeat-') for name in ('foamDictionary', 'blockMesh', 'checkMesh')))
+REPORTS = ('logs/checkMesh.log', 'logs/repeat-checkMesh.log')
+LENGTH = 1e-8    # m, coordinates are written with 12 digits
+POSITION = 1e-9  # m, between a mesh point and its place in the design
+BUCKET = 1e-6    # m, far below the smallest spacing of any design
 
 
 class Mesh:
@@ -53,6 +62,65 @@ def check_topology(mesh, spec):
                          ((1., spec['first_m']), 'first height at the trailing edge'),
                          ((1+spec['wake_step_m'], 0.), 'first wake step')):
         check(any(abs(a-c) < LENGTH and abs(b-d) < LENGTH for c, d in plane), f'The {name} differs')
+    return True
+
+
+def _places(upper):
+    """Number of each design point on both sides, and a lookup that allows for the written precision."""
+    numbers, buckets = {}, {}
+    for sign in (1, -1):
+        for line in upper:
+            for x, y in line:
+                numbers.setdefault((x+0., sign*y+0.), len(numbers))
+    for (x, y), n in numbers.items():
+        buckets.setdefault((math.floor(x/BUCKET), math.floor(y/BUCKET)), []).append((x, y, n))
+
+    def find(x, y):
+        keys = {(math.floor((x+a)/BUCKET), math.floor((y+b)/BUCKET)) for a in (-POSITION, POSITION)
+                for b in (-POSITION, POSITION)}
+        near = [n for key in keys for u, v, n in buckets.get(key, ()) if math.dist((x, y), (u, v)) <= POSITION]
+        return near[0] if len(near) == 1 else None
+    return numbers, find
+
+
+def check_geometry(mesh, upper, surface):
+    """Every point, cell and face against the design. `upper` holds its radial lines, wall to farfield.
+
+    With all points in place and every cell on its own quadrilateral of the design, spacing, growth
+    and overlap with another design follow. Face orientation is left to checkMesh.
+    """
+    numbers, find = _places(upper)
+    where = [find(x, y) for x, y, _ in mesh.points]
+    lost = where.count(None)
+    check(not lost, f'{lost} points are not where the design puts them')
+    ends = [z for *_, z in mesh.points]
+    check(set(ends) == {0., parameters.SPAN} and len(set(zip(where, ends))) == len(where) == 2*len(numbers),
+          'The mesh does not have every design point once in each plane')
+    cells, edges = [], dict(airfoil=set(), farfield=set(), outlet=set())
+    for sign in (1, -1):
+        rows = [[numbers[x+0., sign*y+0.] for x, y in line] for line in upper]
+        for i, (a, b) in enumerate(zip(rows, rows[1:])):
+            cells += [frozenset(c) for c in zip(a, b, b[1:], a[1:])]
+            edges['farfield'].add(frozenset((a[-1], b[-1])))
+            if i < surface:
+                edges['airfoil'].add(frozenset((a[0], b[0])))
+        edges['outlet'].update(frozenset(e) for e in zip(rows[-1], rows[-1][1:]))
+    corners = [set() for _ in cells]
+    for cells_of in (mesh.owner, mesh.neighbour):
+        for face, cell in zip(mesh.faces, cells_of):
+            corners[cell].update(where[p] for p in face)
+    check(len(set(cells)) == len(cells) and set(map(frozenset, corners)) == set(cells),
+          'The cells are not those of the design')
+    internal = [frozenset(where[p] for p in face) for face in mesh.faces[:len(mesh.neighbour)]]
+    sound = len(set(internal)) == len(internal) and all(
+        len(pair) == 2 and pair <= corners[a] and pair <= corners[b] and a != b
+        for pair, a, b in zip(internal, mesh.owner, mesh.neighbour))
+    check(sound, 'The internal faces do not join the cells of the design')
+    for name, expected in edges.items():
+        start, count = polymesh.patch_range(mesh.folder, name)
+        found = [frozenset(where[p] for p in face) for face in mesh.faces[start:start+count]]
+        check(len(found) == len(expected) and set(found) == expected, f'Patch {name} is not on its design edges')
+    return True
 
 
 def cell_corners(mesh, cells):
@@ -64,26 +132,44 @@ def cell_corners(mesh, cells):
     return [frozenset(c) for c in corners]
 
 
+def check_payload(folder, record):
+    """One grid name for the folder, the record and its mesh, and every byte of the payload."""
+    grid = folder.name
+    others = {record['grid'], record['mesh']['grid']}-{grid}
+    check(not others, f'The audit under grid {grid} names grid {", ".join(sorted(others))}')
+    records.check_inventory(folder/'payload', record['mesh_manifest'])
+    geometry, _ = records.read(folder/'payload/geometry.json', 'mesh-geometry')
+    check(geometry['grid'] == grid, f'geometry.json under grid {grid} names grid {geometry["grid"]}')
+    return folder/'payload'
+
+
+def read_metrics(text):
+    """The metrics of a checkMesh report. `wall_faces` is not in it."""
+    parsed, volume = parse_check_mesh(text), re.search(r'Min volume = ([-+0-9.eE]+)', text)
+    metrics = dict(cells=parsed['cells'], max_aspect=parsed['max_aspect_ratio'],
+                   min_determinant=parsed['min_determinant'], max_skew=parsed['max_skewness'],
+                   max_nonorth_deg=parsed['max_non_orthogonality_deg'], failed_checks=parsed['failed_checks'],
+                   high_aspect_cells=parsed['high_aspect_ratio_cells'],
+                   low_determinant_cells=parsed['small_determinant_cells'],
+                   min_volume_m3=float(volume[1].rstrip('.')) if volume else None)
+    return parsed['passed'], metrics
+
+
 def check_quality(record, payload, spec):
-    """The audit must have passed, and its report must still say so."""
+    """The audit must have passed, and both of its checkMesh reports must still say so."""
     check(record['mesh'] == spec, 'The audit is for another mesh specification')
     check(record['passed'] is True and not record['reasons'], 'The mesh audit did not pass')
-    check(len(record['commands']) == len(record['exits']) and not any(record['exits']) and
-          CHECK_MESH in record['commands'] and ['blockMesh'] in record['commands'],
-          'The mesh commands are incomplete or failed')
-    text = (payload/REPORT).read_text(errors='replace')
-    parsed, metrics = parse_check_mesh(text), record['metrics']
-    volume = re.search(r'Min volume = ([-+0-9.eE]+)', text)
-    found = dict(cells=parsed['cells'], max_aspect=parsed['max_aspect_ratio'],
-                 min_determinant=parsed['min_determinant'], max_skew=parsed['max_skewness'],
-                 max_nonorth_deg=parsed['max_non_orthogonality_deg'], failed_checks=parsed['failed_checks'],
-                 high_aspect_cells=parsed['high_aspect_ratio_cells'],
-                 low_determinant_cells=parsed['small_determinant_cells'],
-                 min_volume_m3=float(volume[1].rstrip('.')) if volume else None)
-    wrong = sorted(k for k, v in found.items() if v is None or metrics[k] != v)
-    check(not wrong, f'Mesh metrics disagree with checkMesh: {", ".join(wrong)}')
-    check(parsed['passed'] and not (found['failed_checks'] or found['high_aspect_cells'] or
-                                    found['low_determinant_cells']) and found['min_volume_m3'] > 0,
-          'checkMesh flags this mesh')
+    check(record['commands'] == COMMANDS and record['exits'] == [0]*len(COMMANDS),
+          'The mesh commands are not those of a finished audit, or one failed')
+    missing = [name for name in LOGS if f'logs/{name}.log' not in record['mesh_manifest']]
+    check(not missing, f'Mesh logs are missing: {", ".join(missing)}')
+    metrics = record['metrics']
+    for name in REPORTS:
+        passed, found = read_metrics((payload/name).read_text(errors='replace'))
+        wrong = sorted(k for k, v in found.items() if v is None or metrics[k] != v)
+        check(not wrong, f'Mesh metrics disagree with {name}: {", ".join(wrong)}')
+        check(passed and not (found['failed_checks'] or found['high_aspect_cells'] or
+                              found['low_determinant_cells']) and found['min_volume_m3'] > 0,
+              'checkMesh flags this mesh')
     check((metrics['cells'], metrics['wall_faces']) == (spec['cells'], spec['wall_faces']),
           'The mesh size does not match the specification')

@@ -17,16 +17,21 @@ import unittest
 
 from geometry.naca0012 import upper_wall
 from meshing.cgrid import REVISED, block_mesh_dict, vec
+from postprocessing import plots
 from simulation import case_files, parameters
 from simulation.launch import tree_sha256
-from studies.analysis import design, runs, verify, wall
+from studies.analysis import design, inputs as design_inputs, meshes, runs, stage, verify, wall
 from validation import convergence, moment, pressure
 from validation.convergence import Withheld
 
 STUDY = '00000000-0000-4000-8000-0000000000aa'
 IMAGE = 'sha256:'+'1'*64
+COEFFICIENTS = 'postProcessing/coefficients/0/coefficient.dat'
+WALL_HISTORY = 'postProcessing/wallResolution/0/yPlus.dat'
 SOLVER = 'openfoam 1912.200626-1+b1'
 HEAD = 'FoamFile\n{{\n version 2.0;\n format ascii;\n class {};\n object {};\n}}\n'
+KINDS = dict(U=('Vector', '0 1 -1'), p=('Scalar', '0 2 -2'), k=('Scalar', '0 2 -2'), omega=('Scalar', '0 0 -1'),
+             nut=('Scalar', '0 2 -1'), yPlus=('Scalar', '0 0 0'))
 CHECK_LOG = """SYNTHETIC checkMesh report
     cells:            {cells}
     Max aspect ratio = 20 OK.
@@ -95,13 +100,20 @@ def poly_mesh(count):
                 boundary=HEAD.format('polyBoundaryMesh', 'boundary')+'1\n(\n'+patches+')\n')
 
 
+def start(iteration):
+    """An invented start-up offset of both coefficients. A constant history cannot be drawn."""
+    return .01 if iteration <= 100 else 0.
+
+
 @functools.cache
 def raw_files(count, cells, angle):
     rows = surface(count, angle)
     solved = [dict(r, Cp=r['p']/450) for r in rows]
     load, cm = pressure.coefficients(solved, angle), moment.moment_z(solved)
     yplus = [r['yPlus'] for r in rows]
-    step = ('Time = {}\n\n'
+    y_line = (f'    patch airfoil y+ : min = {min(yplus)!r}, max = {max(yplus)!r}, '
+              f'average = {sum(yplus)/len(yplus)!r}\n')
+    step = ('Time = {0}\n\n'
             'smoothSolver:  Solving for Ux, Initial residual = 1e-07, Final residual = 1e-9, No Iterations 2\n'
             'smoothSolver:  Solving for Uy, Initial residual = 1e-07, Final residual = 1e-9, No Iterations 2\n'
             'GAMG:  Solving for p, Initial residual = 1e-06, Final residual = 1e-9, No Iterations 3\n'
@@ -109,27 +121,32 @@ def raw_files(count, cells, angle):
             'time step continuity errors : sum local = 1e-10, global = 0, cumulative = 0\n'
             'smoothSolver:  Solving for omega, Initial residual = 1e-07, Final residual = 1e-9, No Iterations 2\n'
             'smoothSolver:  Solving for k, Initial residual = 1e-07, Final residual = 1e-9, No Iterations 2\n'
-            f"    Cd       : {load['Cd']+.006!r}\t(pressure: {load['Cd']!r}\tviscous: 0.006)\n"
-            f"    Cl       : {load['Cl']!r}\t(pressure: {load['Cl']!r}\tviscous: 0)\n"
+            '    Cd       : {1!r}\t(pressure: {2!r}\tviscous: 0.006)\n'
+            '    Cl       : {3!r}\t(pressure: {3!r}\tviscous: 0)\n'
             f'    CmPitch       : {-cm!r}\t(pressure: {-cm!r}\tviscous: 0)\n\n')
-    log = 'SYNTHETIC log, no solver ran\n'+''.join(step.format(i) for i in range(1, 2001))
-    log += (f'    patch airfoil y+ : min = {min(yplus)!r}, max = {max(yplus)!r}, '
-            f'average = {sum(yplus)/len(yplus)!r}\nEnd\n\n')
+    log = 'SYNTHETIC log, no solver ran\n'+''.join(
+        step.format(i, load['Cd']+.006+start(i), load['Cd']+start(i), load['Cl']+start(i))
+        + (y_line if i in runs.TIMES else '') for i in range(1, 2001))+'End\n\n'
     plan, case = parameters.propose(angle), f'aoa{angle}'
+    axes = '\n'.join(f'# {name} : {vec(value)}' for name, value in dict(
+        dragDir=plan['dragDir'], liftDir=plan['liftDir'], pitchAxis=(0, 0, -1), CofR=(.25, 0, 0)).items())
     files = {'exit.json': json.dumps(dict(returncode=0)), 'simpleFoam.log': log,
-             f'{case}/postProcessing/coefficients/0/coefficient.dat':
-             f"# dragDir : {vec(plan['dragDir'])}\n# liftDir : {vec(plan['liftDir'])}\n# pitchAxis : (0 0 -1)\n"}
+             f'{case}/{COEFFICIENTS}': f'{axes}\n# magUInf : 30\n# lRef : 1\n# Aref : 1\n# Time\tCd\tCs\tCl\tCmPitch\n'
+             + ''.join(f"{i}\t{load['Cd']+.006+start(i)!r}\t0\t{load['Cl']+start(i)!r}\t{-cm!r}\n" for i in range(1, 2001)),
+             f'{case}/{WALL_HISTORY}': '# y+ ()\n# Time\tpatch\tmin\tmax\taverage\n'+''.join(
+                 f'{time}\tairfoil\t{min(yplus)!r}\t{max(yplus)!r}\t{sum(yplus)/len(yplus)!r}\n' for time in runs.TIMES)}
+    wall_yplus = (f'boundaryField\n{{\n airfoil\n {{\n type calculated;\n value nonuniform List<scalar>\n{len(rows)}\n(\n'
+                  + '\n'.join(map(repr, yplus))+'\n)\n;\n }\n}\n')
     for time in runs.TIMES:
-        for name in runs.CELL_FIELDS:
-            files[f'{case}/{time}/{name}'] = HEAD.format('field', name)+'internalField uniform 0;\n'
-        files[f'{case}/{time}/U'] = HEAD.format('field', 'U')+'internalField uniform (0 0 0);\n'
+        for name, (kind, dimensions) in KINDS.items():
+            value = f'({time} 0 0)' if name == 'U' else time
+            files[f'{case}/{time}/{name}'] = (
+                HEAD.format(f'vol{kind}Field', f'{name};\n location "{time}"')+f'dimensions [{dimensions} 0 0 0 0];\n'
+                f'internalField uniform {value};\n'+(wall_yplus if name == 'yPlus' else ''))
     wall_p = '\n'.join(repr(r['p']) for r in rows)
-    files[f'{case}/2000/p'] = (HEAD.format('field', 'p')+f'internalField nonuniform List<scalar>\n{cells}\n(\n'
-                               + wall_p+'\n0'*(cells-len(rows))
-                               + '\n)\n;\nboundaryField\n{\n airfoil { type zeroGradient; }\n}\n')
-    files[f'{case}/2000/yPlus'] = (HEAD.format('field', 'yPlus')+'internalField uniform 0;\nboundaryField\n{\n airfoil\n'
-                                   f' {{\n type calculated;\n value nonuniform List<scalar>\n{len(rows)}\n(\n'
-                                   + '\n'.join(map(repr, yplus))+'\n)\n;\n }\n}\n')
+    files[f'{case}/2000/p'] = files[f'{case}/2000/p'].replace(
+        'uniform 2000;\n', f'nonuniform List<scalar>\n{cells}\n(\n'+wall_p+'\n0'*(cells-len(rows))
+        + '\n)\n;\nboundaryField\n{\n airfoil { type zeroGradient; }\n}\n')
     return files
 
 
@@ -140,8 +157,15 @@ def table(rows, columns):
 class Study:
     """One series at one angle. `hooks` maps (kind, name) to a function that edits in place."""
 
-    def __init__(self, parent, factor='intensity', angle=5, hooks=None):
-        self.root, self.factor, self.angle = Path(parent)/STUDY/'1', factor, angle
+    def __init__(self, parent, factor='intensity', angle=5, hooks=None, before=None):
+        """`before` maps the provenance records of revision 1 to their text. The study is then revision 2."""
+        self.revision, before = 2 if before else 1, before or {}
+        self.root, self.factor, self.angle = Path(parent)/STUDY/str(self.revision), factor, angle
+        for path, text in before.items():
+            self.write(f'../1/{path}', text)
+        digests = {path: sha(text) for path, text in before.items()}
+        self.stage_parent = digests.get('meshes/provenance.json')
+        self.parent = digests.get('provenance.json', self.stage_parent)
         self.roles, self.hooks, self.used = design.SERIES[factor], hooks or {}, set()
         self.build()
         assert self.used == set(self.hooks), f'Unused hooks: {set(self.hooks)-self.used}'
@@ -170,7 +194,8 @@ class Study:
         files = case_files.render(REVISED, parameters.propose(self.angle), grid_dictionary())
         files |= {f'constant/polyMesh/{k}': v for k, v in poly_mesh(grid['surface']).items()}
         if grid['grid'] != 'M':
-            files['system/blockMeshDict'] += f"// synthetic stand-in for grid {grid['grid']}\n"
+            files['system/blockMeshDict'] = design_inputs.dictionary(grid['grid']) if grid['grid'] in 'CFH' else (
+                files['system/blockMeshDict']+f"// synthetic stand-in for grid {grid['grid']}\n")
         if role == 'I':
             files['0/k'] = files['0/k'].replace('0.00135', '0.0054')
             files['0/omega'] = files['0/omega'].replace('6.7082039325', '13.416407865')
@@ -197,7 +222,7 @@ class Study:
             specs[role] = fields
             spec_shas[key] = self.record(f'inputs/{key}.json', 'spec', key, **fields)
         protocol_sha = self.record(
-            'protocol.json', 'protocol', '', study_id=STUDY, revision=1, parent_sha256=None,
+            'protocol.json', 'protocol', '', study_id=STUDY, revision=self.revision, parent_sha256=self.parent,
             protocol_doc_sha256=verify.protocol_doc_sha256(), method_version=verify.METHOD,
             code_sha256=verify.code_sha256(), template_sha256=tree_sha256(template), reference_sha256=reference_sha,
             targets_sha256=targets_sha, specs=spec_shas,
@@ -209,16 +234,22 @@ class Study:
                 continue
             files = {k: v for k, v in inputs[role].items()
                      if k.startswith('constant/polyMesh/') or k == 'system/blockMeshDict'}
-            files |= {'logs/blockMesh.log': 'SYNTHETIC\n', 'logs/checkMesh.log': CHECK_LOG.format(**mesh)}
+            files |= {f'logs/{name}.log': CHECK_LOG.format(**mesh) if name.endswith('checkMesh') else 'SYNTHETIC\n'
+                      for name in meshes.LOGS}
+            files['geometry.json'] = json.dumps(self.hook('geometry', mesh['grid'], dict(
+                schema='m12/mesh-geometry/1', grid=mesh['grid'], **dict.fromkeys((
+                    'changed_from_M', 'geometry', 'checkMesh_flags', 'flagged_cells', 'shared_with_M',
+                    'baseline_identical')))))
             files = self.hook('payload', mesh['grid'], files)
             quality[mesh['grid']] = self.record(
                 f"meshes/{mesh['grid']}/quality.json", 'quality', mesh['grid'], grid=mesh['grid'], mesh=mesh,
-                image_id=IMAGE, commands=[['blockMesh'], ['checkMesh', '-allTopology', '-allGeometry']], exits=[0, 0],
+                image_id=IMAGE, commands=meshes.COMMANDS, exits=[0]*7,
                 mesh_manifest=self.write_all(f"meshes/{mesh['grid']}/payload", files), reasons=[], passed=True,
                 metrics=dict(cells=mesh['cells'], wall_faces=mesh['wall_faces'], min_volume_m3=1e-7, max_aspect=20.,
                              min_determinant=.002, max_nonorth_deg=45., max_skew=1., failed_checks=0,
                              high_aspect_cells=0, low_determinant_cells=0))
-        members, origins, digests = [], {}, {}
+        self.seal_stage(quality)
+        members, origins = [], {}
         for n, role in enumerate(self.roles, 1):
             key, mesh, run, assessment = f'{role}{angle}', specs[role]['mesh'], identifier(n), identifier(n+16)
             raw = self.hook('raw', role, dict(raw_files(mesh['surface'], mesh['cells'], angle)))
@@ -239,8 +270,10 @@ class Study:
                 f'{folder}/assessment.json', 'assessment', role, assessment_id=assessment, run_id=run,
                 evidence_sha256=evidence_sha, method_version=verify.METHOD, numerical_convergence='converged',
                 physical_validation='not_validated', reasons=[], derived_manifest=manifest)
-            source = f'runs/{run}/raw/simpleFoam.log'
-            origins |= {f'{folder}/derived/{name}': {source: sha((self.root/source).read_bytes())} for name in derived}
+            origins |= {f'{folder}/derived/{name}': {p: sha((self.root/p).read_bytes())
+                                                     for p in sources if (self.root/p).is_file()}
+                        for name, sources in runs.sources(angle, f'runs/{run}', f'{folder}/derived').items()
+                        if name in derived}
             members.append(self.hook('member', role, dict(
                 role=role, spec_sha256=spec_shas[key], run_id=run, assessment_id=assessment,
                 evidence_sha256=evidence_sha, assessment_sha256=assessment_sha)))
@@ -251,9 +284,25 @@ class Study:
                                     members=members, origins=origins))
         files = {p.relative_to(self.root).as_posix(): sha(p.read_bytes())
                  for p in self.root.rglob('*') if p.is_file()}
-        self.pin = self.record('provenance.json', 'provenance', '', study_id=STUDY, revision=1,
+        self.pin = self.record('provenance.json', 'provenance', '', study_id=STUDY, revision=self.revision,
                                protocol_sha256=protocol_sha, created_utc='2026-01-01T00:00:00Z',
                                producer_sha256='d'*64, commands=[['synthetic']], files=files, origins=origins)
+
+    def seal_stage(self, quality):
+        """The records that studies/mesh writes after its last grid."""
+        identity = dict(study_id=STUDY, revision=self.revision)
+        self.record('meshes/summary.json', 'mesh-summary', '', **identity, scope='Synthetic', series={}, grids={
+            g: dict(passed=True, reasons=[], quality_sha256=digest) for g, digest in quality.items()},
+            design_review='pending', physical_validation='not_validated')
+        self.record('meshes/costs.json', 'mesh-costs', '', **identity, measured='Nothing, synthetic', workers=1,
+                    elapsed_s=0, grids={})
+        folder = self.root/'meshes'
+        self.stage_pin = self.record(
+            'meshes/provenance.json', 'mesh-provenance', '', **identity, status='complete',
+            parent_sha256=self.stage_parent, created_utc='2026-01-01T00:00:00Z', image_id=IMAGE, code_sha256='e'*64,
+            tool_versions=['openfoam\t1912.200626-1+b1'], protocol_doc_sha256=verify.protocol_doc_sha256(),
+            baseline_manifest_sha256=sha(stage.BASELINE.read_bytes()), commands=[['synthetic']],
+            files={p.relative_to(folder).as_posix(): sha(p.read_bytes()) for p in folder.rglob('*') if p.is_file()})
 
     def derived(self, raw, rows):
         try:
@@ -261,16 +310,19 @@ class Study:
         except Withheld:
             history = []
         return {'history.csv': table(history, runs.HISTORY), 'wall.csv': table(rows, wall.COLUMNS),
-                'convergence.svg': '<!-- synthetic -->', 'surface.svg': '<!-- synthetic -->'}
+                'convergence.svg': plots.convergence({self.angle: history}) if history else '',
+                'surface.svg': plots.surface({self.angle: rows})}
 
     def verify(self, pin=None):
         return verify.verify_series(self.root, self.factor, self.angle, pin or self.pin)
 
 
 # Why a consistent synthetic series is refused.
-STANDING = [r'^No independent execution record', r"^\w[05]: Origin is 'synthetic', not executed",
+STANDING = [r'^No independent execution record', r'^No reviewed tool assembles', r'^No limit is reviewed for the field',
+            r"^\w[05]: Origin is 'synthetic', not executed",
             r'^\w[05]: Undeclared difference from the baseline: constant/polyMesh/[^,]+(, constant/polyMesh/[^,]+)*$',
-            r'^\w[05]: The mesh lists \d+ faces, expected \d+']
+            r'^\w[05]: The mesh lists \d+ faces, expected \d+',
+            r'^[CFH][05]: No design review has frozen the mesh files of grid [CFH]']
 
 
 def setter(**values):
@@ -296,7 +348,7 @@ class VerifyCase(unittest.TestCase):
     def added(self, study, pin=None):
         """Reasons beyond the standing ones. No outcome may ever carry numbers."""
         result = study.verify(pin)
-        self.assertEqual((result['status'], result['quantities'], result['physical_validation']),
+        self.assertEqual((result['status'], result.get('quantities', {}), result['physical_validation']),
                          ('withheld', {}, 'not_validated'))
         self.assertTrue(result['reasons'][-1].startswith('No independent execution record'))
         return [r for r in result['reasons'] if not any(re.search(s, r) for s in STANDING)]
@@ -314,3 +366,6 @@ class VerifyCase(unittest.TestCase):
                 for role, (_, _, reason) in pair:
                     self.assertTrue(any(re.search(f'^{role}5: .*{reason}', r) for r in reasons),
                                     f'{role} {reason!r} not in {reasons}')
+
+    def assert_raw(self, *changes):
+        self.assert_pairs([('raw', edit(f'aoa5/{name}', old, new, 1), reason) for name, old, new, reason in changes])

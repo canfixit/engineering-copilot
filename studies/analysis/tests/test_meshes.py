@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from geometry.naca0012 import half_thickness
+from meshing import polymesh
 from studies.analysis import meshes, runs
 from validation import release
 from validation.convergence import Withheld
@@ -92,6 +93,42 @@ class TopologyTests(unittest.TestCase):
         path.write_text(path.read_text().replace('type wall', 'type patch'))
         with self.assertRaisesRegex(Withheld, 'airfoil'):
             self.check()
+
+    def geometry(self, change=None):
+        mesh = meshes.Mesh(self.folder)
+        if change:
+            change(mesh)
+        meshes.check_geometry(mesh, list(stations(1)), 2)
+
+    def test_geometry_of_the_design_passes(self):
+        self.geometry()
+        self.geometry(lambda m: m.points.__setitem__(0, tuple(x+5e-10 for x in m.points[0][:2])+m.points[0][2:]))
+
+    def test_every_point_cell_and_face_counts(self):
+        def move(m):
+            # An inner point that no count, extent or landmark of check_topology looks at.
+            i = m.points.index((.5, half_thickness(.5)+.1, 0.))
+            m.points[i] = (.5, half_thickness(.5)+.1001, 0.)
+
+        def swap_owner(m):
+            m.owner[0], m.owner[-1] = m.owner[-1], m.owner[0]
+
+        def swap_neighbour(m):
+            m.neighbour[0], m.neighbour[-1] = m.neighbour[-1], m.neighbour[0]
+
+        def swap_patches(m):
+            wall, far = (polymesh.patch_range(m.folder, n)[0] for n in ('airfoil', 'farfield'))
+            for rows in (m.faces, m.owner):
+                rows[wall], rows[far] = rows[far], rows[wall]
+        for change, reason in ((move, '1 points are not where'), (swap_owner, 'cells are not'),
+                               (swap_neighbour, 'cells are not'), (swap_patches, 'Patch airfoil'),
+                               (lambda m: m.points.__setitem__(0, m.points[1]), 'every design point once')):
+            with self.subTest(change=change.__name__), self.assertRaisesRegex(Withheld, reason):
+                self.geometry(change)
+        for change in (swap_owner, swap_patches):
+            mesh = meshes.Mesh(self.folder)
+            change(mesh)
+            meshes.check_topology(mesh, SPEC)  # the counts alone do not show it
 
     def fields(self, p, u):
         """One case at 0 degrees with a final p and U."""
