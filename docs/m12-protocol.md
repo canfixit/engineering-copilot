@@ -4,7 +4,8 @@
 forces and suction peak change under specified perturbations at each angle.
 Current evidence supports numerical reproduction on one mesh. Grid independence,
 wall accuracy and physical validation remain open. See the
-[isolation decision and file contract](adr/0004-study-isolation.md).
+[isolation decision and file contract](adr/0004-study-isolation.md), and
+[what the current code and evidence cannot show](#limitations-on-28-december-2026).
 
 ## Decisions required before work advances
 
@@ -121,7 +122,9 @@ panels from the analytic section. **This sequence screens sensitivity only.**
   freestreamValue and value, and wall initial value consistently. Preserve
   types and unchanged entries bytewise. Expected (k, ω) in SI are about
   (0.0054, 13.4164) and (0.00135, 3.3541) respectively. Pin rendering
-  precision before hashing. Neither perturbation tests transition.
+  precision before hashing. The analysis code proposes 12 significant digits,
+  the write precision of the case: 0.0054 with 13.416407865, and 3.35410196625.
+  Neither perturbation tests transition.
 
 ### Separate research questions outside the matrix
 
@@ -267,3 +270,46 @@ bytes on M and F before expansion. Stop for resource review if limits are
 threatened. Estimates exclude preparation, mesh audits, review and attendance,
 plots, failures, retries, further extents, resolved grids, transition and
 experimental work. No paid compute assumed.
+
+## Limitations on 28 December 2026
+
+An independent review found preparatory work only. This section records what is missing.
+It changes no case, limit or decision rule above.
+
+* **Eligibility.** All 18 cases are pending. The archive has one solved grid and lacks raw
+  fields. No offline check can show that a solver ran, so `verify` withholds every series
+  whatever its records claim. Scope, budgets, resources, pending plans and a source of
+  execution trust come first. Each case still needs its own approval and typed decision.
+* **Custody of the mesh audits.** The first audit of six grids was in an untracked folder and
+  no copy was found. The [reported results](../studies/mesh/README.md#result) can be repeated
+  with `scripts/study-mesh.sh audit`, but a repeat is a new audit and not the lost one. The
+  hashes in `studies/mesh/tests/test_audit.py` detect changes. They freeze and approve nothing.
+* **Design review.** Pending for every grid. Points to weigh: the small determinant margin of C,
+  the short edges that `checkMesh` notes on F and R, the overlap with M, the join of D including
+  its direction, and the growth of the outer layers of R.
+* **Suction peak.** At 5° the archived M peak lies between faces at x/c 0.00697 and 0.01061. That
+  bracket, 0.00364, is wider than the proposed 0.002 limit, so this grid cannot pass the
+  location screen. y+ is 3.36 there against a patch mean of 49.3, so wall adequacy is withheld.
+  No F peak has been measured. H changes the spacing under the same wall functions and cannot
+  settle this. The observable, sampling or limit needs review before new results exist.
+* **Refinement.** C, M and F keep one first height, and their end spacings and wake jumps do not
+  scale alike. They can show sensitivity. They cannot give an order, a Grid Convergence Index, an
+  error bound or grid independence.
+* **`studies/analysis/uncertainty.py`.** Used on labelled synthetic numbers only and connected to
+  nothing. Before any other use it needs an absolute budget, noise limits against both the change
+  and the budget, cited reviews instead of any non-empty text (today even `False` is accepted),
+  and one rule for flat changes at the noise floor.
+* **R, D and B.** 128 radial layers for R and 218 wake intervals for D are proposals of the mesh
+  code. Its first wake step for D follows from the 200 inner intervals. Counts, join tolerances
+  and hashes must be frozen here and in the analysis code. The v1912 return outlet is not
+  reviewed, and B needs reverse flow to mean anything. No code yet computes the station pressure
+  and deficit, outer disturbance, outlet flux, reverse-flow fraction or incident k and ω.
+* **Field change.** Each field write must differ from the one before. The size of the change from
+  1500 to 2000 has no reviewed limit, so it is not judged.
+* **Experiments.** No comparison has been made. A run that is not eligible is **withheld**, which
+  applies to every run today. With eligible runs the best source would still be **inconclusive**,
+  because Mach number, trip, transition, turbulence, angle, edge, tunnel corrections and full
+  uncertainty are unresolved. Tables from [TM 4074](m12-experiments.md#tm-4074) were read once
+  and not transcribed again independently. Reuse of the
+  [Glasgow data](m12-experiments.md#glasgow) under CC BY 4.0 needs attribution, a licence link
+  and a note of changes.

@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """The archive report restates published evidence and claims nothing for the studies."""
 import json
+import math
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
 
-from studies.analysis import archive
+from studies.analysis import archive, runs, wall
+from validation import convergence, moment
 from validation.convergence import Withheld
 
 APP = Path(__file__).parents[3]
@@ -38,6 +40,23 @@ class ArchiveReportTests(unittest.TestCase):
         self.assertAlmostEqual(five['forces']['Cd']['viscous'], .0067543985378, places=12)
         self.assertEqual(five['peak']['face'], 160657)
         self.assertLess(zero['mirror_difference_Cp'], 1e-8)
+
+    def test_regression_limits_apply_to_a_repeated_baseline(self):
+        """The archived tables stand in for a fresh run with the same inputs."""
+        published = json.loads((BASELINE/'summaries/moment.json').read_text())
+        for angle, reported in zip((0, 5), published):
+            steps = wall.read_csv(BASELINE/f'data/history-{angle}.csv', runs.HISTORY)
+            rows = wall.read_archive(BASELINE/f'data/wall-{angle}.csv', angle)
+            mean = math.fsum(r['yPlus'] for r in rows)/len(rows)
+            summary = dict(metrics=convergence.window(steps)[1], wall_stats=[0., 0., mean])
+            moments = moment.report(rows, angle, reported['openfoam'])
+
+            def failures(final=steps[-1], rows=rows, summary=summary):
+                return runs.regression_failures(angle, final, summary, rows, moments)
+            self.assertEqual(failures(), [])
+            self.assertEqual(failures(dict(steps[-1], Cl=steps[-1]['Cl']+2e-5)), ['Cl'])
+            self.assertEqual(failures(summary=dict(summary, wall_stats=[0., 0., 1.01*mean])), ['Mean y+ (relative)'])
+            self.assertIn('Minimum Cp', failures(rows=[dict(r, Cp=r['Cp']-.01) for r in rows]))
 
     def test_peak_bracket_is_wider_than_the_proposed_location_limit(self):
         self.assertGreater(self.report['angles'][1]['peak']['bracket_width_xc'], .002)

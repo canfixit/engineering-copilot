@@ -75,10 +75,19 @@ class AuditTests(unittest.TestCase):
             self.assertLess(max(v['max'] for v in growth.values()), 1.13)
         # The first centre is nearer along the wall normal than half the interval along the slanted line.
         self.assertLess(geometry['M']['first_centre_normal_distance_m']['min'], .00060)
+        # Near 1.2/1.5, but not exactly: the centroid of a tapered cell does not scale with its height.
         self.assertAlmostEqual(geometry['H']['first_centre_normal_distance_m']['leading_edge']
-                               / geometry['M']['first_centre_normal_distance_m']['leading_edge'], .8, delta=1e-4)
-        self.assertGreater(geometry['C']['section']['max_panel_deviation_m'],
-                           geometry['F']['section']['max_panel_deviation_m'])
+                               / geometry['M']['first_centre_normal_distance_m']['leading_edge'], .8, delta=1e-3)
+        self.assertGreater(geometry['C']['section']['max_sampled_panel_deviation_m'],
+                           geometry['F']['section']['max_sampled_panel_deviation_m'])
+        self.assertEqual(geometry['C']['section']['samples_per_panel'], 15)
+        # Wall lines are 20 m long. Wake lines are slanted, so the nominal height stretches with them.
+        for grid in 'CMFHRD':
+            length = geometry[grid]['line_length_m']
+            self.assertAlmostEqual(length['wall']['max'], 40 if grid == 'R' else 20, delta=1e-8)
+            self.assertGreater(length['wake']['max'], length['wall']['max']+.1)
+        self.assertEqual({g for g, v in geometry.items() if v['wake_join_turn_deg']}, {'D'})
+        self.assertIn('wake_join_length', geometry['D']['growth'])
 
     def test_controls_keep_the_medium_mesh(self):
         shared = {g: r['shared_with_M'] for g, r in self.record.items()}
@@ -134,7 +143,10 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(provenance['files'], {
             k: v for k, v in audit.inventory(self.root).items() if k != 'provenance.json'})
         self.assertRegex(provenance['created_utc'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
-        self.assertIsNone(provenance['parent_sha256'])
+        self.assertEqual((provenance['parent_sha256'], provenance['status']), (None, 'complete'))
+        for record in self.record.values():
+            self.assertEqual(set(record), {'schema', 'grid', 'changed_from_M', 'geometry', 'checkMesh_flags',
+                                           'flagged_cells', 'shared_with_M', 'baseline_identical'})
         costs = json.loads((self.root/'costs.json').read_text())['grids']
         for grid in EXPECTED:
             self.assertEqual(len(costs[grid]['tools']), 7)

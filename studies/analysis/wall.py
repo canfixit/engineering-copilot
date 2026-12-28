@@ -24,16 +24,20 @@ GEOMETRY = 1e-9  # m, the same tolerance as validation.pressure
 
 def read_csv(path, columns):
     """Rows of a wall table with exactly these columns, converted to numbers."""
+    name = Path(path).name
     with open(path, newline='') as source:
-        header, *lines = list(csv.reader(source)) or [()]
-        check(tuple(header) == columns, f'{Path(path).name} has unexpected columns')
+        try:
+            header, *lines = list(csv.reader(source)) or [()]
+        except csv.Error:
+            check(False, f'{name} is not a readable table')
+        check(tuple(header) == columns, f'{name} has unexpected columns')
         kinds, rows = [dict(side=str, angle=int, face=int).get(k, float) for k in columns], []
         for line in lines:
-            check(len(line) == len(columns), f'{Path(path).name} has a damaged row')
+            check(len(line) == len(columns), f'{name} has a damaged row')
             try:
                 rows.append({k: kind(v) for k, kind, v in zip(columns, kinds, line)})
             except ValueError:
-                check(False, f'{Path(path).name} has a damaged row')
+                check(False, f'{name} has a damaged row')
     return rows
 
 
@@ -164,6 +168,12 @@ def compare_profiles(reference, other, side):
                 max_difference=max(abs(d) for _, d in points))
 
 
+def read_yplus(path):
+    """One value per wall face of a y+ field."""
+    entry = polymesh.patch_entry(polymesh.body(path), 'airfoil')
+    return polymesh.scalars(entry.split('value', 1)[1].split(';', 1)[0])
+
+
 def read_fields(mesh, final, angle, spec, stats):
     """Wall rows from a polyMesh and final fields. The size comes from the verified specification.
 
@@ -176,8 +186,7 @@ def read_fields(mesh, final, angle, spec, stats):
           'Expected zeroGradient pressure on the wall')
     p = polymesh.scalars(field.split('internalField', 1)[1].split(';', 1)[0])
     check(len(p) == spec['cells'], f"The pressure field has {len(p)} cells, expected {spec['cells']}")
-    yplus = polymesh.scalars(polymesh.patch_entry(polymesh.body(final/'yPlus'), 'airfoil')
-                             .split('value', 1)[1].split(';', 1)[0])
+    yplus = read_yplus(final/'yPlus')
     check(len(yplus) == count, 'The y+ field does not cover the wall')
     for actual, target in zip((min(yplus), max(yplus), math.fsum(yplus)/count), stats):
         check(abs(actual-target) < 1e-5, 'Wall y+ differs from the final log')

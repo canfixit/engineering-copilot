@@ -5,11 +5,13 @@ It starts no solver, writes no evidence and gives no approval. **No study case h
 
 ```sh
 scripts/study-analysis.sh archive    # diagnostics of the published baseline
+scripts/study-analysis.sh mesh REVISION_DIR MESH_PROVENANCE_SHA256
 scripts/study-analysis.sh verify REVISION_DIR FACTOR ANGLE PROVENANCE_SHA256
-flock /tmp/engineering-copilot-m11-m13.lock scripts/study-analysis.sh test
+scripts/study-analysis.sh test [NAME ...]    # all test files, or for example: test stage inputs
 ```
 
-Reports go to a new directory under `local-archive/m12-reports/`. The current diagnostics are in
+Hold the shared lock around each: `flock /tmp/engineering-copilot-m11-m13.lock scripts/...`.
+Reports go to a new directory under `local-archive/m12-reports/`, outside the study. The current diagnostics are in
 [archive-report.md](archive-report.md).
 
 ## What it can conclude
@@ -29,35 +31,59 @@ is only used on labelled synthetic numbers.
 ## What `verify` checks
 
 1. `provenance.json` against a digest that the reviewer keeps outside the study, then every file.
+   If either does not match, it stops there and opens nothing else.
 2. The protocol, reference and targets against this code, the template and the protocol document.
-3. Members in protocol order, with distinct runs and one shared M per angle.
-4. Each specification against the closed matrix, and each input file against the published
-   baseline. Only the declared files may differ, and inside `0/U`, `0/k` and `0/omega` only the
-   declared values.
-5. The mesh audit against its own `checkMesh` report, and the real mesh against its stated size.
-6. Convergence, fields, forces, moment, axes and continuity again from the raw files, with
-   mirrored fields at 0°. Limits come from `src/`.
+   `code_sha256` covers this folder, `src/` and the two scripts that start it.
+3. The mesh stage of the same revision, and the parent of both the stage and the revision.
+4. Members in protocol order, with distinct runs and one shared M per angle.
+5. Each specification against the closed matrix, and each input file against the published
+   baseline. Only the declared files may differ, and those must have the exact bytes that
+   `inputs.py` renders. A value that is only close is refused. If the protocol also has the case
+   at the other angle, both must share one mesh.
+6. The mesh audit against both of its `checkMesh` reports. Folder, record and logs must belong to
+   one grid. Then every point, cell, internal face and patch edge of the mesh against the design.
+7. The history, the fields at all four writes with name, time, dimensions and size, the reference
+   values, axes and rows of `coefficient.dat`, y+, pressure loads, moment and continuity, all from
+   the raw files, with mirrored fields at 0°. Limits come from `src/`.
+8. A run of M with exactly the published inputs against the limits in `validation.release`.
+9. The stored tables and plots, which must be the ones this code makes, with their full sources.
 
-R, D and B are refused outright, because the protocol leaves their design open.
+It writes `result.json`, or `rejection.json` if there is no readable series.
 
-## File names fixed here
+These are always reasons to withhold, whatever else is right: no source of execution trust, no
+reviewed tool that assembles a study, no limit for the field change from 1500 to 2000, and no
+frozen mesh files for C, F and H. R, D and B are refused outright, because the protocol leaves their
+design open.
 
-The [contract](../../docs/adr/0004-study-isolation.md) leaves these open.
+## Check a mesh stage
 
-| Below | Names |
+`mesh` checks what `study-mesh.sh audit` wrote: the seal, the chain, the records, the dictionary and
+the geometry of each grid. The digest is that of `meshes/provenance.json`.
+
+| Status | Meaning |
 |---|---|
-| `meshes/<grid>/payload/` | `system/blockMeshDict`, `constant/polyMesh/`, `logs/checkMesh.log` |
-| `runs/<run_id>/raw/` | `exit.json`, `simpleFoam.log`, `aoa<angle>/<time>/`, `aoa<angle>/postProcessing/` |
-| `assessments/<id>/derived/` | `history.csv`, `wall.csv`, `convergence.svg`, `surface.svg` |
+| `consistent` | Records, logs, dictionary and mesh agree with the closed design |
+| `open` | The same without the regenerated dictionary and geometry. R and D have no reviewed counts |
+| `rejected` | Something does not agree. The command fails |
 
-`protocol.json` pins the analysis code in `code_sha256`. In `evidence.json` the same key is the
-launch identity of `simulation.launch`, which must agree between the runs of a series.
+**None of these is an approval.** The design review stays pending.
+
+## Files and records
+
+[Amendment 1 of ADR 0004](../../docs/adr/0004-study-isolation.md#amendment-1--28-december-2026) lists
+all paths, fields, sources and digests.
 
 ## Limits
 
-- The dictionary of a changed mesh is matched to its audit, not generated again. Counts, patches,
-  section, extents, first heights and first wake step are read from the mesh itself.
-- Grading, overlap with M and the other boundary diagnostics of the protocol are not analysed.
+- `blockMesh` does not run here, so the exact bytes of a changed polyMesh are not generated again. Only
+  points, cells and faces are compared. Which way a face points is left to `checkMesh`.
+- The mesh code that made a stage is named by its digest in the report. A reviewer has to compare it.
+- The boundary diagnostics of the protocol are not analysed: station pressure and deficit, outlet
+  flux, reverse flow and the decay of k and omega.
+- The whole of `verify` has only seen synthetic studies, which it must refuse. `mesh` has also read
+  real meshes.
+- `uncertainty.py` needs more before anything uses it. See the
+  [protocol](../../docs/m12-protocol.md#limitations-on-28-december-2026).
 - The GCI needs four similar levels, a first height refined with the grid and a reviewed reason for
   each remaining assumption. The planned matrix has three levels and a fixed first height, so it is
   always refused.

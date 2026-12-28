@@ -18,6 +18,7 @@ from studies.mesh import designs
 TOLERANCE_M = 1e-9
 # Appended blocks must go on from the old ones: first new interval over last old one.
 JOIN = (1., 1.1)
+SAMPLES = 15  # inside each wall panel, equally spaced in the cosine angle
 
 
 class MeshStructureError(ValueError):
@@ -36,6 +37,20 @@ def spread(values):
 
 def ratios(steps):
     return [b/a for a, b in zip(steps, steps[1:])]
+
+
+def centroid(a, b, c, d):
+    """Area centroid of a quadrilateral, which is where OpenFOAM puts the centre of its extrusion.
+
+    The mean of the four corners is another point whenever the cell tapers.
+    """
+    parts = []
+    for p, q in ((b, c), (c, d)):
+        area = (p[0]-a[0])*(q[1]-a[1])-(p[1]-a[1])*(q[0]-a[0])
+        parts.append((area, (p[0]-a[0]+q[0]-a[0])/3, (p[1]-a[1]+q[1]-a[1])/3))
+    total = sum(area for area, _, _ in parts)
+    require(total != 0, 'A cell has no area')
+    return tuple(a[k]+sum(part[0]*part[k+1] for part in parts)/total for k in (0, 1))
 
 
 def patches(mesh):
@@ -66,9 +81,8 @@ class Mesh:
         require(len(self.quads) == self.cells, 'Not one quadrilateral per cell')
         self.plane = [p[:2] for p in self.points]
         self.centres = {}
-        for cell, (a, b, c, d) in self.quads.items():
-            (ax, ay), (bx, by), (cx, cy), (dx, dy) = (self.plane[p] for p in (a, b, c, d))
-            self.centres[cell] = ((ax+bx+cx+dx)/4, (ay+by+cy+dy)/4)
+        for cell, quad in self.quads.items():
+            self.centres[cell] = centroid(*(self.plane[p] for p in quad))
         self.edges = {}
         for cell, quad in self.quads.items():
             for a, b in zip(quad, quad[1:]+quad[:1]):
@@ -158,13 +172,16 @@ class Mesh:
 
 
 def panel_deviation(panels):
-    """Largest distance from the analytic section to the straight wall panels."""
+    """Largest distance from the straight wall panels to the section, at SAMPLES points inside each.
+
+    The true maximum can only be larger. Between samples nothing is known.
+    """
     worst = 0.
     for (ax, ay), (bx, by) in panels:
         length = math.dist((ax, ay), (bx, by))
         ta, tb = (math.acos(1-2*min(1., max(0., x))) for x in (ax, bx))
-        for k in range(1, 16):
-            x = (1-math.cos(ta+(tb-ta)*k/16))/2
+        for k in range(1, SAMPLES+1):
+            x = (1-math.cos(ta+(tb-ta)*k/(SAMPLES+1)))/2
             y = half_thickness(x)
             worst = max(worst, abs((bx-ax)*(y-ay)-(by-ay)*(x-ax))/length)
     return worst
@@ -239,27 +256,35 @@ def measure(mesh, design):
         units='m', references=dict(chord_m=parameters.CHORD, span_m=parameters.SPAN, area_m2=parameters.AREA),
         patches=actual, cells=mesh.cells, inward_boundary_faces=inward, edges_closed=closed, extent=extent,
         chord_m=chord, max_distance_from_design_m=from_design, max_side_difference_m=mirror,
-        section=dict(max_vertex_offset_m=offsets, max_panel_deviation_m=panel_deviation(panels)),
+        section=dict(max_vertex_offset_m=offsets, max_sampled_panel_deviation_m=panel_deviation(panels),
+                     samples_per_panel=SAMPLES),
         cell_area_m2=spread(areas), mean_cell_size_m=math.sqrt(sum(areas)/len(areas)),
         wall_panel_m=dict(leading_edge=lengths[0], trailing_edge=lengths[-1], **spread(lengths)),
         first_interval_m=dict(leading_edge=heights[0], trailing_edge=heights[n], outlet=heights[-1],
                               wall=spread(heights[:n+1]), wake=spread(heights[n:])),
+        # From wall or wake to farfield. The nominal heights hold for 20 m and grow with a slanted line.
+        line_length_m={k: spread(math.fsum(s) for s in part) for k, part in (('wall', steps[:n+1]), ('wake', steps[n:]))},
+        # From the area centroid of the first cell to the straight wall panel below it.
         first_centre_normal_distance_m=dict(leading_edge=centres[0], trailing_edge=centres[-1], **spread(centres)),
         wake_step_m=dict(first=wake[0], last=wake[-1], over_last_panel=wake[0]/lengths[-1]),
         growth=dict(radial_wall=spread(r for s in steps[:n+1] for r in ratios(s[:radial])),
                     radial_wake=spread(r for s in steps[n:] for r in ratios(s[:radial])),
                     wake_inner=spread(ratios(wake[:w])), wake_farfield=spread(ratios(outer[:w]))))
-    joins = {}
+    result['wake_join_turn_deg'], joins = None, {}
     if design.outer_layers:
         joins['radial'] = [s[radial]/s[radial-1] for s in steps]
         result['growth']['radial_appended'] = spread(r for s in steps for r in ratios(s[radial:]))
     if design.outer_strips:
-        joins['wake'] = [line[w]/line[w-1] for line in (
-            [b[k][0]-a[k][0] for a, b in zip(lines[n:], lines[n+1:])] for k in range(radial+1))]
+        # The last old and first new step of every streamwise line, along x and as a real length.
+        old, new = ([(b[0]-a[0], b[1]-a[1]) for a, b in zip(lines[n+i], lines[n+i+1])] for i in (w-1, w))
+        joins['wake'] = [b[0]/a[0] for a, b in zip(old, new)]
+        result['growth']['wake_join_length'] = spread(math.hypot(*b)/math.hypot(*a) for a, b in zip(old, new))
+        result['wake_join_turn_deg'] = spread(
+            math.degrees(abs(math.atan2(b[1], b[0])-math.atan2(a[1], a[0]))) for a, b in zip(old, new))
         for key, line in (('wake_inner_appended', wake), ('wake_farfield_appended', outer)):
             result['growth'][key] = spread(ratios(line[w:]))
     for name, values in joins.items():
-        result['growth'][name+'_join'] = found = spread(values)
+        result['growth'][name+'_join'] = found = spread(values)  # of the wake, along x
         check(JOIN[0] <= found['min'] and found['max'] <= JOIN[1], f'The {name} join is not smooth: {found}')
     return result, reasons
 

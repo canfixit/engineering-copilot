@@ -2,6 +2,8 @@
 
 **Proposed, unapproved.** This design grants no execution or integration authority.
 The [protocol](../m12-protocol.md) defines the proposed cases and interpretation.
+[Amendment 1](#amendment-1--28-december-2026) replaces the paths, the test contract
+and parts of the file contract below. Where they differ, the amendment applies.
 
 ## Why separate studies?
 
@@ -167,3 +169,136 @@ for Haibin. Even adding files beneath `src`, `cases` or `backend/app` changes
 every new influencing file and study identity, preserve invalidation and test
 recovery and single use with stubs. A changed case requires its own reviewed
 baseline and provenance. No new path to execution is implied by this layout.
+
+## Amendment 1 · 28 December 2026
+
+**Also proposed and unapproved.** It brings this decision in line with the code in
+`studies/` after an independent review. It changes no case, limit or comparison rule,
+approves no mesh or run, and adds no path to execution. The text above is kept as it was.
+
+### Paths and commands
+
+`studies/mesh/` and `studies/analysis/` replace `studies/m12/mesh/` and
+`studies/m12/analysis/`. Two scripts replace `scripts/test-m12.sh`, which was never
+written. There is no `all`. Ownership and the ban on importing the sibling stay.
+
+| Command | Writes |
+|---|---|
+| `scripts/study-mesh.sh test [NAME ...]` | Nothing that is kept |
+| `scripts/study-mesh.sh audit <study_id> <revision> [C\|M\|F\|H\|R\|D ...]` | A new `local-archive/m12/<study_id>/<revision>/meshes/` |
+| `scripts/study-mesh.sh close <study_id> <revision>` | `provenance.json` of an interrupted mesh stage |
+| `scripts/study-analysis.sh test [NAME ...]` | Nothing that is kept |
+| `scripts/study-analysis.sh archive` | A new `local-archive/m12-reports/archive-*/` |
+| `scripts/study-analysis.sh mesh <revision directory> <sha256>` | A new `local-archive/m12-reports/mesh-*/` |
+| `scripts/study-analysis.sh verify <revision directory> <factor> <angle> <sha256>` | A new `local-archive/m12-reports/verify-*/` |
+
+Run each under `flock /tmp/engineering-copilot-m11-m13.lock`, one at a time. The scripts do
+not take the lock. Inside one call the mesh suite gives each test file a container, all at
+once, and the analysis suite runs four files at a time in one container. Both fail on a failed
+file, on a file without tests and on an unknown name. Neither suite is in CI yet.
+
+Containers follow the isolation rules above. Besides `src/` and `cases/` they mount, read-only:
+
+| Suite | Mounted under `/app` |
+|---|---|
+| Mesh | `studies/mesh`, `results/baseline`, `docs/m12-protocol.md`, `scripts/common.sh`, `scripts/study-mesh.sh` |
+| Analysis | `studies/analysis`, `results/baseline`, `docs/m12-protocol.md`, `scripts/common.sh`, `scripts/study-analysis.sh` |
+
+### Mesh stage
+
+`meshes/` is a stage with its own seal. It can exist before any protocol or case. Besides
+`<grid>/quality.json` it has these records, each with `schema` equal to `m12/<kind>/1`.
+
+| Path below `meshes/` and kind | Fields |
+|---|---|
+| `<grid>/payload/geometry.json` · mesh-geometry | `grid, changed_from_M, geometry, checkMesh_flags, flagged_cells, shared_with_M, baseline_identical`. Null where not found out |
+| `summary.json` · mesh-summary | `study_id, revision, scope, grids, series, design_review, physical_validation`. A grid has `passed, reasons, quality_sha256`, a series `roles, status, reasons, size_ratios`. `mesh_passed` is about meshes only |
+| `costs.json` · mesh-costs | `study_id, revision, measured, workers, elapsed_s, grids`. Meshing only |
+| `provenance.json` · mesh-provenance | `study_id, revision, status, parent_sha256, created_utc, image_id, code_sha256, tool_versions, protocol_doc_sha256, baseline_manifest_sha256, commands, files`. Written last. `files` covers the rest of `meshes/` |
+
+A finished audit runs `dpkg-query`, then `foamDictionary`, `blockMesh` and `checkMesh`, then
+those three again. `commands` lists all seven in this order. Their logs are
+`payload/logs/{versions,foamDictionary,blockMesh,checkMesh}.log` and the last three again with
+the prefix `repeat-`. If the two generations differ, the second is kept in `payload/repeat/`
+and the grid is rejected. A tool that cannot start has exit code 127.
+
+`status` is `complete` only if every requested grid has a quality record. If the process of one
+grid dies, the others go on and the stage ends as `incomplete`. If the whole audit dies there is
+no `provenance.json`. `close` then seals the remains as `incomplete` without changing them, and
+the next revision can name that record. An incomplete stage serves no series.
+
+### Two chains and one join
+
+* **Mesh stages.** `parent_sha256` of `meshes/provenance.json` is the digest of
+  `meshes/provenance.json` in the previous revision.
+* **Study revisions.** `parent_sha256` of `protocol.json` is the digest of the previous
+  revision's final `provenance.json`. If that revision never had one, it is the digest of its
+  `meshes/provenance.json`.
+* **Join.** A study uses the mesh stage of its own revision. Its inventory, study, revision,
+  image, solver version, protocol document and baseline must match, its status must be
+  `complete`, and `summary.json` must list the digest of every `quality.json`. The final
+  `provenance.json` covers the stage like any other file.
+
+A reviewer keeps the digest of each sealed record outside the archive and passes it to `mesh`
+or `verify`. No tool assembles a final revision yet, so `producer_sha256` identifies nothing
+known and is a reason to withhold.
+
+### Identities and sources
+
+* `code_sha256` in `protocol.json` covers `studies/analysis/*.py`, `src/**/*.py`,
+  `scripts/common.sh` and `scripts/study-analysis.sh`. In a mesh stage it covers the same for
+  `studies/mesh/`, plus `cases/`. In `evidence.json` it is the launch identity. `template_sha256`
+  covers the case template.
+* The folder, `grid`, `mesh.grid` and `geometry.json` must name one grid. Logs are read only from
+  the payload whose inventory was checked.
+* `origins` names exactly the derived files, each with its complete sources:
+
+| Derived file | Sources |
+|---|---|
+| `history.csv` | `raw/exit.json`, `raw/simpleFoam.log` |
+| `wall.csv` | `raw/simpleFoam.log`, final `p` and `yPlus`, the five polyMesh lists of the run |
+| `convergence.svg`, `surface.svg` | `history.csv`, `wall.csv` |
+| `result.json` | The `members.json` beside it |
+
+* `raw/` holds `exit.json`, `simpleFoam.log`, `aoa<angle>/<time>/{U,p,k,omega,nut,yPlus}` at 500,
+  1000, 1500 and 2000, and `aoa<angle>/postProcessing/` with `coefficients/0/coefficient.dat` and
+  `wallResolution/0/yPlus.dat`. `derived/` holds the four files above. Force and moment checks are
+  repeated from `raw/` and have no file.
+
+### Regeneration
+
+The analysis has its own generator and imports nothing from `studies/mesh/`. For M, C, F and H
+it renders `system/blockMeshDict` again and requires the same bytes. A perturbed k or omega is
+written with 12 significant digits, the write precision of the case, and nothing else is
+accepted. The literals of M have this form already.
+
+It does not run `blockMesh`, so it cannot produce the bytes of `constant/polyMesh/`. It compares
+every point (within 1 nm), cell, internal face and patch edge with the design instead. The files of
+M must equal the published baseline. Those of C, F and H stay a reason to withhold until a design
+review freezes them. R, D and B stay open and are not regenerated.
+
+### Reports
+
+Reports go outside the sealed study and never into its inventory. A sealed `result.json` beside
+`members.json` is optional and can only be a withheld one.
+
+| Report | When |
+|---|---|
+| `result.json` · result | `members.json` could be read |
+| `rejection.json` · rejection | It could not. Fields `study_id, revision, factor, angle_deg, provenance_sha256, status, reasons, physical_validation`. The digest is the one the reviewer gave |
+| `mesh-check.json` · mesh-check | After `mesh`. Fields `study_id, revision, provenance_sha256, producer_sha256, reasons, grids, design_review, physical_validation`. A grid is `consistent`, `open` or `rejected` |
+
+If the pin or the inventory does not match, no other file is read. Within a run, a payload that does
+not match its own manifest is not parsed. Damaged content gives a reason and never an exception
+without a report. A `consistent` grid is one whose records and geometry agree. It is not approved.
+
+### Tests with a forged origin
+
+Fixtures are marked `synthetic`. A few tests write `executed` into a temporary fixture to show that
+the claim is refused. Such a record exists only in the memory-backed `/tmp` of a test container.
+
+### Still open
+
+Execution trust, an assembler, the design review of every changed mesh, budgets, a limit for the
+field change from 1500 to 2000, and CI. The [protocol](../m12-protocol.md#limitations-on-28-december-2026)
+lists the engineering limits.
