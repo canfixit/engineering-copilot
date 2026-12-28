@@ -258,7 +258,7 @@ figcaption button { margin-left: auto; }
 .assistant { max-width: 1000px; margin: 8px 0 12px; padding: 7px 12px; border: 1px dashed #7b8ea1; border-radius: 4px; }
 .assistant[open] { padding-bottom: 12px; }
 .assistant > :not(summary) { margin-top: 8px; }
-.assistant q { overflow-wrap: anywhere; white-space: pre-wrap; }
+.assistant q { white-space: pre-wrap; } /* A quantity is not broken inside a word. The table scrolls instead. */
 .assistant .primary:not(:disabled) { background: #fff; color: var(--teal); }
 
 /* Right */
