@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: Apache-2.0
+// Asks a provider, and trusts none: its answer counts only if it is exactly what the request says
+// when it is read here, and if every value in it is one that the API's template offers.
+import type { Parameters } from "../api/client";
+import { isObject, isSha256 } from "../shape";
+import { type Choice, chosenIn, parametersOf, type Refused, type Understood } from "../template";
+import { LIMITS, type Outcome, type Provider } from "./contract";
+import { decimal, quantity, read, UNITS } from "./grammar";
+
+/** What a suggestion can be made for. `pin` is equal only while the case, the template and every choice are. */
+export type Offer = Understood & { pin: string };
+
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+
+/** Why a request is not read at all. */
+export function requestProblem(text: string): string | undefined {
+  if (text.trim() === "") return "Write a request first.";
+  const size = bytes(text);
+  if (size > LIMITS.input) return `Use at most ${LIMITS.input} bytes. This has ${size}.`;
+  if (text.includes("\0") || /\p{Surrogate}/u.test(text)) return "Remove the characters that are not text.";
+  return undefined;
+}
+
+/** The template's hash covers its files but not its choices, so all of them are part of the pin. */
+export function offerOf(caseId: string, { template, choices }: Understood): Offer | Refused {
+  const usable = template.version.trim() !== "" && isSha256(template.definition_sha256) &&
+    choices.every(({ name, unit, supported, fallback }) =>
+      unit === UNITS[name] && new Set(supported).size === supported.length &&
+      (fallback === undefined || supported.includes(fallback)));
+  if (!usable) return { problem: "The assistant does not understand the choices of this template. The form still offers them." };
+  const { id, key, version, definition_sha256, capabilities } = template;
+  return { template, choices, pin: JSON.stringify([caseId, id, key, version, definition_sha256, capabilities, choices]) };
+}
+
+/** Equal in every key, type and value. */
+function same(a: unknown, b: unknown): boolean {
+  if (!isObject(a) || !isObject(b)) return a === b;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && same(a[key], b[key]));
+}
+
+/** `JSON.parse` keeps the last of two equal keys and says nothing. */
+function repeatsKey(json: string): boolean {
+  const open: Set<unknown>[] = [];
+  for (const [token, key] of json.matchAll(/("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|[{}]/g)) {
+    if (token === "{") open.push(new Set());
+    else if (token === "}") open.pop();
+    else if (key !== undefined) {
+      const [name, names] = [JSON.parse(key) as unknown, open.at(-1)];
+      if (names?.has(name)) return true;
+      names?.add(name);
+    }
+  }
+  return false;
+}
+
+function decoded(reply: unknown): unknown {
+  if (typeof reply !== "string" || bytes(reply) > LIMITS.output) return undefined;
+  try {
+    return repeatsKey(reply) ? undefined : JSON.parse(reply);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The position of what is written in the API's list. Equal to the last digit, and in its unit. */
+function indexIn({ unit, supported }: Choice, written: string): number {
+  if (unit === undefined) return supported.indexOf(written);
+  const stated = quantity(written);
+  return stated?.unit === unit ? supported.findIndex((value) => decimal(String(value)) === stated.value) : -1;
+}
+
+/** For the fields of the form, which hold positions: every choice, with "" for one that is not stated. */
+export function transferOf(choices: Choice[], parameters: Parameters): Record<string, string> | null {
+  const chosen = chosenIn(choices, parameters);
+  // Looking up a position ignores the unit. Going back puts the template's own in, and shows any difference.
+  if (!same(parametersOf(choices, chosen), parameters)) return null;
+  return Object.fromEntries(choices.map(({ name }) => [name, chosen[name] ?? ""]));
+}
+
+function outcomeOf(text: string, reply: unknown, { choices }: Offer): Outcome {
+  // Read again here. Comparing the whole envelope covers its keys, types, spans, field, reason and topic.
+  const own = read(text);
+  const { intent, slots, field, reason, topic } = own;
+  if (!same(decoded(reply), own)) return { kind: "unavailable", cause: "invalid" };
+  if (topic) return { kind: "explain", topic };
+  if (reason && (intent === "clarify" || intent === "refuse")) return { kind: intent, field, reason };
+  const chosen: Record<string, string> = {};
+  for (const choice of choices) {
+    const span = slots[choice.name];
+    if (!span) continue;
+    const index = indexIn(choice, text.slice(span.start, span.end));
+    if (index < 0) return { kind: "refuse", field: choice.name, reason: "unsupported" };
+    chosen[choice.name] = String(index);
+  }
+  const parameters = parametersOf(choices, chosen);
+  return same(transferOf(choices, parameters), { ...Object.fromEntries(choices.map(({ name }) => [name, ""])), ...chosen })
+    ? { kind: "suggest", parameters, sources: slots } : { kind: "unavailable", cause: "invalid" };
+}
+
+/** One attempt. Never rejects, never tries again, and never says why a provider failed. */
+export function ask(provider: Provider | null, text: string, offer: Offer, signal: AbortSignal): Promise<Outcome> {
+  if (requestProblem(text) !== undefined) return Promise.resolve({ kind: "refuse", field: null, reason: "unsupported" });
+  if (!provider) return Promise.resolve({ kind: "unavailable", cause: "offline" });
+  return new Promise((resolve) => {
+    const controller = new AbortController();
+    const end = (outcome: Outcome) => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+      controller.abort();
+      resolve(outcome);
+    };
+    const cancel = () => { end({ kind: "unavailable", cause: "stale" }); };
+    const timer = setTimeout(() => { end({ kind: "unavailable", cause: "timeout" }); }, LIMITS.time);
+    if (signal.aborted) { cancel(); return; }
+    signal.addEventListener("abort", cancel);
+    // Only the words of the request go to a provider.
+    void Promise.resolve()
+      .then(() => provider.interpret(Object.freeze({ version: 1, text }), controller.signal))
+      .then((reply) => { end(outcomeOf(text, reply, offer)); })
+      .catch(() => { end({ kind: "unavailable", cause: "offline" }); });
+  });
+}

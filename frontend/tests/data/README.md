@@ -42,3 +42,10 @@ ended without an approval. `preparationFailed` failed because its directory alre
 
 What follows a typed approval is made up in `ended` in `tests/attempts.ts`, from the attempt that was `launching`
 and the synthetic runs of `recorded.json`.
+
+`copilot.json` is **made up by hand** and holds nothing of the API. It is the frozen evaluation set of the offline
+assistant, by the groups of [ADR 0003](../../../docs/adr/0003-advisory-copilot.md#offline-acceptance-gates): what a
+person or a provider writes, and the only outcome that counts as correct. It was committed before the grammar that it
+evaluates. Correct a wrong label in a commit of its own, with the reason, and never to make a result pass.
+`quotes` are the exact source texts, `forged` is a well-formed reply that a provider had no right to give, and
+`replace` edits `fault_valid_reply`. The evidence group of the ADR is not in it yet. It needs the evidence projections.

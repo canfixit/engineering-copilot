@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // What is selected is in the address, so a view can be bookmarked and reloaded.
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 export type Selection = { caseId: string | null; runId: string | null };
 export type Role = "reference" | "other";
@@ -113,6 +113,13 @@ export function swap(): void {
     write(query, "reference", other);
     write(query, "other", reference);
   });
+}
+
+/** Grows with every change of the address, so that leaving and coming back is not the same as staying. */
+export function useMoves(): number {
+  const [moves, setMoves] = useState(0);
+  useEffect(() => subscribe(() => { setMoves((n) => n + 1); }), []);
+  return moves;
 }
 
 export function usePlace(): Place {
