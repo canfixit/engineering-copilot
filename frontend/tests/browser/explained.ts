@@ -51,8 +51,8 @@ export async function explained(browser: Browser, { label, address, asks, right 
     check(`${what}: exactly what the API answered`, right(answer), answer);
     await accessible(browser, what);
     await sleep(200);
-    is(`${what}: nothing scrolls sideways, and no control is cut off`, await browser.run((query) => [
-      ...[document.documentElement, document.querySelector("main")].map((e) => e !== null && e.scrollWidth > e.clientWidth),
+    is(`${what}: neither the page nor the panel scrolls sideways, and no control is cut off`, await browser.run((query) => [
+      ...[document.documentElement, document.querySelector(query)].map((e) => e !== null && e.scrollWidth > e.clientWidth),
       [...document.querySelectorAll(`${query} :is(button, textarea, summary)`)].some((e) => {
         const { left, right: end } = e.getBoundingClientRect();
         return left < 0 || end > innerWidth;
