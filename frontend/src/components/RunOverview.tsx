@@ -16,7 +16,7 @@ export function convergenceTone(value: Assessment["numerical_convergence"]): Ton
 }
 
 /** `current` is false while any of it is being read again. */
-export function RunOverview({ view, current }: { view: RunView; current: boolean }) {
+export function RunOverview({ caseId, view, current }: { caseId: string | null; view: RunView; current: boolean }) {
   const { run, revision, assessment, artifacts } = view;
   return (
     <>
@@ -34,7 +34,7 @@ export function RunOverview({ view, current }: { view: RunView; current: boolean
       )}
       <Explainer
         pin={run.id} example="Explain the assessment"
-        views={runViews({ run, revision, assessment: ready(assessment), artifacts: ready(artifacts), current })}
+        views={runViews({ caseId, run, revision, assessment: ready(assessment), artifacts: ready(artifacts), current })}
       />
       <section aria-labelledby="results">
         <h3 id="results">Recorded results</h3>

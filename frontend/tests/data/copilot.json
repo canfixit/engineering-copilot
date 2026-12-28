@@ -220,6 +220,7 @@
   {"what":"a moment centre as text","run":"archived5","topic":"assessment","set":{"assessment.pitching_moment.centre":"quarter chord"}},
   {"what":"a moment sign that is true","run":"archived5","topic":"assessment","set":{"assessment.pitching_moment.convention":true}},
   {"what":"a moment of another angle","run":"archived5","topic":"assessment","set":{"assessment.pitching_moment.angle":0}},
+  {"what":"a moment that does not agree with the independent one","run":"archived5","topic":"assessment","set":{"assessment.pitching_moment.agrees":false}},
   {"what":"a blank method","run":"archived5","topic":"assessment","set":{"assessment.method_version":" "}},
   {"what":"a method as a number","run":"archived5","topic":"assessment","set":{"assessment.method_version":1}},
   {"what":"an iteration as text","run":"archived5","topic":"assessment","set":{"assessment.stable_from_iteration":"715"}},

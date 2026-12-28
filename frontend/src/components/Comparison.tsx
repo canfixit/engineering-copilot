@@ -95,7 +95,7 @@ export function Comparison({ request, tree, ...chosen }: {
         // All of it was read for this request, or is not here yet.
         <Explainer
           pin={request} example="Explain the comparison"
-          views={pairViews({ reference: recordsOf(reference.view), other: recordsOf(other.view), answer: ready(comparison), current: true })}
+          views={pairViews({ reference: recordsOf(reference.caseId, reference.view), other: recordsOf(other.caseId, other.view), answer: ready(comparison), current: true })}
         />
       )}
       {answer && isCompared(answer) && reference.view && other.view && (
@@ -110,8 +110,8 @@ export function Comparison({ request, tree, ...chosen }: {
   );
 }
 
-const recordsOf = ({ run, revision, assessment, artifacts }: PairRun) =>
-  ({ run, revision, assessment: ready(assessment), artifacts: ready(artifacts) });
+const recordsOf = (caseId: string, { run, revision, assessment, artifacts }: PairRun) =>
+  ({ caseId, run, revision, assessment: ready(assessment), artifacts: ready(artifacts) });
 
 function SideState({ of, runId }: { of: Side; runId: string }) {
   if (of.missing)

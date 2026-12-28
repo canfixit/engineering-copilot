@@ -147,7 +147,7 @@ function Inspect({ selection }: { selection: Selection }) {
         <Loaded of={records} what="the case" idle="Select a run in the explorer to see its recorded results.">
           {({ runs }) => {
             if (view) return <RunOverview
-              key={view.run.id} view={view}
+              key={view.run.id} caseId={selection.caseId} view={view}
               current={current && (assessed || assessment.state === "error") && (listed || artifacts.state === "error")}
             />;
             if (selection.runId)
