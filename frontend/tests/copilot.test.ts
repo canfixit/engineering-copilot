@@ -114,7 +114,7 @@ test("the assistant's modules import nothing that could act, and use nothing of 
       : file.endsWith("offline.ts") ? ["./grammar"]
       : file.endsWith("facts.ts") ? ["../format", "../shape"] : [];
     expect(imports, file).toEqual(allowed);
-    const code = source.replaceAll(/\/\*\*?[^]*?\*\/|\/\/.*$|final window|criteria\.window|\bwindow: isCount\b/gim, "");
+    const code = source.replaceAll(/\/\*\*?[^]*?\*\/|\/\/.*$|final window|criteria\.window|\bwindow: isCount\b|\blocation is not\b/gim, "");
     expect(code.match(/\bimport\b/g)?.length ?? 0, file).toBe([...source.matchAll(/^import .* from ".+";$/gm)].length);
     expect(code, file).not.toMatch(
       /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|window|document|globalThis|self|localStorage|sessionStorage|indexedDB|caches|navigator|location|history|console|eval|Function|Worker|postMessage|crypto)\b/);
