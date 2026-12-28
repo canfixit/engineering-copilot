@@ -327,6 +327,36 @@ test.each<[string, object, object, object, object]>([
   expect(await saved()).toEqual([sent]);
 });
 
+const DENSITY = { unit: "kg/m^3", required: false };
+test.each<[string, { parameters?: object }]>([
+  ["the same template", {}],
+  ["another one, not seen before", { parameters: { density: { ...DENSITY, supported: [1.225, 1.2], default: 1.2 } } }],
+])("a confirmation does not count again after a choice was lost, back at %s", async (_, { parameters }) => {
+  const { answers } = await start();
+  answers["POST /proposals"] = "pending";
+  fireEvent.change(await ownWords(), { target: { value: "My own words" } });
+  await request("5 degrees, density 1.225 kg/m3");
+  await usable();
+  await userEvent.click(button("Use in proposal"));
+  const [first, second] = ["1".repeat(64), "2".repeat(64)];
+  const seen = { density: { ...DENSITY, supported: [1.2, 1.225], default: 1.2 } };
+  await refreshedWith(answers, seen, { definition_sha256: first });
+  const confirmation = async () => (await form("New proposal")).getByRole<HTMLInputElement>("checkbox", { name: /template changed/ });
+  await userEvent.click(await confirmation());
+  expect((await confirmation()).checked).toBe(true);
+  expect(await chosen()).toMatchObject({ angle: "5°", density: "1.225 kg/m³" });
+  await refreshedWith(answers, { density: { ...DENSITY, supported: [1.2], default: 1.2 } }, { definition_sha256: second });
+  await refreshedWith(answers, parameters ?? seen, { definition_sha256: first });
+  expect(await chosen()).toMatchObject({ angle: "5°", density: "" });
+  expect((await confirmation()).checked).toBe(false);
+  expect((await form("New proposal")).getByText(/No longer offered, so not chosen any more: density/)).toBeTruthy();
+  expect(await saved()).toEqual([]);
+  expect((await ownWords()).value).toBe("My own words");
+  await userEvent.click(await confirmation());
+  expect(await saved()).toEqual([{ angle_of_attack: { value: 5, unit: "deg" } }]);
+  expect(JSON.parse(writes[0]?.body ?? "")).toMatchObject({ original_request: "My own words" });
+});
+
 test("a form in which nothing is chosen has nothing to look at again", async () => {
   const { answers } = await start();
   answers["POST /proposals"] = "pending";
