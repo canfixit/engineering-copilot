@@ -25,6 +25,8 @@ NO_TRUST = ('No independent execution record can be checked offline, so no run c
 GATES = ('No reviewed tool assembles a study, so the producer named in provenance.json is not identified',
          'No limit is reviewed for the field change from iteration 1500 to 2000, so it is not judged')
 CODE = ('studies/analysis/*.py', 'src/**/*.py', 'scripts/common.sh', 'scripts/study-analysis.sh')
+
+
 def protocol_doc_sha256():
     return integrity.digest(stage.PROTOCOL)
 
@@ -247,7 +249,6 @@ def recheck_run(attempt, run, derived, spec, angle, sealed):
         attempt(runs.check_continuity, log)
         attempt(runs.check_coefficients, case, log, steps, angle)
         attempt(runs.check_wall_history, case, log)
-
         if mesh:
             rows = attempt(wall.read_fields, mesh, case/str(runs.TIMES[-1]), angle, spec, summary['wall_stats'])
         if rows:

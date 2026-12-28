@@ -5,7 +5,7 @@ Each test alters one thing in a synthetic study and names the reason that it mus
 """
 import unittest
 
-from fixtures import VerifyCase, edit
+from fixtures import VerifyCase
 
 
 class FunctionObjectTests(VerifyCase):
