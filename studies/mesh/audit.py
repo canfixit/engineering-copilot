@@ -256,8 +256,8 @@ def audit(output, grids, study, revision, image, parent=None):
         return design, designs.dictionary(design), root/design.grid, image, reference
 
     medium, *others = chosen
-    # Fresh processes, so that no grid sees the state or the memory of another.
-    with ProcessPoolExecutor(WORKERS, multiprocessing.get_context('spawn')) as pool:
+    # A new process for each grid, or the tools of the next one would be charged with its memory.
+    with ProcessPoolExecutor(WORKERS, multiprocessing.get_context('spawn'), max_tasks_per_child=1) as pool:
         reference = keep(medium, pool.submit(audit_text, *arguments(medium)).result())
         # Largest first, so that the long one does not run alone at the end.
         queued = {d.grid: pool.submit(audit_text, *arguments(d))

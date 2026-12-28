@@ -55,3 +55,46 @@ with a growth between 1 and 1.1. A second generation must give identical files. 
 the first generation and then the repeated one. Logs carry times, so their hashes differ between
 audits. Those of the mesh files do not, and `tests/test_audit.py` pins them.
 
+## Result
+
+All six meshes pass. That qualifies them for the design review in the protocol and for nothing
+else. It says nothing about convergence, grid independence or wall accuracy.
+
+| Grid | Max aspect ratio | Min determinant | Max non-orthogonality | Radial growth at wall | Last wall panel | First wake step / last panel |
+|---|---:|---:|---:|---:|---:|---:|
+| C | 31.63 | 0.001076 | 43.83° | 1.0878 | 0.1731 mm | 3.08 |
+| M | 23.86 | 0.001902 | 44.89° | 1.0618 | 0.0973 mm | 4.11 |
+| F | 27.70 | 0.001551 | 46.17° | 1.0420 | 0.0515 mm | 5.65 |
+| H | 23.86 | 0.001902 | 48.59° | 1.0643 | 0.0973 mm | 4.11 |
+| R | 23.86 | 0.001902 | 44.89° | 1.0618 | 0.0973 mm | 4.11 |
+| D | 23.89 | 0.002138 | 44.89° | 1.0618 | 0.0973 mm | 4.11 |
+
+What a reviewer should weigh:
+
+- C has little margin. `checkMesh` flags a determinant below 0.001. The most stretched cells of C
+  and M are on the wake centreline at the outlet, those of F on the wall at the trailing edge.
+- C, M and F are not geometrically similar. The last wall panel shrinks by 1.78 and 1.89 while the
+  mean cell size shrinks by 1.33 and 1.375, and the first wall interval stays the same. This
+  screens sensitivity. It does not support an order of accuracy or a Grid Convergence Index.
+- The first interval follows a slanted radial line. The first cell centre is between 0.589 and
+  0.750 mm from the wall for C, M, F, R and D, and between 0.471 and 0.599 mm for H.
+- F and R have edges that `checkMesh` calls too small (30 and 14 points), because it compares them
+  with the size of the domain. It does not fail them for that. `geometry.json` keeps the message.
+- Appended layers of R grow by 1.001 to 1.126 and strips of D by 1.035 on the wake line and 1.087
+  at the farfield. Haibin or an independent reviewer has yet to accept these extensions.
+
+## Measured cost
+
+One audit of all six grids on 28 December 2026 took 50 s and 120 MB, on four cores of an
+Intel i7-8550U that other work shared. After M, up to four grids run at the same time, so times are
+higher than for one grid alone. **These are costs of meshing, not of a solver run.** The solver
+estimates in the protocol are still unmeasured.
+
+| Grid | `blockMesh` and `checkMesh`, CPU s | Whole audit, s | Peak memory of a tool, MiB | Mesh files, MB |
+|---|---:|---:|---:|---:|
+| C | 3.7 | 6 | 166 | 9.6 |
+| M | 4.9 | 9 | 249 | 17.7 |
+| F | 15.8 | 38 | 422 | 34.4 |
+| H | 8.7 | 25 | 249 | 17.7 |
+| R | 10.2 | 30 | 281 | 20.4 |
+| D | 9.0 | 28 | 259 | 18.6 |
