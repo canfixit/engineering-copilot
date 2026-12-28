@@ -28,6 +28,14 @@ function offerFor(change?: string): Offer | null {
   if (change === "listed twice") listed.push(...structuredClone(LISTED));
   if (change === "repeated choice") parameters.angle_of_attack?.supported.push(5);
   if (change === "unit changed" && parameters.angle_of_attack) parameters.angle_of_attack.unit = "rad";
+  if (change?.startsWith("choice named ")) {
+    // As JSON.parse makes it: a name of its own, even "__proto__".
+    const name = change.slice("choice named ".length);
+    Object.defineProperty(parameters, name, { value: { unit: "m", required: false, supported: [1], default: 1 }, enumerable: true });
+  }
+  if (change === "mesh with a number as its unit") Object.assign(parameters.mesh ?? {}, { unit: 5 });
+  if (change === "mesh with a unit") Object.assign(parameters.mesh ?? {}, { unit: "m" });
+  if (change === "quantity with a number as its unit") Object.assign(parameters.density ?? {}, { unit: 5 });
   const found = templateOf(listed, LISTED[0]?.id ?? "");
   const offer = "problem" in found ? found : offerOf(CASE_ID, found);
   return "problem" in offer ? null : offer;
