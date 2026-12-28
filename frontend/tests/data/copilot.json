@@ -129,6 +129,7 @@
   {"what":"compared, with a run that is not converged","pair":["archived0","archived5"],"set":{"answer.runs.0.numerical_convergence":"not_converged"}},
   {"what":"compared, with a failed check","pair":["archived0","archived5"],"set":{"answer.compatibility.3.passed":false}},
   {"what":"a difference with the wrong sign","pair":["archived0","archived5"],"set":{"answer.differences.cd.absolute_difference":-0.002830091304489999}},
+  {"what":"the wrong sign, where there is no ratio to show it","pair":["archived0","archived5"],"set":{"answer.differences.cl.absolute_difference":-0.5272136415415343}},
   {"what":"a difference that is missing","pair":["archived0","archived5"],"set":{"answer.differences.cl.absolute_difference":null}},
   {"what":"a difference that is text","pair":["archived0","archived5"],"set":{"answer.differences.cd.absolute_difference":"0.00283"}},
   {"what":"no ratio and no note","pair":["archived0","archived5"],"set":{"answer.differences.cl.relative_difference_note":null}},
