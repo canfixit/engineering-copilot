@@ -2,7 +2,7 @@
 // Asks a provider, and trusts none: its answer counts only if it is exactly what the request says
 // when it is read here, and if every value in it is one that the API's template offers.
 import type { Parameters } from "../api/client";
-import { isObject, isSha256 } from "../shape";
+import { isSha256, same } from "../shape";
 import { type Choice, chosenIn, identityOf, parametersOf, type Refused, type Understood } from "../template";
 import { LIMITS, type Outcome, type Provider } from "./contract";
 import { decimal, quantity, read, UNITS } from "./grammar";
@@ -29,13 +29,6 @@ export function offerOf(caseId: string, { template, choices }: Understood): Offe
       (fallback === undefined || supported.includes(fallback)));
   if (!usable) return { problem: "The assistant does not understand the choices of this template. The form still offers them." };
   return { template, choices, pin: JSON.stringify([caseId, identityOf({ template, choices })]) };
-}
-
-/** Equal in every key, type and value. */
-function same(a: unknown, b: unknown): boolean {
-  if (!isObject(a) || !isObject(b)) return a === b;
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && same(a[key], b[key]));
 }
 
 /** `JSON.parse` keeps the last of two equal keys and says nothing. */

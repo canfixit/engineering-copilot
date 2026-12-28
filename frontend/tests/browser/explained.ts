@@ -2,7 +2,7 @@
 // The offline assistant next to recorded runs: what it quotes, against the API's own answers, with the
 // pointer and with the keyboard alone, each on a desktop and on a phone. It may ask nobody and keep nothing.
 import type { Assessment, Comparison } from "../../src/api/client";
-import { accessible, type Browser, check, is, number, sleep } from "./browser.ts";
+import { accessible, base, type Browser, check, is, number, sleep } from "./browser.ts";
 
 const PANEL = 'details[aria-label="Evidence assistant"]';
 type Said = { status: string; text: string; rows: string[][] };
@@ -59,7 +59,10 @@ export async function explained(browser: Browser, { label, address, asks, right 
       })], PANEL), [false, false, false]);
     await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
     await browser.screenshot(`assistant-${label.replaceAll(" ", "-")}-${width}-${how}`, 900, width);
-    is(`${what}: it asked nobody, and kept nothing`, [browser.asked.slice(from).filter((r) => r.path !== "/health/ready").map((r) => r.url),
+    // The exact address, because another server can have a path of this name. In the record since the start: no word of a request.
+    is(`${what}: it asked nobody, and kept nothing`, [
+      [...browser.asked.slice(from).filter((r) => r.method !== "GET" || r.url !== `${base}/health/ready` || r.body !== null),
+        ...browser.asked.filter((r) => /canary/i.test(decodeURIComponent(JSON.stringify([r.url, r.body, r.headers]))))].map((r) => [r.method, r.url]),
       await browser.run(() => [localStorage.length, sessionStorage.length, document.cookie, location.href.includes("canary")])], [[], [0, 0, "", false]]);
     if (!address.includes("view=compare")) continue;
     await browser.click("Swap");

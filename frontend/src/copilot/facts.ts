@@ -4,8 +4,8 @@
 //
 // Pure, and for the page only. No provider and no interpreter ever gets a record or a fact.
 import type { Artifact, Assessment, Comparison, Revision, Run } from "../api/client";
-import { at, exact, MISSING, words } from "../format";
-import { type Check, exactly, isId, isObject, isSha256, isText, orNull, shaped } from "../shape";
+import { at, entriesAt, exact, MISSING, words } from "../format";
+import { type Check, exactly, isId, isObject, isSha256, isText, orNull, same, shaped } from "../shape";
 import type { Understood } from "../template";
 import type { Topic } from "./contract";
 
@@ -116,6 +116,7 @@ const REPEATED: [column: keyof Revision, path: string, unit?: string][] = [
 ];
 const isRevision: Check = (value) => shaped({
   id: isId, revision_number: isCount, configuration_sha256: isSha256, configuration: shaped({
+    template: isObject, boundary_conditions: isObject,
     derived: all(["lift_direction", "drag_direction"], isDirection), mesh: shaped({ variant: isStated }),
     solver: shaped({ turbulence_model: isStated }),
   }),
@@ -172,6 +173,14 @@ const MOMENT: Row[] = [
   ["Pitching moment, CmPitch", "openfoam.CmPitch"], ["Moment axis", "openfoam.axis"], ["Moment centre", "centre"],
   ["Moment sign", "convention"],
 ];
+/** What this sign says about the rest, in backend/app/adapters/assessments.py. Of another sign nothing is known. */
+const SIGN = {
+  convention: "OpenFOAM v1912 reports CmPitch about -Z, positive nose up. Cm_z is about +Z, positive nose down. Both use the quarter chord.",
+  states: [["openfoam.axis", [0, 0, -1]], ["independent.axis", [0, 0, 1]], ["centre", [0.25, 0, 0]]] as [path: string, value: number[]][],
+};
+/** All that a moment has to state before it is said. */
+const COMPLETE = [...MOMENT.map(([, path]) => path), "angle", "agrees", "independent.axis", "independent.Cm_z_pressure"];
+const inMoment = (moment: unknown, path: string) => at(moment, ...path.split("."));
 /** The names of values in a warning, by its place among the warnings. */
 const WARNED: [string, string][] = [["cp_min", "lowest Cp"], ["x_over_c", "its place, x/c"], ["yplus", "y+ there"]];
 
@@ -184,12 +193,13 @@ const isAssessment = shaped({
   criteria: shaped({ window: isCount, limits: all(WINDOW, isNumber) }),
   stable_from_iteration: orNull(isCount), final_window: orNull(all(WINDOW, isNumber)),
   ...Object.fromEntries(["cl", "cd", "yplus_min", "yplus_mean", "yplus_max"].map((name) => [name, orNull(isNumber)])),
-  pressure_integration: orNull(shaped({ agrees: isBoolean })),
+  pressure_integration: orNull(shaped({ agrees: isBoolean, independent: all(["Cl", "Cd"], isNumber) })),
   surface: orNull(all(["upper", "lower"], all(["Cp_min", "xc_at_min", "faces_below_30"], isNumber))),
   // A part that is missing is left out below, with all of the moment. A part in another form is damage.
   pitching_moment: orNull(shaped({
-    angle: optional(isNumber), centre: optional(isVector), convention: optional(isStated),
+    angle: optional(isNumber), centre: optional(isVector), convention: optional(isStated), agrees: optional(isBoolean),
     openfoam: optional(shaped({ CmPitch: optional(isNumber), axis: optional(isDirection) })),
+    independent: optional(shaped({ Cm_z_pressure: optional(isNumber), axis: optional(isDirection) })),
   })),
 });
 
@@ -202,9 +212,10 @@ function checkedAssessment({ run, revision, assessment }: RunRecords): Assessmen
   need(convergence === "converged"
     ? run.status === "COMPLETED" && cl !== null && cd !== null && assessment.stable_from_iteration !== null && assessment.final_window !== null
     : convergence !== "not_assessable" || (cl === null && cd === null));
-  // A moment is about the angle of this run, and is accepted only if the independent one agrees.
-  const [angle, agrees] = [at(pitching_moment, "angle") ?? null, at(pitching_moment, "agrees") ?? true];
-  need((angle === null || angle === revision?.angle_of_attack_deg) && agrees === true);
+  // What a moment states is about the angle of this run, agrees with the independent one and fits its sign.
+  const fits = (path: string, value: unknown) => same(inMoment(pitching_moment, path) ?? value, value);
+  need(fits("angle", revision?.angle_of_attack_deg) && fits("agrees", true));
+  need(at(pitching_moment, "convention") !== SIGN.convention || SIGN.states.every(([path, value]) => fits(path, value)));
   return assessment;
 }
 
@@ -216,8 +227,7 @@ function assessmentFacts(of: RunRecords): Projection {
   const source = { ...ofRun, assessmentId: id, methodVersion: method_version };
   const own = (rows: Row[]) => quote(assessment, "assessment.", source, rows);
   const hidden = notShown(of, assessment);
-  // Without its axis, centre and sign a moment says nothing.
-  const hasMoment = isObject(moment) && MOMENT.every(([, path]) => at(moment, ...path.split(".")) != null);
+  const hasMoment = COMPLETE.every((path) => inMoment(moment, path) != null) && at(moment, "convention") === SIGN.convention;
   return {
     state: "available",
     facts: [
@@ -299,19 +309,39 @@ const CHECKS = [
 const EVIDENCE = ["residual_force_history", "wall_data", "assessment_summary", "input_manifest", "provenance"];
 const CHECK = new RegExp(`^Runs are not comparable: (${CHECKS.join("|")}) failed(?: \\([^]*\\))?$`);
 const OTHER = "other_reason";
-type Compared = Comparison["runs"][number];
+/** What a check is about, where the loaded records have it. Only the API sees the input files of the others. */
+const CHECKED: Record<string, (side: Side) => unknown> = {
+  same_template: ({ revision }) => revision.configuration.template,
+  same_solver: ({ run }) => [run.solver_name, run.solver_version],
+  same_solver_settings: ({ revision }) => revision.configuration.solver,
+  same_reference_quantities: ({ revision }) =>
+    Object.fromEntries(entriesAt(revision.configuration, "physical").filter(([name]) => name !== "angle_of_attack")),
+  same_mesh_definition: ({ revision }) => revision.configuration.mesh,
+  same_boundary_conditions: ({ revision }) => revision.configuration.boundary_conditions,
+  same_assessment_method: ({ assessment }) => assessment?.method_version,
+};
+const isThere = ({ availability }: Artifact) => availability === "available";
 /** What a reason says about one run, without its details, and whether the records agree with it. */
-const REASONS: [RegExp, category: string, holds: (run: Run, of: Compared) => boolean][] = [
-  [/^the result is synthetic test data, not CFD$/, "synthetic_test_data", ({ origin }) => origin === "synthetic"],
-  [/^execution status is /, "execution_not_completed", ({ status }) => status !== "COMPLETED"],
-  [/^solver exit code is /, "solver_exit_code_not_zero", ({ exit_code }) => exit_code !== 0],
-  [/^no assessment is recorded$/, "not_assessed", (_, of) => of.numerical_convergence === null],
-  [/^force coefficients are incomplete$/, "coefficients_incomplete", (_, of) => of.numerical_convergence === "converged"],
-  [/^numerical convergence is not_converged /, "not_converged", (_, of) => of.numerical_convergence === "not_converged"],
-  [/^numerical convergence is not_assessable /, "not_assessable", (_, of) => of.numerical_convergence === "not_assessable"],
-  ...EVIDENCE.map((kind): [RegExp, string, () => boolean] =>
-    [new RegExp(`^required evidence is unavailable: ${kind}$`), `required_evidence_unavailable: ${kind}`, () => true]),
-  [/^Evidence [a-z]/, "evidence_not_readable", () => true],
+const REASONS: [RegExp, category: string, holds: (side: Side, stated: string) => boolean][] = [
+  [/^the result is synthetic test data, not CFD$/, "synthetic_test_data", ({ run }) => run.origin === "synthetic"],
+  [/^execution status is ([A-Z]+), not COMPLETED$/, "execution_not_completed", ({ run }, status) => status !== "COMPLETED" && status === run.status],
+  [/^solver exit code is (None|-?\d+), not 0$/, "solver_exit_code_not_zero", ({ run }, code) => code !== "0" && code === String(run.exit_code ?? "None")],
+  [/^no assessment is recorded$/, "not_assessed", ({ assessment }) => assessment === null],
+  // A converged assessment without lift or drag is damaged, so only its pressure record can be missing.
+  [/^force coefficients are incomplete$/, "coefficients_incomplete",
+    ({ assessment }) => assessment?.numerical_convergence === "converged" && assessment.pressure_integration === null],
+  [/^numerical convergence is (not_converged) \([^]*\)$/, "not_converged", ({ assessment }, state) => assessment?.numerical_convergence === state],
+  [/^numerical convergence is (not_assessable) \([^]*\)$/, "not_assessable", ({ assessment }, state) => assessment?.numerical_convergence === state],
+  ...EVIDENCE.map((kind): [RegExp, string, (side: Side) => boolean] =>
+    [new RegExp(`^required evidence is unavailable: ${kind}$`), `required_evidence_unavailable: ${kind}`,
+      ({ listed }) => !listed.some((file) => file.artifact_type === kind && isThere(file))]),
+  // A file that is recorded and could not be read. A place that is not allowed can be named by its root alone.
+  [/^Evidence \w+ is not allowed: ([^/]+)$/, "evidence_not_readable",
+    ({ listed }, root) => listed.some((file) => isThere(file) && file.storage_root === root)],
+  [/^Evidence (?:is missing|was modified|\w+ is not (?:usable|allowed)): ([^]+)$/, "evidence_not_readable",
+    ({ listed }, place) => listed.some((file) => isThere(file) && `${file.storage_root ?? ""}/${file.relative_path ?? ""}` === place)],
+  [/^The evidence record is incomplete$/, "evidence_record_incomplete",
+    ({ listed }) => listed.some((file) => isThere(file) && (file.storage_root === null || file.relative_path === null))],
 ];
 
 const isAnswer = shaped({
@@ -326,6 +356,7 @@ const isAnswer = shaped({
   })),
 });
 
+type Side = ReturnType<typeof checkedSide>;
 /** One run of the answer, if everything that the answer says about it is also in the loaded records. */
 function checkedSide(role: Role, side: RunRecords, answer: Comparison) {
   const found = answer.runs[role === "reference" ? 0 : 1];
@@ -342,7 +373,7 @@ function checkedSide(role: Role, side: RunRecords, answer: Comparison) {
   // The API lists every file of these kinds, available or not.
   const listed = artifacts.filter(({ artifact_type }) => EVIDENCE.includes(artifact_type));
   const files = (of: { id: string; name: string; sha256: string | null }[]) => of.map(({ id, name, sha256 }) => JSON.stringify([id, name, sha256]));
-  need(sameTexts(files(listed), files(found.evidence.map(({ artifact_id, ...file }) => ({ id: artifact_id, ...file })))));
+  need(sameTexts(files(listed), files(found.evidence.map(({ artifact_id: id, name, sha256 }) => ({ id, name, sha256 })))));
   return { role, run, found, revision, assessment, listed, source };
 }
 
@@ -355,6 +386,11 @@ function comparisonFacts(sides: Record<Role, RunRecords>, answer: Comparison): P
     const side = checkedSide(role, sides[role], answer);
     return { ...side, source: { ...side.source, pair: { ...pair, role } } };
   });
+  // Where the records show what a check was about, it says the same. This decides nothing: the API did.
+  for (const { check, passed } of compatibility) if (Object.hasOwn(CHECKED, check)) {
+    const [one, other] = both.map((side) => CHECKED[check]?.(side));
+    need(passed === (one != null && same(one, other)));
+  }
   if (status === "withheld") {
     need(differences === null && reasons.length > 0 && runs.every(({ cl, cd }) => cl === null && cd === null));
     return {
@@ -367,12 +403,14 @@ function comparisonFacts(sides: Record<Role, RunRecords>, answer: Comparison): P
             need(compatibility.some((one) => one.check === check && !one.passed));
             return { category: `check_failed: ${check}`, source: { path, pair } };
           }
-          for (const { role, run, found, source } of both) {
+          for (const side of both) {
+            const { role, found, source } = side;
             const start = `${role} run ${found.archive_reference ?? found.run_id}: `;
             if (!reason.startsWith(start)) continue;
-            const known = REASONS.find(([pattern]) => pattern.test(reason.slice(start.length)));
-            need(known === undefined || known[2](run, found));
-            return { category: known?.[1] ?? OTHER, source: { ...source, path } };
+            const text = reason.slice(start.length);
+            const [pattern, category = OTHER, holds] = REASONS.find(([one]) => one.test(text)) ?? [];
+            need(holds === undefined || holds(side, pattern?.exec(text)?.[1] ?? ""));
+            return { category, source: { ...source, path } };
           }
           return { category: OTHER, source: { path, pair } };
         }),
@@ -385,8 +423,8 @@ function comparisonFacts(sides: Record<Role, RunRecords>, answer: Comparison): P
     compatibility.every(({ passed }) => passed));
   for (const { role, run, assessment, listed, found } of both) {
     need(run.origin !== "synthetic" && run.status === "COMPLETED" && assessment?.numerical_convergence === "converged");
-    need(found.cl === assessment.cl && found.cd === assessment.cd);
-    need(EVIDENCE.every((kind) => listed.some((file) => file.artifact_type === kind && file.availability === "available")));
+    need(found.cl === assessment.cl && found.cd === assessment.cd && at(assessment, "pressure_integration", "agrees") === true);
+    need(EVIDENCE.every((kind) => listed.some((file) => file.artifact_type === kind && isThere(file))));
     // Every limitation of the run is in the answer, and no other is said to be about it.
     const own = warnings.filter(({ run_ids }) => run_ids.includes(pair[role])).map(({ warning }) => JSON.stringify(warning.message));
     need(sameTexts(own, assessment.warnings.map((warning) => JSON.stringify(at(warning, "message")))));
