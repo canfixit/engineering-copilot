@@ -22,6 +22,7 @@ work=$(mktemp -d)
 name=$(unique ec-workflow)
 export COMPOSE_PROJECT_NAME=$name COMPOSE_ENV_FILES="$work/env" API_PORT=0 API_IMAGE_TAG=$name
 export WEB_IMAGE_TAG=$name WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK="${name}_localhost"
+export POSTGRES_DB=engineering_copilot  # The name in sql(), whatever is exported in the terminal.
 stub=engineering-copilot/stub-worker:$name
 web=(docker compose --project-name "$name-web" -f compose.web.yaml --profile dev)
 web() { "${web[@]}" "$@"; }
