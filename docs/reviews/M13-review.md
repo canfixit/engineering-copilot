@@ -34,7 +34,17 @@ There is no `scripts/test-m12.sh`. CI still omits both studies, Chromium
 and workflow. #19 and #22 reported complementary passes on `ae91df6`
 ([M12](M12-review.md), [M11](M11-review.md)). They do not establish a
 candidate-wide pass. The [integration record](v1-release-readiness.md)
-identifies the sole later audit document.
+tracks the subsequent audit note, reviews and corrections.
+
+## What the additional cycle establishes
+
+#24 reports full web, isolated browser and workflow exits 0 at tree
+`f0518a5`. #25 reports the detached reader accepted the persistent stage
+with R/D still open and its 106 files unchanged. These are producer checks.
+The independent #26 review at `4bd36be` covers six offline regressions
+and selected suites. Its scope excluded live APIs, including disposable
+instances, so it cannot establish recovery or write safety. No additional
+M13 correction round, candidate freeze, rehearsal or media acceptance.
 
 ## Open decisions and proof required
 

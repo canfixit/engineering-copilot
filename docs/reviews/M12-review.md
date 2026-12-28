@@ -2,8 +2,10 @@
 
 ## Executive summary
 
-The new six-grid audit supports design review. The original chain is still
-missing. All 18 case keys remain pending, every series is withheld and
+The independent replay reproduced #19 F2–4 and verified their corrections
+on synthetic inputs. The replacement six-grid audit supports design review.
+The original chain is still missing. All 18 case keys remain pending,
+every series is withheld and
 physical status is `not_validated`. Mesh quality and archived numerical
 convergence cannot establish accuracy. Keep the [protocol](../m12-protocol.md)
 and [ADR 0004 with Amendment 1](../adr/0004-study-isolation.md) proposed.
@@ -45,14 +47,43 @@ tests were written with the fixes. Producer exits 0 for analysis, mesh
 and core (123/39/122 in 73/84/66 s). #19 independently repeated these
 counts and reviewed the changes. Both study suites still lack CI.
 
-Residual static cases from #19 assume refreshed hashes. No mismatch was
-reported in the retained audit. Escalate these limits before trusting the reader.
+In one additional authorised cycle #25 reported 24 failures at `97b8d20`.
+At `66b6cd7` (tree `1acabd8`) analysis, mesh and core exited 0 (135/39/122).
+The producer also reported a read-only pass on the persistent stage with
+its digest unchanged. #26 did not access or regenerate that archive.
+The analysis code identity changed. Mesh production and BOUND did not.
 
-| Finding | Remaining check in `studies/analysis/` |
-|---|---|
-| F2 | `meshes.py:108` loses plane identity in projection. Require distinct front and back faces per cell even when one face is duplicated. |
-| F3 | `runs.py:69–149` can accept trailing velocity text, wrong history patch and changed intermediate y+ values. Consume whole fields and reconcile each write with the named wall. |
-| F4 | `stage.py:66–88` can miss a flipped H summary verdict or different grid image. Compare both with the sealed stage. |
+## Independent replay of #19 F2–4
+
+The [#26 replay](v1-release-readiness.md) used #25's synthetic mesh
+builder (`test_meshes.py`, `whole.py`) on both inputs. Independent hooks
+changed one item before the fixture computed inventories and pins.
+Both unchanged target grids C and H were consistent on both trees.
+The original run exited 1 with six failing subtests. The combined run
+exited 0 on the same two tests with all six mutations detected.
+Grid verdicts below refer only to the named grid. The field test compared full reasons against an
+unchanged synthetic intensity series at 5°. Every field case had empty
+quantities, `not_validated` and the standing execution trust refusal.
+
+| #19 | Red on `70667f5` | Green on `4bd36be` |
+|---|---|---|
+| F2 | Replace the penultimate C cell's front face with its back, keeping counts, points and logs. Still consistent. | Grid rejected for missing front/back pairing by `meshes.check_extrusion`. |
+| F3 | At 1500, separately set 320 airfoil y+ values to 17.25, rename the history patch to outlet or append `junk` before the U semicolon. No extra reason. | I5 reports differing wall statistics, a patch other than airfoil or failure to supply one vector per cell respectively. |
+| F4 | Flip only H summary passed to false or give H quality a different valid image ID. Stage silent, H consistent. | Both stage and grid report different verdicts or another image respectively. H rejected. |
+
+## Reader limits for Haibin
+
+* #25 F4–5. By inspection, a second `internalField` or repeated airfoil
+  entry can escape checks. Equal min/max/mean can conceal redistributed
+  wall values. Corner order and orientation still depend on checkMesh.
+* Additional static limitation in `stage.py:65–70`. The producer writes
+  four series in `studies/mesh/audit.py:224–234`. The reader checks only
+  listed roles and pass status. An omitted series or `mesh_passed` with
+  reasons saying H was rejected can survive refreshed hashes. Require
+  independent review before relying on series summaries. No eligibility change.
+* #25 F6. Proposed Amendment 1's join omits the per-grid verdict and image
+  checks. Guidance still names the older lock. Reconcile before rehearsal
+  without silently changing the pinned protocol.
 
 ## Engineering decisions still required
 
