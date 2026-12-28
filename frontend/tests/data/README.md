@@ -2,7 +2,8 @@
 
 `recorded.json` holds answers of the real API, from a temporary installation that was deleted
 afterwards. Tests use it so that they check what the API really sends. The workbench
-itself contains none of it.
+itself contains none of it. It has one answer on each line, as `comparisons.json` has, because this repository has a
+size limit.
 
 | Runs | What they are |
 |---|---|
@@ -11,7 +12,7 @@ itself contains none of it.
 
 `comparisons.json` holds the answers to `POST /api/v1/comparisons` from the same temporary
 installation, by the two run IDs, reference first. The one marked `evidence-removed` was asked for
-after the wall data of the synthetic run had been deleted there. Each answer is on one line, to save space.
+after the wall data of the synthetic run had been deleted there.
 
 `executed.json` holds answers about the two runs that the real solver made for the
 [v0.3.0 release](../../../docs/release-verification-v0.3.0.md), read from the installation that has

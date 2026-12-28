@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
-// The optional assistant of docs/adr/0003-advisory-copilot.md, next to the form for a new proposal.
-// It reads one written request and can put what that states into the form. It sends, saves, checks
-// and decides nothing, and nothing it was told outlives a change of the page.
+// The optional assistant of docs/adr/0003-advisory-copilot.md. Next to the form for a new proposal it
+// reads one written request and can put what that states into the form. Next to records it reads one
+// question and quotes them. It sends, saves, checks and decides nothing, and nothing it was told
+// outlives a change of the page.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import type { Case } from "../api/client";
 import type { Field as Name, Outcome, Provider } from "../copilot/contract";
+import { type Projection, templateViews, type Views } from "../copilot/facts";
 import { offline } from "../copilot/offline";
 import { ask, type Offer, offerOf, requestProblem, transferOf } from "../copilot/validate";
 import { useMoves } from "../selection";
 import { type Choice, type Understood, written } from "../template";
 import { RefreshContext } from "../useResource";
+import { Explained } from "./Explained";
 import { CheckField, TextField } from "./forms";
-import { Badge, Empty, Hash, Table, type Tone } from "./ui";
+import { Badge, Empty, Hash, LOCAL, Table, type Tone } from "./ui";
 
 /** Null if there is none. The form does not need it. */
 export const ProviderContext = createContext<Provider | null>(offline);
@@ -29,23 +32,37 @@ type Shared = {
   onUse: (values: Record<string, string>) => void;
 };
 
-export function Assistant({ understood, ...shared }: Shared & { understood: Understood }) {
+/** What it reads is one of two things: values for the form, or a question about what is shown. */
+type Use = { offer: Offer; form: Shared; views: Views } | { offer: null; example: string; views: Views };
+
+export function Assistant({ understood, current, ...form }: Shared & { understood: Understood; current: boolean }) {
+  const offer = offerOf(form.item.id, understood);
+  return "problem" in offer
+    ? <Panel name="Request assistant" pin="" of={offer.problem} />
+    : <Panel name="Request assistant" pin={offer.pin} of={{ offer, form, views: templateViews(understood, current) }} />;
+}
+
+/** `pin` names what the views are about. */
+export function Explainer({ pin, ...of }: { pin: string; example: string; views: Views }) {
+  return <Panel name="Evidence assistant" pin={pin} of={{ offer: null, ...of }} />;
+}
+
+function Panel({ name, pin, of }: { name: string; pin: string; of: Use | string }) {
   const { version } = useContext(RefreshContext);
   const moves = useMoves();
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
-  const offer = offerOf(shared.item.id, understood);
-  const context = "problem" in offer ? "" : `${version} ${moves} ${offer.pin}`;
+  const context = `${version} ${moves} ${pin}`;
   return (
     <details
-      className="assistant" aria-label="Request assistant" open={open}
+      className="assistant" aria-label={name} open={open}
       onToggle={(event) => { setOpen(event.currentTarget.open); setAsked(null); }}
     >
-      <summary>Request assistant (optional) · <strong>Offline · advisory</strong></summary>
-      {open && ("problem" in offer ? <Empty>{offer.problem}</Empty> : (
+      <summary>{name} (optional) · <strong>Offline · advisory</strong></summary>
+      {open && (typeof of === "string" ? <Empty>{of}</Empty> : (
         // Another context starts with nothing of the last: no words, no answer, and nothing on its way.
         <Request
-          key={context} {...shared} offer={offer} discarded={asked !== null && asked !== context}
+          key={context} of={of} discarded={asked !== null && asked !== context}
           onAsked={(waiting) => { setAsked(waiting ? context : null); }}
         />
       ))}
@@ -53,8 +70,8 @@ export function Assistant({ understood, ...shared }: Shared & { understood: Unde
   );
 }
 
-function Request({ offer, discarded, onAsked, ...shared }: Shared & {
-  offer: Offer;
+function Request({ of, discarded, onAsked }: {
+  of: Use;
   /** Whether an answer was given up because of what changed since. */
   discarded: boolean;
   onAsked: (waiting: boolean) => void;
@@ -82,39 +99,46 @@ function Request({ offer, discarded, onAsked, ...shared }: Shared & {
     running.current = controller;
     setAnswer({ kind: "reading" });
     onAsked(true);
-    void ask(provider, text, offer, controller.signal).then((outcome) => {
+    void ask(provider, text, of.offer, controller.signal).then((outcome) => {
       if (running.current === controller) setAnswer(outcome);
     });
   };
-  const use = (suggestion: Suggestion) => {
+  const use = ({ offer, form }: Extract<Use, { form: Shared }>, suggestion: Suggestion) => {
     const chosen = transferOf(offer.choices, suggestion.parameters);
-    if (chosen) shared.onUse(chosen);
+    if (chosen) form.onUse(chosen);
     setAnswer(chosen ? { kind: "used" } : { kind: "unavailable", cause: "stale" });
     onAsked(false);
     status.current?.focus(); // The button that had it is gone.
   };
   const shown: Answer = answer.kind === "idle" && discarded ? { kind: "unavailable", cause: "stale" } : answer;
+  const explained = answer.kind === "explain" ? of.views[answer.topic]() : undefined;
   return (
     <>
       <p>
-        Write which values you want, with their units. Only what you state exactly is suggested, for you to compare with
-        the form below. It is not checked by the API, and it is no engineering advice.
+        {of.offer
+          ? "Write which values you want, with their units. Only what you state exactly is suggested, for you to compare with " +
+            "the form below. It is not checked by the API, and it is no engineering advice."
+          : "Ask about what this page has read from the API. You get recorded values with their place, or why there are none. " +
+            "Nothing is calculated, guessed or predicted."}
       </p>
       <p className="hint">
         Provider: {provider?.name ?? "none is available"}. What you write here stays in the memory of this page until
-        something changes or you close this. It is not sent or stored. A draft that you save later records the choices
-        of the form and your original request there, and nothing from here.
+        something changes or you close this. It is not sent or stored. {of.offer
+          ? "A draft that you save later records the choices of the form and your original request there, and nothing from here."
+          : `${LOCAL}.`}
       </p>
       <TextField
-        label="Request for the assistant" lines={2} hint="Such as: 5 degrees at 30 m/s"
+        label="Request for the assistant" lines={2} hint={`Such as: ${of.offer ? "5 degrees at 30 m/s" : of.example}`}
         of={{ value: text, problem: tried ? requestProblem(text) : undefined, change }}
       />
       <div className="actions">
         <button type="button" className="secondary" disabled={answer.kind === "reading"} onClick={interpret}>Read the request</button>
         <button type="button" className="secondary" onClick={() => { change(""); }}>Clear</button>
       </div>
-      <div role="status" ref={status} tabIndex={-1}><Said of={shown} choices={offer.choices} /></div>
-      {answer.kind === "suggest" && <Preview {...shared} of={answer} offer={offer} text={text} onUse={() => { use(answer); }} />}
+      <div role="status" ref={status} tabIndex={-1}><Said of={shown} use={of} explained={explained} /></div>
+      {answer.kind === "explain" && explained && <Explained topic={answer.topic} of={explained} />}
+      {of.offer && answer.kind === "suggest" &&
+        <Preview {...of.form} of={answer} offer={of.offer} text={text} onUse={() => { use(of, answer); }} />}
     </>
   );
 }
@@ -128,14 +152,20 @@ const FAILED: Record<Extract<Outcome, { kind: "unavailable" }>["cause"], string>
 };
 
 /** Every sentence is fixed here. A provider can only select one of them. */
-function said(of: Exclude<Answer, { kind: "idle" } | { kind: "reading" }>, choices: Choice[]): [Tone, string, string] {
+function said(of: Exclude<Answer, { kind: "idle" } | { kind: "reading" }>, use: Use, explained: Projection | undefined): [Tone, string, string] {
+  if (explained?.state === "available") return ["info", "From the records", "Every value is quoted from the API's answers, with its place."];
+  if (explained?.state === "withheld")
+    return ["warn", "Withheld", "The API does not compare these runs. No value is given. Its reasons are below by kind, and complete under Comparison."];
+  const rest = use.offer ? ANYTHING : "The page works without the assistant.";
+  if (explained) return ["bad", "Unavailable", `${explained.reason} ${rest}`];
   if (of.kind === "suggest") return ["warn", "Unvalidated suggestion", "Compare it with the form. Nothing has changed yet."];
   if (of.kind === "used")
     return ["info", "Put in the form", "The choices are in the form below. Nothing was saved or checked. Look at them, then save the draft yourself."];
-  if (of.kind === "unavailable") return ["bad", "Unavailable", `${FAILED[of.cause]} ${ANYTHING}`];
-  if (of.kind === "explain")
-    return ["info", "A question about records", `Only values can be read here. Inspect and Compare show what was recorded. ${ANYTHING}`];
-  const choice = choices.find(({ name }) => name === of.field);
+  if (of.kind === "unavailable") return ["bad", "Unavailable", `${FAILED[of.cause]} ${rest}`];
+  if (of.kind === "explain" || !use.offer)
+    return ["warn", "Not read", "Only one question about these records can be read at a time, in few words. Such questions are: Explain the run, " +
+      "the assessment, the evidence or the comparison. The assistant cannot save, check, approve, queue or run anything, and follows no instructions."];
+  const choice = use.offer.choices.find(({ name }) => name === of.field);
   const name = choice?.label.toLowerCase();
   const offered = choice && `The template offers ${choice.supported.map((value) => written(value, choice.unit)).join(" or ")}.`;
   const [tone, title]: [Tone, string] = of.kind === "clarify" ? ["info", "Question"] : ["warn", "Not read"];
@@ -155,10 +185,10 @@ function said(of: Exclude<Answer, { kind: "idle" } | { kind: "reading" }>, choic
   return [tone, title, [texts[of.reason], offered, ANYTHING].filter(Boolean).join(" ")];
 }
 
-function Said({ of, choices }: { of: Answer; choices: Choice[] }) {
+function Said({ of, use, explained }: { of: Answer; use: Use; explained: Projection | undefined }) {
   if (of.kind === "idle") return null;
   if (of.kind === "reading") return <p className="loading">Reading the request…</p>;
-  const [tone, title, text] = said(of, choices);
+  const [tone, title, text] = said(of, use, explained);
   return <p><Badge tone={tone}>{title}</Badge> {text}</p>;
 }
 

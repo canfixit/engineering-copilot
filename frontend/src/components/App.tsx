@@ -16,7 +16,7 @@ import {
 } from "../api/client";
 import { type Selection, show, usePlace, type View } from "../selection";
 import { createIntents, IntentsContext } from "../useIntent";
-import { RefreshContext, type Resource, useResource } from "../useResource";
+import { RefreshContext, type Resource, useCurrent, useResource } from "../useResource";
 import { Compare } from "./Compare";
 import { Details } from "./Details";
 import { Explorer } from "./Explorer";
@@ -118,13 +118,13 @@ function Workbench({ refresh }: { refresh: () => void }) {
 
 function Inspect({ selection }: { selection: Selection }) {
   const tree = useResource(loadTree, "all");
-  const records = useResource(loadCase, selection.caseId);
+  const { resource: records, current } = useCurrent(loadCase, selection.caseId);
   // Only a run that belongs to the selected case. Its ID alone, from the address, is not enough.
   const run = records.state === "ready"
     ? records.value.runs.find((r) => r.id === selection.runId)
     : undefined;
-  const assessment = useResource(loadAssessment, run?.id ?? null);
-  const artifacts = useResource(loadArtifacts, run?.id ?? null);
+  const { resource: assessment, current: assessed } = useCurrent(loadAssessment, run?.id ?? null);
+  const { resource: artifacts, current: listed } = useCurrent(loadArtifacts, run?.id ?? null);
   const revisions = records.state === "ready" ? records.value.revisions : [];
   const view = run && {
     run,
@@ -146,7 +146,10 @@ function Inspect({ selection }: { selection: Selection }) {
         {place && <p className="place">{place.project} <span aria-hidden="true">›</span> {place.case.name}</p>}
         <Loaded of={records} what="the case" idle="Select a run in the explorer to see its recorded results.">
           {({ runs }) => {
-            if (view) return <RunOverview key={view.run.id} view={view} />;
+            if (view) return <RunOverview
+              key={view.run.id} view={view}
+              current={current && (assessed || assessment.state === "error") && (listed || artifacts.state === "error")}
+            />;
             if (selection.runId)
               return <Empty>This case has no run with the ID {selection.runId}.</Empty>;
             return <CaseOverview of={place?.case} runs={runs.length} revisions={revisions.length} />;

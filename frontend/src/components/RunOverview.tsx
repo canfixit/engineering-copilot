@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 
 import type { Assessment, Run } from "../api/client";
 import { numberAt, runName, textAt, vectorAt, words } from "../format";
-import type { Resource } from "../useResource";
+import { runViews } from "../copilot/facts";
+import { ready, type Resource } from "../useResource";
 import type { RunView } from "./App";
+import { Explainer } from "./Copilot";
 import { executionTone } from "./Explorer";
 import { Figures } from "./Figures";
 import { Badge, Loaded, OriginBadge, type Tone, Value } from "./ui";
@@ -13,8 +15,9 @@ export function convergenceTone(value: Assessment["numerical_convergence"]): Ton
   return ({ converged: "good", not_converged: "bad", not_assessable: "warn" } as const)[value];
 }
 
-export function RunOverview({ view }: { view: RunView }) {
-  const { run, assessment, artifacts } = view;
+/** `current` is false while any of it is being read again. */
+export function RunOverview({ view, current }: { view: RunView; current: boolean }) {
+  const { run, revision, assessment, artifacts } = view;
   return (
     <>
       <div className="heading">
@@ -29,6 +32,10 @@ export function RunOverview({ view }: { view: RunView }) {
           <p>{run.failure}</p>
         </div>
       )}
+      <Explainer
+        pin={run.id} example="Explain the assessment"
+        views={runViews({ run, revision, assessment: ready(assessment), artifacts: ready(artifacts), current })}
+      />
       <section aria-labelledby="results">
         <h3 id="results">Recorded results</h3>
         <Loaded of={assessment} what="the assessment">

@@ -78,13 +78,15 @@ export function transferOf(choices: Choice[], parameters: Parameters): Record<st
   return Object.fromEntries(choices.map(({ name }) => [name, chosen[name] ?? ""]));
 }
 
-function outcomeOf(text: string, reply: unknown, { choices }: Offer): Outcome {
+function outcomeOf(text: string, reply: unknown, offer: Offer | null): Outcome {
   // Read again here. Comparing the whole envelope covers its keys, types, spans, field, reason and topic.
   const own = read(text);
   const { intent, slots, field, reason, topic } = own;
   if (!same(decoded(reply), own)) return { kind: "unavailable", cause: "invalid" };
   if (topic) return { kind: "explain", topic };
   if (reason && (intent === "clarify" || intent === "refuse")) return { kind: intent, field, reason };
+  if (!offer) return { kind: "refuse", field: null, reason: "unsupported" };
+  const { choices } = offer;
   const chosen: Record<string, string> = {};
   for (const choice of choices) {
     const span = slots[choice.name];
@@ -98,8 +100,8 @@ function outcomeOf(text: string, reply: unknown, { choices }: Offer): Outcome {
     ? { kind: "suggest", parameters, sources: slots } : { kind: "unavailable", cause: "invalid" };
 }
 
-/** One attempt. Never rejects, never tries again, and never says why a provider failed. */
-export function ask(provider: Provider | null, text: string, offer: Offer, signal: AbortSignal): Promise<Outcome> {
+/** One attempt. Without an offer only questions about records count. Never rejects, never tries again, and never says why a provider failed. */
+export function ask(provider: Provider | null, text: string, offer: Offer | null, signal: AbortSignal): Promise<Outcome> {
   if (requestProblem(text) !== undefined) return Promise.resolve({ kind: "refuse", field: null, reason: "unsupported" });
   if (!provider) return Promise.resolve({ kind: "unavailable", cause: "offline" });
   return new Promise((resolve) => {
