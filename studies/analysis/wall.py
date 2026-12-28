@@ -169,9 +169,16 @@ def compare_profiles(reference, other, side):
 
 
 def read_yplus(path):
-    """One value per wall face of a y+ field."""
-    entry = polymesh.patch_entry(polymesh.body(path), 'airfoil')
-    return polymesh.scalars(entry.split('value', 1)[1].split(';', 1)[0])
+    """One value per wall face of a y+ field. The entry is one list and nothing else."""
+    entry = polymesh.patch_entry(polymesh.body(path), 'airfoil').split('value', 1)[1].split(';', 1)[0]
+    if not re.fullmatch(r'\s*nonuniform\s+List<scalar>\s*\d+\s*\([^()]*\)\s*', entry):
+        raise polymesh.FoamFormatError(f'Expected one list of wall values in {path}')
+    return polymesh.scalars(entry)
+
+
+def has_statistics(yplus, stats):
+    """Whether these wall values have the reported minimum, maximum and average."""
+    return all(abs(a-b) < 1e-5 for a, b in zip((min(yplus), max(yplus), math.fsum(yplus)/len(yplus)), stats))
 
 
 def read_fields(mesh, final, angle, spec, stats):
@@ -188,8 +195,7 @@ def read_fields(mesh, final, angle, spec, stats):
     check(len(p) == spec['cells'], f"The pressure field has {len(p)} cells, expected {spec['cells']}")
     yplus = read_yplus(final/'yPlus')
     check(len(yplus) == count, 'The y+ field does not cover the wall')
-    for actual, target in zip((min(yplus), max(yplus), math.fsum(yplus)/count), stats):
-        check(abs(actual-target) < 1e-5, 'Wall y+ differs from the final log')
+    check(has_statistics(yplus, stats), 'Wall y+ differs from the final log')
     rows = []
     for face, value in enumerate(yplus, start):
         (x0, y0), (x1, y1) = sorted({mesh.points[k][:2] for k in mesh.faces[face]})

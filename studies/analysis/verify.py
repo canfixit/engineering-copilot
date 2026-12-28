@@ -239,7 +239,9 @@ def recheck_run(attempt, run, derived, spec, angle, sealed):
         mesh = attempt(meshes.Mesh, run/'inputs/constant/polyMesh')
     if mesh:
         sound = attempt(meshes.check_topology, mesh, spec)
-        if sound and spec['grid'] not in design.OPEN:
+        if sound and spec['grid'] in design.OPEN:
+            sound = attempt(meshes.check_extrusion, mesh)
+        elif sound:
             sound = attempt(meshes.check_geometry, mesh, inputs.points(spec['grid']), spec['surface'])
     if sealed.get('raw'):
         history = attempt(runs.read_history, raw, angle)

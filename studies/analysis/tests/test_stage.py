@@ -94,5 +94,27 @@ class CommandTests(VerifyCase):
         self.assertIn('changed: costs.json', record['reasons'][0])
 
 
+class VerdictTests(VerifyCase):
+    """The same through `verify`, which reads the stage of its study."""
+
+    def test_contradictions_reach_a_series(self):
+        for hooks, reason in (
+                ({('mesh-summary', ''): lambda r: r['grids']['H'].update(passed=False)}, 'different verdicts'),
+                ({('quality', 'H'): setter(image_id='sha256:'+'2'*64)}, 'another image than the mesh stage')):
+            with self.subTest(reason=reason):
+                self.assert_reason(reason, hooks, factor='height')
+
+    def test_series_verdicts_follow_from_the_grids(self):
+        def series(status, roles='MH'):
+            entry = dict(roles=list(roles), status=status, reasons=[], size_ratios=None)
+            return {('mesh-summary', ''): lambda r: r['series'].update(height=entry)}
+        self.assertEqual(self.added(self.study(series('mesh_passed'), factor='height')), [])
+        for name, hooks in (('withheld', series('withheld')), ('without H', series('mesh_passed', 'M')),
+                            ('grids that are not there', {('mesh-summary', ''): lambda r: r['series'].update(grid=dict(
+                                roles=['C', 'M', 'F'], status='mesh_passed', reasons=[], size_ratios=None))})):
+            with self.subTest(name=name):
+                self.assert_reason('series .* does not follow from its grids', hooks, factor='height')
+
+
 if __name__ == '__main__':
     unittest.main()
