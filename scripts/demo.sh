@@ -6,14 +6,18 @@
 # Usage: scripts/demo.sh start               make it, and print the directory with its settings
 #        scripts/demo.sh clean DIRECTORY     remove it, with the executions that its database planned
 #
-# "start" writes DIRECTORY/shell, which a terminal has to read before it uses the demonstration.
+# "start" writes DIRECTORY/shell, which a terminal has to read before it uses the demonstration. It
+# also defines leave_demo, which gives the terminal back the settings that it had before.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 usage='Usage: scripts/demo.sh start | clean DIRECTORY'
 cd "$root"
+variables=(COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT API_IMAGE_TAG WEB_PORT WEB_IMAGE_TAG OPENFOAM_IMAGE POSTGRES_DB)
 
-# Everything that chooses what the other scripts work on.
+# Everything that chooses what the other scripts work on. An exported POSTGRES_DB would otherwise have
+# priority over the one in DIRECTORY/env, and remove_executions knows only this name.
 settings() {
+    export POSTGRES_DB=engineering_copilot
     export COMPOSE_PROJECT_NAME=$name COMPOSE_ENV_FILES="$dir/env" API_PORT=0 API_IMAGE_TAG=$name
     export WEB_PORT=0 WEB_IMAGE_TAG=$name OPENFOAM_IMAGE=engineering-copilot/stub-worker:$name
 }
@@ -35,21 +39,25 @@ undo() {
 }
 
 start() {
-    local base=$OPENFOAM_IMAGE real variable
+    local base=$OPENFOAM_IMAGE real variable value before=
     [[ "${COMPOSE_PROJECT_NAME:-}" != ec-demo* ]] ||
-        die "Nothing was made. This terminal still belongs to $COMPOSE_PROJECT_NAME. Use another, or first run and unset what the page says:
+        die "Nothing was made. This terminal still belongs to $COMPOSE_PROJECT_NAME. Use another, or first run this and then leave_demo:
 scripts/demo.sh clean $(dirname "${COMPOSE_ENV_FILES:-}")"
     real=$(image_id "$base")
     name=$(unique ec-demo)
     claim "$name"
     dir=$(existing_dir "${TMPDIR:-/tmp}")/$name
     (umask 077; mkdir "$dir")  # It has passwords.
+    for variable in "${variables[@]}"; do
+        ! value=$(printenv "$variable") || before+=$(printf 'export %s=%q; ' "$variable" "$value")
+    done
     settings
     trap undo EXIT
     echo "$root" > "$dir/root"
-    for variable in COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT API_IMAGE_TAG WEB_PORT WEB_IMAGE_TAG OPENFOAM_IMAGE; do
-        printf 'export %s=%q\n' "$variable" "${!variable}"
-    done > "$dir/shell"
+    {
+        for variable in "${variables[@]}"; do printf 'export %s=%q\n' "$variable" "${!variable}"; done
+        echo "leave_demo() { unset demo ${variables[*]}; ${before}unset -f leave_demo; }"
+    } > "$dir/shell"
     scripts/app.sh init
     docker build -q -t "$OPENFOAM_IMAGE" --build-arg "BASE=$base" --build-arg MODE=converged tests/fixtures/stub-worker
     [[ $(docker image inspect --format '{{index .Config.Labels "engineering-copilot.stub-solver"}}' "$OPENFOAM_IMAGE") == true &&

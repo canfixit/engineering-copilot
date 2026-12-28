@@ -131,8 +131,7 @@ both have finished. Ctrl-C stops only the waiting.
 This works wherever you stopped, and also if you used the [workbench](workbench.md#checks-in-a-browser):
 
 ```bash
-scripts/demo.sh clean "${demo:?}" &&
-  unset demo COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES API_PORT API_IMAGE_TAG WEB_PORT WEB_IMAGE_TAG OPENFOAM_IMAGE
+scripts/demo.sh clean "${demo:?}" && leave_demo
 ```
 
 It removes this demonstration's containers, database, images and settings, and the directories of its
@@ -140,4 +139,8 @@ executions. It takes the IDs from the demonstration's own database, not from the
 directory only if it holds the plan that is recorded there. Anything else is named and left alone, for
 example an attempt whose preparation failed.
 
-In another terminal, use the path that `echo "$demo"` prints here.
+`leave_demo` comes from the settings that this terminal read at the start. It removes them, and sets
+again what was exported here before, for example `POSTGRES_DB`.
+
+In another terminal, use the path that `echo "$demo"` prints here, without `leave_demo`. Then run
+`leave_demo` here.

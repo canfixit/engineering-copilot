@@ -40,7 +40,9 @@ work=$(mktemp -d)
 export WEB_IMAGE_TAG=$project WEB_PORT=0 WEB_DEV_PORT=0 EC_API_NETWORK=$project
 [[ $mode != live ]] || EC_API_NETWORK="${COMPOSE_PROJECT_NAME:-engineering-copilot}_localhost"
 if [[ -n "$temporary" || $mode == outcomes ]]; then
-    # An image, a project, settings and a database of this run only.
+    # An image, a project, settings and a database of this run only. The checks and the cleanup know
+    # only this name, so one that is exported in the terminal must not be used.
+    export POSTGRES_DB=engineering_copilot
     export API_IMAGE_TAG=$project COMPOSE_PROJECT_NAME="$project-api" COMPOSE_ENV_FILES="$work/env" API_PORT=0
     EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost"
 fi

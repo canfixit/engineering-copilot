@@ -83,7 +83,8 @@ class DisposableTests(unittest.TestCase):
 
 # A computer on which scripts/test-browser.sh gets as far as its browser. The browser leaves a note to
 # prepare $ID, waits for the answer and fails, so that the cleanup follows. The database knows the
-# executions in $PLANS, as lines of ID|SHA-256 of the plan.
+# executions in $PLANS, as lines of ID|SHA-256 of the plan. Like PostgreSQL, it gets its name from the
+# first start on a new volume, and any other name does not exist.
 BROWSER = r'''
 docker() {
     echo "$*" >> "$RECORD"
@@ -92,8 +93,8 @@ docker() {
         *stub-solver*) echo true;;
         " image inspect "*stub-worker*) echo sha256:1;;
         " image inspect "*) echo sha256:0;;
-        *" psql "*plan_sha256*) [[ -z "${NO_DATABASE-}" ]] || return 1; cat "$PLANS";;
-        *" down --volumes "*) : > "$PLANS";;
+        *" psql "*) [[ -z "${NO_DATABASE-}" && "$*" == *" -d $(cat "$PLANS.$COMPOSE_PROJECT_NAME") "* ]] || return 1; cat "$PLANS";;
+        *" down --volumes "*) : > "$PLANS"; rm -f "$PLANS.$COMPOSE_PROJECT_NAME";;
         *" ps --quiet "*) echo container;;
         */browser/decisions.ts*|*/browser/demo.ts*)
             for word in "$@"; do [[ "$word" != *,dst=/out ]] || { out=${word#*src=}; out=${out%,dst=/out}; }; done
@@ -103,7 +104,7 @@ docker() {
     esac
 }
 git() { :; }
-scripts/app.sh() { :; }
+scripts/app.sh() { [[ $1 != up ]] || echo "${POSTGRES_DB:-engineering_copilot}" > "$PLANS.$COMPOSE_PROJECT_NAME"; }
 scripts/db.sh() { echo same; }
 scripts/worker.sh() { bash "$WORKER" "$@"; }
 '''
@@ -155,10 +156,11 @@ class EvidenceTests(unittest.TestCase):
 
     def test_what_this_run_prepared_is_removed_before_its_database(self):
         plan = 'mkdir "evidence/executions/$2" && echo plan > "evidence/executions/$2/plan.json"'
-        for mode in ('isolated',), ('demo', tempfile.gettempdir()):
-            with self.subTest(mode=mode):
+        for mode, env in ((('isolated',), {}), (('demo', tempfile.gettempdir()), {}),
+                          (('isolated',), dict(POSTGRES_DB='restore_check'))):  # Exported in the terminal.
+            with self.subTest(mode=mode, env=env):
                 (self.root/'plans').write_text(f'{ID}|{PLAN}\n')
-                self.isolated(plan, mode)
+                self.isolated(plan, mode, **env)
                 self.assertFalse(self.directory.exists())
                 self.assertEqual(sorted(p.name for p in self.directory.parent.iterdir()), [])
 
@@ -167,7 +169,7 @@ class EvidenceTests(unittest.TestCase):
 # $COMPOSE_PROJECT_NAME is $OWNER.
 DEMO = BROWSER.replace('cat "$PLANS"', '[[ $COMPOSE_PROJECT_NAME != "${OWNER-}" ]] || cat "$PLANS"').replace(
     'scripts/worker.sh()', 'scripts/demo.sh() { bash scripts/demo.sh "$@"; }\nscripts/worker.sh()').replace(
-    'scripts/app.sh() { :; }', 'scripts/app.sh() { [[ $1 != init ]] || echo secret > "$COMPOSE_ENV_FILES"; [[ -z "${FAIL_BUILD-}" || $1 != build ]]; }').replace(
+    'scripts/app.sh() {', 'scripts/app.sh() { [[ $1 != init ]] || echo secret > "$COMPOSE_ENV_FILES"; [[ -z "${FAIL_BUILD-}" || $1 != build ]] || return 1;').replace(
     'echo "$*" >>', 'echo "${COMPOSE_PROJECT_NAME-} $*" >>')
 
 
@@ -239,6 +241,31 @@ class DemonstrationTests(unittest.TestCase):
                     self.assertEqual(sorted(path.name for path in self.executions.iterdir()), older, shown)
                     self.assertEqual(self.settings(), {})
                     self.assertIn('left: \n', shown)
+
+    def test_a_database_name_of_the_terminal_is_not_used(self):
+        """An exported setting has priority over the file with the settings of the demonstration."""
+        for elsewhere in False, True:
+            with self.subTest(elsewhere=elsewhere):
+                (self.executions/ID).mkdir(exist_ok=True)
+                (self.executions/ID/'plan.json').write_text('plan\n')
+                (self.root/'plans').write_text(f'{ID}|{PLAN}\n')
+                if elsewhere:  # A terminal that has only the directory, and another name.
+                    self.paste(self.block('Start'), POSTGRES_DB='restore_check')
+                    (name,) = self.settings()
+                    shown, changes = self.paste(f'scripts/demo.sh clean {self.root}/tmp/{name}', OWNER=name, POSTGRES_DB='other')
+                else:
+                    shown, changes = self.paste(self.block('Start'), 'export OWNER=$COMPOSE_PROJECT_NAME',
+                                                self.block('Clean up'), POSTGRES_DB='restore_check')
+                self.assertIn('Removed ec-demo-', shown)
+                self.assertTrue(any('down --volumes' in change for change in changes), changes)
+                self.assertEqual((list(self.executions.iterdir()), self.settings()), ([], {}), shown)
+
+    def test_the_terminal_gets_its_own_settings_back(self):
+        show = 'echo "now: ${POSTGRES_DB-unset} ${API_PORT-unset} ${WEB_PORT-unset} ${demo-unset}"'
+        shown, _ = self.paste(self.block('Start'), 'echo "demo: $POSTGRES_DB $API_PORT"', self.block('Clean up'), show,
+                              'env | grep "^POSTGRES_DB="', POSTGRES_DB='restore_check', API_PORT='8 $(echo 0)')
+        self.assertIn('demo: engineering_copilot 0\n', shown)
+        self.assertIn('now: restore_check 8 $(echo 0) unset unset\nPOSTGRES_DB=restore_check\n', shown)
 
     def test_nothing_is_removed_without_the_settings_and_database_of_a_demonstration(self):
         self.paste(self.block('Start'))
