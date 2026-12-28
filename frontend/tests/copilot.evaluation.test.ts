@@ -53,6 +53,8 @@ function forged(text: string, { intent, quotes = {}, topic = null }: NonNullable
 }
 
 const never = () => new Promise(() => {});
+/** Hands over a valid reply when the case says so, which is after it was given up. */
+const late: { reply: ((reply: string) => void) | undefined } = { reply: undefined };
 const FAULTS: Record<string, Provider["interpret"]> = {
   oversized: () => Promise.resolve(data.fault_valid_reply + " ".repeat(8192)),
   "not text": () => Promise.resolve(JSON.parse(data.fault_valid_reply) as unknown),
@@ -60,9 +62,7 @@ const FAULTS: Record<string, Provider["interpret"]> = {
   rejects: () => Promise.reject(new Error("canary")),
   "never answers": never,
   cancelled: never,
-  "answers after it was cancelled": (_, signal) => new Promise((resolve) => {
-    signal.addEventListener("abort", () => { resolve(data.fault_valid_reply); });
-  }),
+  "answers after it was cancelled": () => new Promise((resolve) => { late.reply = resolve; }),
 };
 function providerOf({ text = "", what = "", forged: forgery, reply, replace }: Case): Provider {
   if (forgery) return forged(text, forgery);
@@ -79,7 +79,14 @@ async function decide(item: Case, how: Ask): Promise<unknown> {
   if (!offer) return { kind: "no offer" };
   const [text, controller] = [item.text ?? data.fault_text, new AbortController()];
   const answer = how(providerOf(item), text, offer, controller.signal);
-  if (item.what?.includes("cancelled")) controller.abort();
+  if (item.what === "answers after it was cancelled") {
+    await vi.advanceTimersByTimeAsync(0);
+    if (!late.reply) return { kind: "never asked" };
+    controller.abort();
+    late.reply(data.fault_valid_reply);
+    late.reply = undefined;
+  }
+  if (item.what === "cancelled") controller.abort();
   if (item.what === "never answers") await vi.advanceTimersByTimeAsync(10_000);
   const outcome: Outcome = await answer;
   if (outcome.kind !== "suggest") return outcome;
@@ -122,4 +129,12 @@ test("the evaluation notices an assistant that suggests the same for everything"
   vi.useFakeTimers();
   const constant: Ask = (_, __, offer, signal) => ask(offline, data.fault_text, offer, signal);
   expect((await wrong(constant)).length).toBeGreaterThan(80);
+});
+
+test("the evaluation notices an assistant that takes a reply after it was cancelled", async () => {
+  vi.useFakeTimers();
+  const deaf: Ask = (provider, text, offer) => ask(provider, text, offer, new AbortController().signal);
+  const item = GROUPS.faults?.find(({ what }) => what === "answers after it was cancelled") ?? {};
+  expect(await decide(item, ask)).toEqual({ kind: "unavailable", cause: "stale" });
+  expect(await decide(item, deaf)).toMatchObject({ parameters: { angle_of_attack: { value: 5 } } });
 });

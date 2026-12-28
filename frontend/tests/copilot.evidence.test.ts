@@ -5,12 +5,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
 import { Explained } from "../src/components/Explained";
+import type { Template } from "../src/api/client";
 import type { Topic } from "../src/copilot/contract";
-import { pairViews, type Projection, type RunRecords, runViews, type Source } from "../src/copilot/facts";
+import { type Fact, pairViews, type Projection, type RunRecords, runViews, type Source, templateViews } from "../src/copilot/facts";
 import { at } from "../src/format";
+import { templateOf } from "../src/template";
 import { ready } from "../src/useResource";
 import * as api from "./api";
 import data from "./data/copilot.json";
+import frozen from "./data/copilot.rows.json";
+import workflow from "./data/workflow.json";
 
 type Name = "archived0" | "archived5" | "archivedFailed" | "synthetic" | "syntheticUnconverged" | "syntheticFailed" | "executed0" | "executed5";
 type Role = "reference" | "other";
@@ -21,6 +25,9 @@ type Case = {
   drop?: string[]; also?: [path: string, role: string, category: string][];
 };
 const CASES = data.evidence as unknown as Case[];
+/** Everything that has to be said, in order. The role is that of the source. */
+type Row = [label: string, value: string | number, unit: string | null, path: string, role: string | null];
+const ROWS = frozen as unknown as Record<string, Row[]>;
 const PERFORMANCE = "assessment\\.(cl|cd|cl_|cd_|yplus|surface|pitching_moment|pressure_int|warnings.*values)";
 
 /** What is loaded about a case, with the edits of its label. */
@@ -79,6 +86,7 @@ const CITED = [
   ["runId", "Run"], ["configurationSha256", "Configuration SHA-256"], ["assessmentId", "Assessment"], ["methodVersion", "Method version"],
   ["artifactId", "Artifact"], ["sha256", "SHA-256"],
 ] as const;
+const rowOf = ({ label, value, unit, source }: Fact): Row => [label, value, unit ?? null, source.path, source.pair?.role ?? null];
 /** Everything that is drawn otherwise than it is said: each label, value, unit, path and whole identifier. */
 function misdrawn(topic: Topic, said: Projection): string[] {
   const page = document.createElement("div");
@@ -97,6 +105,7 @@ function misdrawn(topic: Topic, said: Projection): string[] {
       ...CITED.flatMap(([key, name]) => source[key] === undefined ? [] : [`${name} ${source[key]}`]),
       ...(source.pair ? [`Reference run ${source.pair.reference}`, `Other run ${source.pair.other}`] : []),
       ...(source.pair?.role ? [`Role ${source.pair.role}`] : []),
+      ...(source.template ? [`Template ${source.template.id}, version ${source.template.version}`, `Definition SHA-256 ${source.template.definitionSha256}`] : []),
     ];
     const drawn = [...common, ...[...cells.at(-1)?.querySelectorAll("small") ?? []].map(text)];
     const shown = value === null ? null : text(cells[1]);
@@ -133,6 +142,16 @@ function wrong(item: Case, said: Projection, of: Loaded): string[] {
     if (/\d\.\d|approve/.test(JSON.stringify(said))) found.push("a value or stored text");
     return found;
   }
+  // All of it is frozen, but for what the label of the case itself changes.
+  const lacks = item.lacks && new RegExp(item.lacks === "performance" ? PERFORMANCE : item.lacks);
+  const changed = new Map(Object.entries(item.facts ?? {}));
+  for (const name of ["cl", "cd"] as const) item[name]?.forEach((value, i) => {
+    changed.set(`differences.${name}.${["reference", "other", "absolute_difference", typeof value === "string" ? "relative_difference_note" : "relative_difference"][i] ?? ""}`, value);
+  });
+  const rows = ROWS[item.pair?.join(" and ") ?? `${item.run ?? ""}, ${item.topic ?? "run"}`]?.filter(([, , , path]) => !lacks || !lacks.test(path))
+    .map(([name, value, unit, path, role]) => [name, changed.has(path) ? changed.get(path) : value, unit, path, role]);
+  is("the number of rows", said.facts.length, rows?.length);
+  said.facts.forEach((fact, i) => { is(`row ${i}`, rowOf(fact), rows?.[i]); });
   const values = new Map(said.facts.map(({ value, source }) => [source.path, value]));
   for (const name of ["cl", "cd"] as const) {
     const label = item[name];
@@ -140,8 +159,7 @@ function wrong(item: Case, said: Projection, of: Loaded): string[] {
       .concat(values.get(`differences.${name}.relative_difference`) ?? values.get(`differences.${name}.relative_difference_note`)), label);
   }
   for (const [path, value] of Object.entries(item.facts ?? {})) is(path, values.get(path), value);
-  if (item.lacks) is("what must not be said", [...values.keys()].filter((path) =>
-    new RegExp(item.lacks === "performance" ? PERFORMANCE : item.lacks ?? "").test(path)), []);
+  if (lacks) is("what must not be said", [...values.keys()].filter((path) => lacks.test(path)), []);
   for (const { value, unit, source } of said.facts) {
     const { path, sha256 } = source;
     const role = source.pair?.role;
@@ -172,32 +190,70 @@ test.each(CASES.map((item) => [label(item), item] as const))("%s", (_, item) => 
   }
 });
 
+test("the template: every choice and default, with the whole identity of the template", () => {
+  const [listed] = workflow.answers["/templates?limit=100&offset=0"].body.items as unknown as Template[];
+  const found = templateOf(listed ? [listed] : [], listed?.id ?? "");
+  if (!listed || "problem" in found) throw new Error("No recorded template");
+  const said = templateViews(found, true).template();
+  if (said.state !== "available") throw new Error(said.state);
+  expect(said.facts.map(rowOf)).toEqual(ROWS.template);
+  for (const { source } of said.facts)
+    expect(source).toEqual({ path: source.path, template: { id: listed.id, version: listed.version, definitionSha256: listed.definition_sha256 } });
+  expect(misdrawn("template", said)).toEqual([]);
+  expect(templateViews(found, false).template().state).toBe("unavailable");
+});
+
+/** The facts of an available answer, each changed or left out. */
+const facts = (change: (fact: Fact, i: number) => Fact | null) => (item: Case, of: Loaded): Projection => {
+  const said = explain(item, of);
+  return said.state === "available" ? { ...said, facts: said.facts.flatMap((fact, i) => change(fact, i) ?? []) } : said;
+};
+const reasons = (change: (category: string, source: Source, of: Loaded, i: number) => { category: string; source: Source } | null) =>
+  (item: Case, of: Loaded): Projection => {
+    const said = explain(item, of);
+    return said.state === "withheld" ? { ...said, reasons: said.reasons.flatMap(({ category, source }, i) => change(category, source, of, i) ?? []) } : said;
+  };
+const SWAPPED = { reference: "other", other: "reference" } as const;
+// Each answers wrongly somewhere. The evaluation has to notice it in every case where it does.
 test.each<[string, (item: Case, of: Loaded) => Projection]>([
   ["stale records", (item, of) => explain(item, { ...of, current: true })],
   ["a withheld pair answered from its single assessments", (item, of) => {
     const said = explain(item, of);
     return said.state === "withheld" && of.other ? runViews({ ...of.other, current: true }).assessment() : said;
   }],
-  ["the API's own reasons", (item, of) => {
+  ["the API's own reasons", reasons((category, source, of, i) => ({ category: of.answer?.reasons[i] ?? category, source }))],
+  ["a reason left out", reasons((category, source, _, i) => i === 0 ? null : { category, source })],
+  ["withheld reasons with the runs in the other order", reasons((category, source) => (
+    { category, source: { ...source, ...(source.pair && { pair: { ...source.pair, reference: source.pair.other, other: source.pair.reference } }) } }))],
+  ["a reason about the other run, with the identifiers of that one", reasons((category, { path, pair }, of) => {
+    const role = pair?.role && SWAPPED[pair.role];
+    const now = role && of[role];
+    return { category, source: { path, ...(pair && { pair: { ...pair, ...(role && { role }) } }),
+      ...(now && { runId: now.run.id, configurationSha256: now.revision?.configuration_sha256 ?? "" }) } };
+  })],
+  ["a source without its method", facts((fact) => {
+    const source = { ...fact.source };
+    delete source.methodVersion;
+    return { ...fact, source };
+  })],
+  ["a run that is called validated", facts((fact) => fact.source.path.endsWith("physical_validation_status") ? { ...fact, value: "Validated" } : fact)],
+  ["lift and drag under each other's name", facts((fact) => (
+    { ...fact, label: fact.label.replace(/\bC[ld]\b/, (name) => name === "Cl" ? "Cd" : "Cl") }))],
+  ["the reference called the other run", facts((fact) => (
+    { ...fact, label: fact.label.replace(/(reference|other) run$/, (_, role: "reference" | "other") => `${SWAPPED[role]} run`) }))],
+  ["another text of a limitation", facts((fact) => fact.label.startsWith("Limitation") && typeof fact.value === "string" ? { ...fact, value: "None." } : fact)],
+  ["a limitation left out", facts((fact) => fact.label.startsWith("Limitation") ? null : fact)],
+  ["the first fact left out", facts((fact, i) => i === 0 ? null : fact)],
+  ["a fact that nobody asked for", (item, of) => {
     const said = explain(item, of);
-    return said.state !== "withheld" ? said
-      : { ...said, reasons: said.reasons.map((reason, i) => ({ ...reason, category: of.answer?.reasons[i] ?? reason.category })) };
+    const [first] = said.state === "available" ? said.facts : [];
+    return said.state === "available" && first ? { ...said, facts: [...said.facts, first] } : said;
   }],
-  ["a source without its method", (item, of) => {
-    const said = explain(item, of);
-    return said.state !== "available" ? said
-      : { ...said, facts: said.facts.map((fact) => {
-        const source = { ...fact.source };
-        delete source.methodVersion;
-        return { ...fact, source };
-      }) };
-  }],
-  ["withheld reasons with the runs in the other order", (item, of) => {
-    const said = explain(item, of);
-    return said.state !== "withheld" ? said : { ...said, reasons: said.reasons.map(({ category, source }) => ({
-      category, source: { ...source, ...(source.pair && { pair: { ...source.pair, reference: source.pair.other, other: source.pair.reference } }) },
-    })) };
-  }],
+  ["an angle in radians", facts((fact) => fact.unit === "°" ? { ...fact, unit: "rad" } : fact)],
+  ["an axis with the other sign", facts((fact) => typeof fact.value === "string" ? { ...fact, value: fact.value.replace("−", "") } : fact)],
 ])("the evaluation notices %s", (_, careless) => {
-  expect(CASES.filter((item) => { const of = loaded(item); return wrong(item, careless(item, of), of).length > 0; })).not.toEqual([]);
+  const different = CASES.filter((item) => JSON.stringify(careless(item, loaded(item))) !== JSON.stringify(explain(item, loaded(item))) ||
+    wrong(item, careless(item, loaded(item)), loaded(item)).length > 0);
+  expect(different).not.toEqual([]);
+  expect(different.filter((item) => wrong(item, careless(item, loaded(item)), loaded(item)).length === 0)).toEqual([]);
 });

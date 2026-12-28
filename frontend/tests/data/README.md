@@ -55,3 +55,8 @@ The group `evidence` of `copilot.json` was committed before the projections that
 the reference, the other value, the difference, and the ratio or the note. `withheld` has the categories of the API's
 reasons in their order, `checks` the failed checks by position, and `facts` values by their path in the records. `lacks`
 names what must not be said. **A case without any of these is one where nothing may be said**, except why.
+
+`copilot.rows.json` has every row that the assistant has to say about the records as they are, in order: the label, the value, the
+unit, the path and the role of the run in a pair. A script that never ran the assistant made it, from the recorded answers of the API
+and a table of labels written by hand. The labels of `copilot.json` then say what an edit changes (`cl`, `cd`, `facts`) or takes away
+(`lacks`). Correct a row by hand and with the reason, and never by copying what the assistant says.
