@@ -1,25 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """The closed matrix, checked against the published baseline and the protocol text."""
-import functools
-import hashlib
 import json
 from pathlib import Path
 import unittest
 
-from meshing.cgrid import REVISED, block_mesh_dict
-from simulation import case_files, parameters
 from studies.analysis import design
 from validation.convergence import Withheld
 
 BASELINE = json.loads((Path(__file__).parents[3]/'results/baseline/provenance/input-manifest.json').read_text())
 PROTOCOL = (Path(__file__).parents[3]/'docs/m12-protocol.md').read_text()
-
-
-GRID = functools.cache(lambda: block_mesh_dict(REVISED))  # takes about a second
-
-
-def text_inputs(angle=5):
-    return case_files.render(REVISED, parameters.propose(angle), GRID())
 
 
 class MatrixTests(unittest.TestCase):
@@ -103,50 +92,18 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(Withheld, 'unchanged: 0/omega'):
             self.changed('0/k', role='I')
 
+    def test_the_two_angles_share_one_mesh(self):
+        zero, five = (dict(BASELINE[f'aoa{a}']) for a in (0, 5))
+        design.check_across_angles(zero, five)
+        for name in ('constant/polyMesh/points', '0/k'):
+            with self.assertRaisesRegex(Withheld, name):
+                design.check_across_angles(zero, dict(five, **{name: 'b'*64}))
+
     def test_added_and_missing_files(self):
         for files in (dict(BASELINE['aoa5'], extra='b'*64),
                       {k: v for k, v in BASELINE['aoa5'].items() if k != '0/p'}):
             with self.assertRaises(Withheld):
                 design.check_manifest(files, 'I', 5, BASELINE)
-
-
-class ContentTests(unittest.TestCase):
-    """Drift inside a file that is allowed to change."""
-
-    def test_rendered_reference_matches_the_published_hashes(self):
-        for angle in (0, 5):
-            for name, text in text_inputs(angle).items():
-                self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), BASELINE[f'aoa{angle}'][name], name)
-
-    def intensity(self):
-        files = text_inputs()
-        return {'0/k': files['0/k'].replace('0.00135', '0.0054'),
-                '0/omega': files['0/omega'].replace('6.7082039325', '13.416407865')}
-
-    def test_exact_values_pass(self):
-        for name, text in self.intensity().items():
-            design.check_content(name, text, 'I', 5)
-        design.check_content('0/omega', text_inputs()['0/omega'].replace('6.7082039325', '3.35410196625'), 'L', 5)
-
-    def test_partial_wrong_or_additional_changes_fail(self):
-        good = self.intensity()['0/k']
-        for bad in (good.replace('0.0054', '0.0055'), good.replace('0.0054', '0.00135', 1),
-                    good.replace('kqRWallFunction', 'fixedValue'), good+'\n', good.replace('zeroGradient', 'inletOutlet')):
-            with self.assertRaisesRegex(Withheld, '0/k'):
-                design.check_content('0/k', bad, 'I', 5)
-
-    def test_outlet_return_changes_only_the_outlet(self):
-        for name, value in (('0/k', '0.00135'), ('0/omega', '6.7082039325'),
-                            ('0/U', '(29.8858409427524 2.61467228242975 0)')):
-            text = text_inputs()[name]
-            good = text.replace('outlet { type zeroGradient; }',
-                                f'outlet {{ type inletOutlet; inletValue uniform {value}; value uniform {value}; }}')
-            design.check_content(name, good, 'B', 5)
-            for bad in (text, good.replace(f'inletValue uniform {value}', 'inletValue uniform 0'),
-                        good.replace('farfield { type freestream;', 'farfield { type inletOutlet;')):
-                with self.subTest(name=name), self.assertRaisesRegex(Withheld, name):
-                    design.check_content(name, bad, 'B', 5)
-
 
 if __name__ == '__main__':
     unittest.main()

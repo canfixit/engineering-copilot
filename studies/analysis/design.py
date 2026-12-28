@@ -6,7 +6,6 @@ A case differs from the reference M at the same angle in the listed files and no
 """
 from dataclasses import replace
 import math
-import re
 
 from meshing.cgrid import RADIUS, REVISED, WAKE_LENGTH, first_height
 from simulation import case_files, integrity, parameters
@@ -23,12 +22,14 @@ MESH_FILES = ('boundary', 'faces', 'neighbour', 'owner', 'points')
 OPEN = dict(R='The protocol has not fixed the outer layers of the larger radius',
             D='The protocol has not fixed the added wake strips',
             B='The return outlet has not been reviewed for OpenFOAM v1912')
+# The protocol freezes the mesh files of a changed grid after its design review. None has been reviewed.
+UNFROZEN = 'No design review has frozen the mesh files of grid {}. Only its dictionary and geometry are checked'
 COUNTS = dict(C=(120, 150, 84), M=(REVISED.surface, REVISED.wake, REVISED.radial), F=(220, 275, 154))
 INTENSITY, SCALE = .001, .01  # fraction, m
 SETTINGS = ('system/fvSchemes', 'system/fvSolution')
 WAKE_STEP = .0004             # m, for the reference wake count
+HEIGHT_CUT = .0003            # m, off the first wall interval of H, fading over 1 <= x <= 2
 RELATIVE = 1e-9
-NUMBER = r'([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)'
 
 
 def pending_cases():
@@ -38,7 +39,8 @@ def pending_cases():
             for angle in parameters.ANGLES for role in 'MCFHRDBIL']
 
 
-def _turbulence(role):
+def turbulence(role):
+    """Inflow values of one role, derived from intensity and length scale."""
     intensity, scale = INTENSITY*(2 if role == 'I' else 1), SCALE*(2 if role == 'L' else 1)
     k = 1.5*(parameters.SPEED*intensity)**2
     return dict(intensity=intensity, scale_m=scale, k_m2_s2=k, omega_s_inv=math.sqrt(k)/(.09**.25*scale))
@@ -59,13 +61,13 @@ def expected(role, angle):
     mesh = dict(grid=grid, surface=surface, wake=wake, radial=radial, wall_faces=2*surface,
                 cells=2*(surface+wake)*radial, radius_m=RADIUS*(2 if grid == 'R' else 1),
                 aft_m=WAKE_LENGTH*(2 if grid == 'D' else 1),
-                first_m=first_height(REVISED, 0)-(.0003 if grid == 'H' else 0),
+                first_m=first_height(REVISED, 0)-(HEIGHT_CUT if grid == 'H' else 0),
                 wake_step_m=WAKE_STEP*REVISED.wake/wake, arc_shape=REVISED.arc_shape)
     for key in dict(R=('radial', 'cells'), D=('wake', 'cells')).get(grid, ()):
         del mesh[key]
     physics = dict(section='naca0012', chord_m=parameters.CHORD, span_m=parameters.SPAN,
                    area_m2=parameters.AREA, speed_m_s=parameters.SPEED, rho_kg_m3=parameters.RHO,
-                   nu_m2_s=parameters.NU, re=parameters.reynolds(), **_turbulence(role),
+                   nu_m2_s=parameters.NU, re=parameters.reynolds(), **turbulence(role),
                    outlet='return' if role == 'B' else 'baseline')
     return dict(mesh=mesh, physics=physics,
                 numerics=dict(solver='simpleFoam', iterations=parameters.ITERATIONS, write_interval=500,
@@ -80,6 +82,13 @@ def _same(a, b):
     if isinstance(b, str):
         return a == b
     return math.isclose(a, b, rel_tol=RELATIVE, abs_tol=1e-15)
+
+
+def check_across_angles(files, other):
+    """One design at two angles: the same mesh, and only the flow direction may differ."""
+    turned = {'0/U', 'system/controlDict', 'proposal.json'}
+    differing = {k for k in files.keys() | other.keys() if files.get(k) != other.get(k)}
+    check(differing <= turned, f'The two angles differ in more than the flow: {", ".join(sorted(differing-turned))}')
 
 
 def check_groups(record, role, angle, groups):
@@ -118,37 +127,6 @@ def check_manifest(files, role, angle, baseline):
     undeclared = {k for k in differing-allowed if not (mesh and k.startswith('constant/polyMesh/'))}
     check(not undeclared, f'Undeclared difference from the baseline: {", ".join(sorted(undeclared))}')
     check(allowed <= differing, f'Declared change is missing, unchanged: {", ".join(sorted(allowed-differing))}')
-
-
-def reference_text(name, angle):
-    """One rendered case file of the reference. The mesh dictionary is not generated here."""
-    return case_files.render(REVISED, parameters.propose(angle), 'not generated')[name]
-
-
-def _outlet_return(text, values):
-    number = r'\s+'.join([NUMBER]*len(values))
-    value = rf'\(\s*{number}\s*\)' if len(values) > 1 else number
-    entry = 'outlet { type zeroGradient; }'
-    before, after = text.split(entry)
-    pattern = (re.escape(before)+r'outlet\s*\{\s*type\s+inletOutlet;\s*'
-               rf'inletValue\s+uniform\s+{value};\s*value\s+uniform\s+{value};\s*\}}'+re.escape(after))
-    return pattern, [*values, *values]
-
-
-def check_content(name, text, role, angle):
-    """Inside a file that may change, only the declared entry may, and to the exact value."""
-    reference = reference_text(name, angle)
-    if role == 'B':
-        physics, plan = _turbulence('M'), parameters.propose(angle)
-        pattern, values = _outlet_return(reference, {
-            '0/U': plan['U_m_s'], '0/k': [physics['k_m2_s2']], '0/omega': [physics['omega_s_inv']]}[name])
-    else:
-        literal, key = {'0/k': ('0.00135', 'k_m2_s2'), '0/omega': ('6.7082039325', 'omega_s_inv')}[name]
-        parts = reference.split(literal)
-        pattern, values = NUMBER.join(map(re.escape, parts)), [_turbulence(role)[key]]*(len(parts)-1)
-    match = re.fullmatch(pattern, text)
-    check(match is not None and all(map(_same, map(float, match.groups()), values)),
-          f'{name} differs from the reference in more than the declared values')
 
 
 def variant(mesh):

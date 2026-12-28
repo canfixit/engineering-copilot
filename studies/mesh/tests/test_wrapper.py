@@ -37,7 +37,8 @@ class WrapperTests(unittest.TestCase):
         return done.returncode, done.stderr, self.record.read_text().splitlines()
 
     def test_unknown_arguments_start_nothing(self):
-        for arguments in ((), ('solve',), ('test', 'x'), ('audit',), ('audit', STUDY), ('audit', STUDY, '0'),
+        for arguments in ((), ('solve',), ('test', 'x'), ('test', '../x'), ('close',), ('close', STUDY),
+                          ('close', STUDY, '0'), ('close', STUDY, '1', 'M'), ('audit',), ('audit', STUDY), ('audit', STUDY, '0'),
                           ('audit', STUDY, '01'), ('audit', '../../evidence', '1'),
                           ('audit', STUDY.replace('4', 'A'), '1'),
                           ('audit', STUDY, '1', 'X'), ('audit', STUDY, '1', 'M;ls'), ('audit', STUDY, '1', '--help')):
@@ -76,6 +77,21 @@ class WrapperTests(unittest.TestCase):
         code, _, commands = self.call('audit', STUDY, '2')
         self.assertEqual(code, 0)
         self.assertIn(f'type=bind,src={parent},dst=/parent.json,readonly', commands[1])
+
+    def test_an_interrupted_revision_is_closed_before_the_next(self):
+        self.assertEqual(self.call('close', STUDY, '1')[::2], (1, []))
+        (self.study/'1/meshes').mkdir(parents=True)
+        code, error, commands = self.call('audit', STUDY, '2')
+        self.assertEqual((code, commands), (1, []))
+        self.assertIn(f'scripts/study-mesh.sh close {STUDY} 1', error)
+        code, _, commands = self.call('close', STUDY, '1')
+        self.assertEqual((code, len(commands)), (0, 2))
+        self.assertIn(f'type=bind,src={self.study}/1,dst=/output', commands[1].split())
+        self.assertTrue(commands[1].endswith(f'--study {STUDY} --revision 1 --image sha256:0 --close'))
+        (self.study/'1/meshes/provenance.json').write_text('{}')
+        code, error, commands = self.call('close', STUDY, '1')
+        self.assertEqual((code, commands), (1, []))
+        self.assertIn('sealed', error)
 
     def test_links_are_refused(self):
         elsewhere = self.root.parent/'elsewhere'

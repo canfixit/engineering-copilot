@@ -111,7 +111,7 @@ class JudgementTests(unittest.TestCase):
     def test_one_bad_member_withholds_its_series(self):
         good, bad = dict(passed=True, metrics=dict(cells=100)), dict(passed=False, metrics=dict(cells=None))
         status = audit.series_status(dict(M=good, C=bad, F=good, H=good))
-        self.assertEqual(status['grid'], dict(roles=('C', 'M', 'F'), status='withheld', reasons=['C was rejected']))
+        self.assertEqual(status['grid'], dict(roles=('C', 'M', 'F'), status='withheld', reasons=['C was rejected'], size_ratios=None))
         self.assertEqual(status['height']['status'], 'mesh_passed')
         self.assertEqual((status['radius']['status'], status['radius']['reasons']), ('withheld', ['R was not audited']))
         failed_reference = audit.series_status(dict.fromkeys('CFHRD', good) | dict(M=bad))

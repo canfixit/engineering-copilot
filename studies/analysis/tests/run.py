@@ -17,7 +17,9 @@ def run(name):
 
 
 def main():
-    names = [f'test_{sys.argv[1]}.py'] if len(sys.argv) > 1 else sorted(p.name for p in FOLDER.glob('test_*.py'))
+    # The largest files first, so that no long one runs alone at the end.
+    found = sorted(FOLDER.glob('test_*.py'), key=lambda p: -p.stat().st_size)
+    names = [f'test_{name}.py' for name in sys.argv[1:]] or [p.name for p in found]
     total, failed = 0, []
     with ThreadPoolExecutor(4) as pool:
         for name, result, count in pool.map(run, names):

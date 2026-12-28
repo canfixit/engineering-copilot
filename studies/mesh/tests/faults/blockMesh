@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Stands in front of the installed blockMesh in tests and adds the fault named by $FAULT.
+# It lives here because the test containers do not allow execution from /tmp.
+case "$FAULT" in
+    kill)  # As if the system ran out of memory, for the grid with 84 layers only.
+        grep -q '(1 84 1)' system/blockMeshDict && kill -9 "$PPID" ;;
+    differ)  # One of two generations gets another file.
+        /usr/bin/blockMesh "$@" || exit
+        mkdir "$FAULT_MARK" 2>/dev/null || echo '// second' >> constant/polyMesh/points
+        exit 0 ;;
+esac
+exec /usr/bin/blockMesh "$@"
