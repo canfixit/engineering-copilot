@@ -76,9 +76,13 @@ const NAME_BEFORE = rule(`[a-z][\\w-]*(?= mesh${END})`);
 
 const SPACE = rule("\\s+");
 const PUNCTUATION = rule("[.,;:!?&]");
-/** Words that change nothing, wherever they stand. Never one that limits, compares or excludes. */
+/**
+ * Words that change nothing, wherever they stand. Never one that limits, compares or excludes: in
+ * "set up to 5 degrees" the last words can be a limit, so there "up" is not taken as harmless.
+ */
 const HARMLESS = words(
-  "please|set up|set|use|using|try|simulate|propose|suggest|consider|choose|pick|give|make|have|has|having|" +
+  `please|set up(?![\\s.,;:!?&]+to${END})|set|` +
+  "use|using|try|simulate|propose|suggest|consider|choose|pick|give|make|have|has|having|" +
   "let['’]?s|look at|(?:i|we)['’]d like|would like|want|need|could|can|would|i|we|you|me|my|it|its|this|the|a|an|" +
   "is|be|as|at|with|and|also|for|of|in|on|to|value|case|proposal|configuration|naca[\\s-]?0012|aerofoil|airfoil|flow");
 /** Says that everything else is left out, which is what a suggestion does anyway. */

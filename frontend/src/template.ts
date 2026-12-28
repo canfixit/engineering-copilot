@@ -17,7 +17,7 @@ const LABELS: Record<Name, string> = {
   span: "Span",
   mesh: "Mesh",
 };
-const isName = (name: string): name is Name => name in LABELS;
+const isName = (name: string): name is Name => Object.hasOwn(LABELS, name);
 
 type Value = number | string;
 export type Choice = {
@@ -38,8 +38,9 @@ function choiceOf(name: Name, of: unknown): Choice | null {
     [at(of, "unit"), at(of, "required"), at(of, "supported"), at(of, "default")];
   const isValue = (value: unknown): value is Value =>
     name === "mesh" ? typeof value === "string" && value !== "" : Number.isFinite(value);
-  const hasUnit = typeof unit === "string" && unit !== "";
-  if (hasUnit === (name === "mesh") || typeof required !== "boolean") return null;
+  const hasUnit = typeof unit === "string" && unit.trim() !== "";
+  // A mesh has no unit at all, not one that cannot be read.
+  if ((name === "mesh" ? unit !== undefined : !hasUnit) || typeof required !== "boolean") return null;
   if (required !== (name === "angle_of_attack")) return null; // As in the API's request.
   if (!Array.isArray(supported) || supported.length === 0 || !supported.every(isValue)) return null;
   if (required ? fallback !== undefined : !isValue(fallback)) return null;
@@ -64,6 +65,12 @@ function understand(template: Template): Understood | Refused {
   if (unknown.length > 0 || choices.includes(null))
     return { problem: `The definition of the template ${name} is not one this workbench understands.` };
   return { template, choices: choices.filter((choice) => choice !== null) };
+}
+
+/** Equal only while the template and all of its choices are. Its hash does not cover the choices. */
+export function identityOf({ template, choices }: Understood): string {
+  const { id, key, version, definition_sha256, capabilities } = template;
+  return JSON.stringify([id, key, version, definition_sha256, capabilities, choices]);
 }
 
 /** The template a case was made with, and no other version of it. */
@@ -105,10 +112,11 @@ export function parametersOf(choices: Choice[], chosen: Partial<Record<string, s
   return Object.fromEntries(stated) as Parameters;
 }
 
-/** The reverse, to show a request that was sent before. */
+/** The reverse: the position of exactly the same value in the same unit, or nothing. */
 export function chosenIn(choices: Choice[], parameters: Parameters): Partial<Record<string, string>> {
   return Object.fromEntries(choices.flatMap(({ name, unit, supported }) => {
     const stated = parameters[name];
+    if (unit !== undefined && at(stated, "unit") !== unit) return [];
     const index = supported.indexOf((unit === undefined ? stated : at(stated, "value")) as Value);
     return index < 0 ? [] : [[name, String(index)]];
   }));
