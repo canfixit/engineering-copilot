@@ -8,6 +8,7 @@ import { chosenIn, type Choice, parametersOf, templateOf, type Understood, writt
 import { type Intent, useIntent } from "../useIntent";
 import { type Resource, useCurrent } from "../useResource";
 import { IntentForm, isOpen, NOT_CURRENT, Outcome, SelectField, TextField, textProblem, useFields } from "./forms";
+import { Assistant } from "./Copilot";
 import { actOnAttempt, type AttemptAct, AttemptActed, Attempts } from "./Attempts";
 import { act, type Act, Acted, Approved, CheckDraft, ConfigurationReview, Decide, Issues } from "./Review";
 import { Badge, Empty, Field, Fields, Hash, Loaded, LOCAL, Table, type Tone } from "./ui";
@@ -58,6 +59,7 @@ export function Proposals({ item, templates, listsCurrent, records, recordsCurre
   const found = templates.state === "ready" ? templateOf(templates.value, item.template_id) : null;
   const understood = found && !("problem" in found) ? found : null;
   const selected = all.find((p) => p.id === chosen);
+  const unread = current && listsCurrent && recordsCurrent ? undefined : NOT_CURRENT;
   return (
     <>
       <section aria-label="New proposal">
@@ -75,11 +77,13 @@ export function Proposals({ item, templates, listsCurrent, records, recordsCurre
           {() => understood ? (
             <NewProposal
               key={completed}
-              caseId={item.id}
+              item={item}
               template={understood}
               sent={intent.state === "idle" || intent.state === "done" ? undefined : intent.request.body}
               state={intent.state}
               current={current && listsCurrent}
+              unassisted={[intent, decision.intent, attempt.intent].some(isOpen)
+                ? "The outcome of a request about this case is still open. Nothing can be put in the form until it is known." : unread}
               onSubmit={(body) => { submit(createProposal, body, all.map((p) => p.id)); }}
             />
           ) : <Empty>No proposal can be written. {found && "problem" in found && found.problem}</Empty>}
@@ -127,16 +131,19 @@ export function Proposals({ item, templates, listsCurrent, records, recordsCurre
   );
 }
 
-function NewProposal({ caseId, template: { template, choices }, sent, state, current, onSubmit }: {
-  caseId: string;
+function NewProposal({ item, template: understood, sent, state, current, unassisted, onSubmit }: {
+  item: Case;
   template: Understood;
   sent: Body | undefined;
   state: ReturnType<typeof useIntent>["intent"]["state"];
   current: boolean;
+  /** Why the assistant can put nothing in the form now. */
+  unassisted: string | undefined;
   onSubmit: (body: Body) => void;
 }) {
+  const { template, choices } = understood;
   const before = sent ? chosenIn(choices, sent.parameters) : {};
-  const { values, field, ready } = useFields<string>(
+  const { values, field, change, ready } = useFields<string>(
     { ...Object.fromEntries(choices.map(({ name }) => [name, before[name] ?? ""])), request: sent?.original_request ?? "" },
     (all) => ({
       ...Object.fromEntries(choices.map(({ name, label, required }) =>
@@ -146,38 +153,41 @@ function NewProposal({ caseId, template: { template, choices }, sent, state, cur
   );
   const request = values.request ?? "";
   return (
-    <IntentForm
-      label="New proposal" action="Save as draft" intent={state}
-      blocked={current ? undefined : NOT_CURRENT}
-      onSubmit={() => {
-        if (ready()) onSubmit({
-          case_id: caseId,
-          parameters: parametersOf(choices, values),
-          ...(request !== "" && { original_request: request }),
-        });
-      }}
-    >
-      <p className="hint">
-        {template.name}, version {template.version}. The choices, units and defaults are the ones the
-        API gives for this template.
-      </p>
-      <div className="parameters">
-        {choices.map(({ name, label, unit, required, supported, fallback }) => (
-          <SelectField
-            key={name}
-            label={label}
-            of={field(name)}
-            optional={!required}
-            unset={fallback === undefined ? "Choose a value" : `Not stated. Default: ${written(fallback, unit)}`}
-            options={supported.map((value, i) => ({ value: String(i), label: written(value, unit) }))}
-          />
-        ))}
-      </div>
-      <TextField
-        label="Original request" of={field("request")} optional lines={4}
-        hint="Kept word for word, for the record. Nothing reads it: only the parameters above count."
-      />
-    </IntentForm>
+    <>
+      <Assistant item={item} understood={understood} values={values} blocked={unassisted} onUse={change} />
+      <IntentForm
+        label="New proposal" action="Save as draft" intent={state}
+        blocked={current ? undefined : NOT_CURRENT}
+        onSubmit={() => {
+          if (ready()) onSubmit({
+            case_id: item.id,
+            parameters: parametersOf(choices, values),
+            ...(request !== "" && { original_request: request }),
+          });
+        }}
+      >
+        <p className="hint">
+          {template.name}, version {template.version}. The choices, units and defaults are the ones the
+          API gives for this template.
+        </p>
+        <div className="parameters">
+          {choices.map(({ name, label, unit, required, supported, fallback }) => (
+            <SelectField
+              key={name}
+              label={label}
+              of={field(name)}
+              optional={!required}
+              unset={fallback === undefined ? "Choose a value" : `Not stated. Default: ${written(fallback, unit)}`}
+              options={supported.map((value, i) => ({ value: String(i), label: written(value, unit) }))}
+            />
+          ))}
+        </div>
+        <TextField
+          label="Original request" of={field("request")} optional lines={4}
+          hint="Kept word for word, for the record. Nothing reads it: only the parameters above count."
+        />
+      </IntentForm>
+    </>
   );
 }
 
