@@ -25,3 +25,20 @@ claim() {
     done
     claimed=$1
 }
+
+# Remove what the executions in this run's own database left in evidence/executions. Call it while
+# that database still runs. The worker makes the directory of an execution, refuses one that exists,
+# and records the hash of the plan that it writes there. So only a directory with exactly that plan
+# is certain to be this run's. Any other is named and left alone.
+remove_executions() {
+    local rows id plan dir
+    rows=$(docker compose exec -T db psql -X -U postgres -d engineering_copilot -qAt -v ON_ERROR_STOP=1 -c \
+        "SELECT id, coalesce(plan_sha256, '') FROM executions ORDER BY id") ||
+        { echo 'The database did not say which executions are its own. None was removed.' >&2; return 1; }
+    while IFS='|' read -r id plan; do
+        [[ -n "$id" ]] && dir=$(execution_dir "$id") && [[ -e "$dir" || -L "$dir" ]] || continue
+        if [[ -n "$plan" && ! -L "$dir" && -f "$dir/plan.json" &&
+              "$(sha256sum < "$dir/plan.json" | cut -d' ' -f1)" == "$plan" ]]; then rm -rf -- "$dir"
+        else echo "Left alone, because it does not hold a plan of this run: ${dir#"$root"/}" >&2; fi
+    done <<< "$rows"
+}
