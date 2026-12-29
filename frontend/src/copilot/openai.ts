@@ -2,7 +2,7 @@
 // The opt-in providers: made-up answers for tests, the rehearsal of docs/adr/0006-rehearsal-sender.md and the live requests
 // of docs/adr/0007-live-sender.md. This is the only module of the assistant that uses the network, for one fixed request to
 // the gateway on this computer, and for a second one that acknowledges a right answer to an approved step. It has no credential.
-import { GATEWAY, type Mode, type Outcome, type Provider, STEPS, Unavailable } from "./contract";
+import { GATEWAY, type Mode, type Outcome, type Provider, repeatsKey, STEPS, Unavailable } from "./contract";
 import body from "./outgoing.json";
 
 type Cause = Extract<Outcome, { kind: "unavailable" }>["cause"];
@@ -43,8 +43,10 @@ const through = (
       }
       return response.text();
     }
-    const { error } = await response.json() as { error?: { code?: unknown } };
-    // Some of them say that nothing was sent. Only an error that is right in every part can prove that.
+    const written = await response.text();
+    // Some of them say that nothing was sent. Only an error that is right in every part, and says one thing, can prove that.
+    if (repeatsKey(written)) throw new Unavailable("offline");
+    const { error } = JSON.parse(written) as { error?: { code?: unknown } };
     const [status, cause, modes = [only]] = ERRORS.get(error?.code) ?? [0, "offline" as const];
     throw new Unavailable(response.status === status && modes.includes(mode) ? cause : "offline");
   },

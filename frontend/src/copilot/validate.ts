@@ -4,7 +4,7 @@
 import type { Parameters } from "../api/client";
 import { isSha256, same } from "../shape";
 import { type Choice, chosenIn, identityOf, parametersOf, type Refused, type Understood } from "../template";
-import { LIMITS, type Mode, type Outcome, type Provider, Unavailable } from "./contract";
+import { LIMITS, type Mode, type Outcome, type Provider, repeatsKey, Unavailable } from "./contract";
 import { decimal, quantity, read, UNITS } from "./grammar";
 
 /** What a suggestion can be made for. `pin` is equal only while the case, the template and every choice are. */
@@ -29,21 +29,6 @@ export function offerOf(caseId: string, { template, choices }: Understood): Offe
       (fallback === undefined || supported.includes(fallback)));
   if (!usable) return { problem: "The assistant does not understand the choices of this template. The form still offers them." };
   return { template, choices, pin: JSON.stringify([caseId, identityOf({ template, choices })]) };
-}
-
-/** `JSON.parse` keeps the last of two equal keys and says nothing. */
-function repeatsKey(json: string): boolean {
-  const open: Set<unknown>[] = [];
-  for (const [token, key] of json.matchAll(/("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|[{}]/g)) {
-    if (token === "{") open.push(new Set());
-    else if (token === "}") open.pop();
-    else if (key !== undefined) {
-      const [name, names] = [JSON.parse(key) as unknown, open.at(-1)];
-      if (names?.has(name)) return true;
-      names?.add(name);
-    }
-  }
-  return false;
 }
 
 /** `JSON.parse` rounds, so 9.0000000000000001 would become the integer 9. Only plain digits are taken. */
