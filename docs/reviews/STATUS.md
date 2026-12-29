@@ -1,4 +1,18 @@
-# Local programme · M14 and M15
+# Local programme · M16
+
+30 Dec 2026 · Codex · [M16 review and approval brief](M16-review.md)
+**Offline review passed. Live use blocked.** Candidate `9070a33` against
+`71a6ee9` matches tested `f776f83` (tree `2f2905a`). All five implementation
+findings resolved, including the duplicate error code recheck. The final
+tree lacks a complete sequential run. See [results and gaps](M16-review.md#offline-review-record).
+
+No spend or send authorised. Require evidence of a hard provider cap
+within US$1 including overage. Alerts alone cannot qualify. Haibin must
+decide restricted key scope, sender-only method and path controls, consent
+and retention, then approve the candidate and [three bodies](M16-review.md#wire-appendix)
+separately. Merge, solver and release decisions remain on hold.
+
+## Previous reviews · M14 and M15
 
 29 Dec 2026 · [M15 independent review](M15-review.md) **Offline rehearsal accepted**
 on Ordewell integration `5cb92f1`, identical to tested tree `2114da1`.
