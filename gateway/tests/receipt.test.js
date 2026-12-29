@@ -99,7 +99,8 @@ test("a disk that fails after the provider was asked: both logs say that it was 
   assert.deepEqual([said, again.sent], [NOTHING_MORE, [APPROVED[0].text]]);
   // These were refused before anything was sent, and are told apart from the first.
   for (const log of [again.gatewayLog, again.senderLog]) assert.deepEqual(log.map(({ outcome, sent }) => [outcome, sent]), Array(3).fill(["stopped", false]));
-  assert.deepEqual(first.senderLog.map(known), [{ outcome: "stopped", status: 409, sent: true, step: 1 }]);
+  assert.deepEqual(first.senderLog.map(known), [{ outcome: "stopped", status: 409, sent: true, step: 1,
+    reply: { model: "gpt-5.4-mini-2026-03-17", input_tokens: 1, output_tokens: 1, total_tokens: 2, outputCount: 1, outputTypes: ["message"] } }]);
   assert.deepEqual(first.gatewayLog.map(({ outcome, status, sent }) => ({ outcome, status, sent })), [{ outcome: "stopped", status: 409, sent: true }]);
 });
 

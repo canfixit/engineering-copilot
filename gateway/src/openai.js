@@ -83,41 +83,73 @@ export function requestFor(text, key) {
   };
 }
 
-async function read(body) {
+// Only fixed labels, the approved model family and token counts may reach the sender log.
+const ITEM_TYPES = new Set([
+  "message", "reasoning", "function_call", "web_search_call", "file_search_call", "computer_call",
+  "code_interpreter_call", "image_generation_call", "custom_tool_call", "mcp_call", "mcp_list_tools",
+  "mcp_approval_request", "shell_call", "local_shell_call", "apply_patch_call", "compaction",
+]);
+
+function describe({ model, output, usage }, diagnostic) {
+  diagnostic.model = typeof model === "string" && /^gpt-5\.4-mini(?:-\d{4}-\d\d-\d\d)?$/.test(model) ? model : "unknown";
+  for (const key of ["input_tokens", "output_tokens", "total_tokens"]) {
+    const count = usage?.[key];
+    if (Number.isSafeInteger(count) && count >= 0) diagnostic[key] = count;
+  }
+  if (Array.isArray(output)) {
+    diagnostic.outputCount = output.length;
+    diagnostic.outputTypes = [...new Set(output.map((item) => ITEM_TYPES.has(item?.type) ? item.type : "unknown"))];
+  }
+}
+
+function invalid(diagnostic, issue) {
+  diagnostic.issue = issue;
+  return new Failure("invalid_reply");
+}
+
+async function read(body, diagnostic) {
   const parts = [];
   let size = 0;
   for await (const part of body) {
     size += part.length;
-    if (size > LIMITS.response) throw new Failure("invalid_reply");
+    if (size > LIMITS.response) throw invalid(diagnostic, "response_size");
     parts.push(part);
   }
   return Buffer.concat(parts);
 }
 
 /** The text of the only message in a response. */
-function answerIn(response) {
-  const invalid = new Failure("invalid_reply");
-  if (response?.object !== "response") throw invalid;
+function answerIn(response, diagnostic) {
+  if (response === undefined) throw invalid(diagnostic, "response_json");
+  if (response?.object !== "response") throw invalid(diagnostic, "response_structure");
+  describe(response, diagnostic);
   if (response.error || response.status === "failed") throw new Failure("unavailable");
   if (response.status === "incomplete" || response.incomplete_details) throw new Failure("incomplete");
-  const { model, status, output } = response;
-  // A pattern would convert a list to text first.
-  if (status !== "completed" || typeof model !== "string" || !/^gpt-5\.4-mini(?:-\d{4}-\d\d-\d\d)?$/.test(model) || !Array.isArray(output) || output.length !== 1) throw invalid;
+  const { status, output } = response;
+  if (status !== "completed") throw invalid(diagnostic, "response_status");
+  if (diagnostic.model === "unknown") throw invalid(diagnostic, "model_mismatch");
+  if (!Array.isArray(output) || !output.length) throw invalid(diagnostic, "response_structure");
+  if (output.length > 1) throw invalid(diagnostic, "additional_output");
   const [message] = output;
-  if (message?.type !== "message" || message.role !== "assistant" || message.status !== "completed" ||
-    (message.phase ?? "final_answer") !== "final_answer" || !Array.isArray(message.content)) throw invalid;
+  if (message?.type !== "message" || message.role !== "assistant" || !Array.isArray(message.content))
+    throw invalid(diagnostic, "message_structure");
+  if (message.status !== "completed") throw invalid(diagnostic, "message_status");
+  if ((message.phase ?? "final_answer") !== "final_answer") throw invalid(diagnostic, "message_phase");
   if (message.content.some((part) => part?.type === "refusal")) throw new Failure("refused");
   const [part, ...more] = message.content;
-  if (part?.type !== "output_text" || more.length > 0) throw invalid;
+  if (part?.type !== "output_text" || more.length > 0 || typeof part.text !== "string")
+    throw invalid(diagnostic, "message_content");
   return part.text;
 }
 
-/** The envelope in what a transport gives. Of anything else only the status is kept, which is for the log. */
-export async function envelopeIn({ status, headers, body }, text) {
+/** Diagnostics stay local to the sender. */
+export async function envelopeIn({ status, headers, body }, text, diagnostic = {}) {
   if (status !== 200) throw new Failure("unavailable", status);
-  if (!/^application\/json(?:\s*;|$)/i.test(headers["content-type"] ?? "") || headers["content-encoding"]) throw new Failure("invalid_reply");
-  const envelope = envelopeOf(answerIn(decoded(await read(body))), text);
-  if (!envelope) throw new Failure("invalid_reply");
+  if (!/^application\/json(?:\s*;|$)/i.test(headers["content-type"] ?? "")) throw invalid(diagnostic, "content_type");
+  if (headers["content-encoding"]) throw invalid(diagnostic, "content_encoding");
+  const answer = answerIn(decoded(await read(body, diagnostic)), diagnostic);
+  const envelope = envelopeOf(answer, text, diagnostic);
+  if (!envelope) throw invalid(diagnostic, diagnostic.issue ?? "structured_output");
   return envelope;
 }
 

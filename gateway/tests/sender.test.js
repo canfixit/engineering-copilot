@@ -165,3 +165,41 @@ test("only a made-up credential is used, and no log has a word of anybody", asyn
     { outcome: "not_found", status: 404, sent: false }, { outcome: "unavailable", status: 502, sent: true, step: 1, upstream: 500 },
   ]);
 });
+
+test("synthetic replies give bounded sender diagnostics and the same public error", async (t) => {
+  const secret = "canary-raw-evidence";
+  const good = completed(JSON.stringify(envelope()), { instructions: secret });
+  const [message] = good.output;
+  const changed = (fields) => reply({ ...good, ...fields });
+  const position = (start) => reply(completed(JSON.stringify(envelope({ slots: slots({ angle_of_attack: { start, end: 36 } }) }))));
+  const metadata = { model: "gpt-5.4-mini-2026-03-17", input_tokens: 1, output_tokens: 1, total_tokens: 2,
+    outputCount: 1, outputTypes: ["message"] };
+  for (const [issue, response, detail = metadata] of [
+    ["content_type", reply(good, 200, { "content-type": KEY }), {}],
+    ["content_encoding", reply(good, 200, { "content-type": "application/json", "content-encoding": secret }), {}],
+    ["response_size", reply([Buffer.alloc(65537)]), {}],
+    ["response_json", reply([Buffer.from(secret)]), {}],
+    ["response_structure", reply(null), {}],
+    ["response_status", changed({ status: secret })],
+    ["model_mismatch", changed({ model: KEY, usage: { input_tokens: secret, output_tokens: -1, total_tokens: [KEY] } }),
+      { model: "unknown", outputCount: 1, outputTypes: ["message"] }],
+    ["additional_output", changed({ output: [{ type: "reasoning" }, message, { type: "function_call" }, { type: secret }] }),
+      { ...metadata, outputCount: 4, outputTypes: ["reasoning", "message", "function_call", "unknown"] }],
+    ["message_structure", changed({ output: [{ ...message, role: secret }] })],
+    ["message_status", changed({ output: [{ ...message, status: secret }] })],
+    ["message_phase", changed({ output: [{ ...message, phase: "commentary" }] })],
+    ["message_content", changed({ output: [{ ...message, content: [] }] })],
+    ["structured_output", reply(completed(JSON.stringify({ ...envelope(), extra: secret })))],
+    ["parameter_position", position(37)],
+    ["envelope_mismatch", position(26), { ...metadata, differences: ["slots"], positionMismatch: true }],
+    ["envelope_mismatch", reply(completed(JSON.stringify(ANSWERS["Approve the configuration"]))),
+      { ...metadata, differences: ["intent", "slots", "reason"], positionMismatch: false }],
+  ]) {
+    const sender = await start(t, () => response);
+    assert.deepEqual(await sender.send(), [502, "invalid_reply"]);
+    assert.deepEqual(sender.logs[0].reply, { ...detail, issue });
+    for (const value of [KEY, secret, PLAN[0].text, message.content[0].text]) assert.ok(!JSON.stringify(sender.logs).includes(value));
+    assert.deepEqual(await sender.send(), [409, "stopped"]);
+    assert.equal(sender.sent.length, 1);
+  }
+});

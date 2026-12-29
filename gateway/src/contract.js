@@ -87,11 +87,12 @@ export function receiptIn(body) {
  * The envelope in `reply`, or undefined unless it is an exact answer about `text`. It is built
  * again from known names and checked positions, so nothing else that was sent can be in it.
  */
-export function envelopeOf(reply, text) {
+export function envelopeOf(reply, text, diagnostic = {}) {
+  const badPosition = () => { diagnostic.issue = "parameter_position"; return undefined; };
   if (typeof reply !== "string" || Buffer.byteLength(reply) > LIMITS.envelope) return undefined;
   // `JSON.parse` rounds, so only plain digits are taken.
   const numbers = reply.replace(/"(?:[^"\\]|\\.)*"/g, "").match(/[-\d][-+.\dEe]*/g) ?? [];
-  if (!numbers.every((number) => /^(?:0|[1-9]\d{0,8})$/.test(number))) return undefined;
+  const plainNumbers = numbers.every((number) => /^(?:0|[1-9]\d{0,8})$/.test(number));
   const value = decoded(reply);
   if (!has(value, ["version", "intent", "slots", "field", "reason", "topic"]) || !has(value.slots, FIELDS)) return undefined;
   const { version, intent, field, reason, topic } = value;
@@ -105,18 +106,19 @@ export function envelopeOf(reply, text) {
     if (span === null) continue;
     if (!has(span, ["start", "end"])) return undefined;
     const { start, end } = span;
-    if (!Number.isInteger(start) || !Number.isInteger(end) || start >= end || end > text.length) return undefined;
+    if (!Number.isInteger(start) || !Number.isInteger(end)) return undefined;
+    if (start < 0 || start >= end || end > text.length) return badPosition();
     // Positions are UTF-16 code units, and one between the two halves of a character is none.
-    if (!text.slice(0, start).isWellFormed() || !text.slice(0, end).isWellFormed()) return undefined;
+    if (!text.slice(0, start).isWellFormed() || !text.slice(0, end).isWellFormed()) return badPosition();
     slots[name] = { start, end };
     spans.push(slots[name]);
   }
   spans.sort((a, b) => a.start - b.start);
-  if (spans.some(({ start }, i) => i > 0 && start < spans[i - 1].end)) return undefined;
+  if (spans.some(({ start }, i) => i > 0 && start < spans[i - 1].end)) return badPosition();
 
   // Only a suggestion has spans, only an explanation a topic, and only the others a reason.
   const asks = intent === "clarify" || intent === "refuse";
   const exact = (spans.length > 0) === (intent === "suggest") && (topic !== null) === (intent === "explain") &&
     (reason !== null) === asks && (field === null || asks);
-  return exact ? { version, intent, slots, field, reason, topic } : undefined;
+  return plainNumbers && exact ? { version, intent, slots, field, reason, topic } : undefined;
 }

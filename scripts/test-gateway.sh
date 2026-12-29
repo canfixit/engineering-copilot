@@ -548,7 +548,7 @@ receipts() {
     wait "$waiting"
     is 'a disk that fails while the provider answers stops the rehearsal' "$(cat "$work/first") $(sent)" '409 rehearsal stopped 1'
     both_logs
-    is 'the sender logs that it was sent' "$(log_of copilot-sender)" '{"outcome":"stopped","status":409,"sent":true,"step":1}'
+    is 'the sender logs that it was sent' "$(log_of copilot-sender)" '{"outcome":"stopped","status":409,"sent":true,"step":1,"reply":{"model":"gpt-5.4-mini","outputCount":1,"outputTypes":["message"]}}'
     is 'and the gateway does not deny it' "$(log_of copilot)" '{"outcome":"stopped","status":409,"sent":true}'
     chmod 700 "$REHEARSAL_DIR/ledger"
     keep; REHEARSAL_FAULT=none rehearsal_renew "${rehearsal_parts[@]}"

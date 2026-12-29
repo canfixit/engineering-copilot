@@ -4,7 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import http from "node:http";
 import { isDeepStrictEqual } from "node:util";
-import { decoded, has } from "../src/contract.js";
+import { decoded, FIELDS, has } from "../src/contract.js";
 import { Failure } from "../src/failure.js";
 import { envelopeIn, requestFor } from "../src/openai.js";
 import { PLAN } from "../src/plan.js";
@@ -53,8 +53,17 @@ export function createSender({ directory, key, transport, log, time = TIME, plan
     signal.throwIfAborted();
     const approval = reserve(directory, step);
     Object.assign(entry, { sent: true, step });
-    const found = await envelopeIn(await transport(outgoing, signal), text);
-    if (!isDeepStrictEqual(found, envelope)) throw new Failure("invalid_reply");
+    const response = await transport(outgoing, signal);
+    const diagnostic = {};
+    if (response.status === 200) entry.reply = diagnostic;
+    const found = await envelopeIn(response, text, diagnostic);
+    if (!isDeepStrictEqual(found, envelope)) {
+      diagnostic.issue = "envelope_mismatch";
+      diagnostic.differences = Object.keys(envelope).filter((key) => !isDeepStrictEqual(found[key], envelope[key]));
+      diagnostic.positionMismatch = FIELDS.some((key) => found.slots[key] !== null && envelope.slots[key] !== null &&
+        !isDeepStrictEqual(found.slots[key], envelope.slots[key]));
+      throw new Failure("invalid_reply");
+    }
     // Nobody waits any more, so nobody knows how it ended.
     signal.throwIfAborted();
     answered(directory, step, approval);

@@ -1,10 +1,51 @@
 # Smoke test of the OpenAI assistant
 
-**Not approved, and not done.** This is a plan for Haibin to approve or change. No request has been sent to
-OpenAI. [ADR 0005](adr/0005-responses-gateway.md#before-live-use) lists the decisions that come first:
+**Stopped after step 1. No further request is authorised here.** For candidate c8bd1fd the operator reported
+one dashboard request with 848 tokens and a sender result of `invalid_reply` (502, sent, step 1, 3060 ms).
+The reported ledger contains `0-approved` and `1-reserved`. Preserve it in place. The original response is
+unavailable. The procedure below describes the original plan and cannot resume that attempt.
+
+[ADR 0005](adr/0005-responses-gateway.md#before-live-use) lists the decisions that come first:
 consent, retention, a hard spending limit at the provider and an independent control of the destination.
 [ADR 0007](adr/0007-live-sender.md) has a sender with the credential and a relay with the way, both off. It says
-[what is still open](adr/0007-live-sender.md#before-live-use). The page can use them since M16, and was tested with them only offline.
+[what is still open](adr/0007-live-sender.md#before-live-use). The page can use them since M16.
+
+## Reading the sender log
+
+The original sender returned this error only after HTTP 200. The 502 is local. Token usage alone
+cannot identify the failed check. For HTTP 200 the sender now adds `reply` to its local log.
+The gateway and browser still receive the same fixed errors. No diagnostic goes into the ledger.
+
+- `content_type`, `content_encoding`, `response_size` and `response_json` identify media type, encoding,
+  byte limit and strict UTF-8/JSON decoding failures (including duplicate keys).
+- `response_structure`, `response_status` and `model_mismatch` identify outer checks. The
+  [model page](https://developers.openai.com/api/docs/models/gpt-5.4-mini) lists the alias and
+  dated snapshot. Only the existing alias or date-shaped family identifiers are logged verbatim.
+  Others become `unknown`. Input, output and total token counts appear when safe nonnegative integers.
+- `additional_output` rejects multiple items. Check `outputCount` and distinct allowlisted `outputTypes`.
+  The [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) describes reasoning items
+  and intermediate commentary. Even a final message accompanied by reasoning fails the one-item rule.
+  `message_structure`, `message_status`, `message_phase` and `message_content` distinguish the remaining
+  message checks. Missing or null phase remains permitted. Explicit commentary fails.
+- `structured_output` covers malformed inner JSON, schema and local contract errors.
+  [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) cannot guarantee
+  correct offsets or agreement with a reviewed answer. `parameter_position` flags invalid span boundaries
+  or overlap. `envelope_mismatch` lists differing top-level keys only. `positionMismatch` flags different
+  offsets for a slot present in both answers. Step 1 requires UTF-16 offsets [27, 36), excluding punctuation.
+
+## Proposed second verification, pending separate review and approval
+
+1. Keep the original ledger and failed attempt record intact. Never reprovision, relocate or point around
+   the existing ledger. The current launcher supports one approval only. First review an ADR and implementation
+   for a distinct, append-only attempt linked to the prior failure, with a new approval and a separate ledger.
+   Require a single-use limit of one step even on success. Verify isolation, restart refusal and stop paths offline.
+2. Obtain Haibin's explicit approval for that candidate, image, attempt ID, exact step 1 body hash in
+   `gateway/src/plan.js`, cost ceiling and time window. Reconfirm the ADR 0007 controls, consent,
+   retention, restricted credential and enforced provider limit. Keep the same request and `store: false`.
+3. A human checks the starting dashboard counts, completes the terminal and page confirmations and
+   submits step 1 once. Stop live services immediately after the outcome or timeout. No refresh, resend
+   or next step. Preserve both histories and record only safe sender metadata and dashboard deltas.
+   Reconcile any uncertainty before considering another separately approved investigation.
 
 ## Rehearse it with made-up answers
 
