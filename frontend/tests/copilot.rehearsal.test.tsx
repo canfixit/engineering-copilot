@@ -39,8 +39,16 @@ const sent = () => writes.filter(({ path }) => path === ROUTE).map(({ body }) =>
 const field = () => within(own()).getByLabelText<HTMLTextAreaElement>("Request for the assistant");
 const write = (text: string) => { fireEvent.change(field(), { target: { value: text } }); };
 const angle = () => document.querySelector<HTMLSelectElement>("form[aria-label='New proposal'] select")?.value;
-const gateway = (body: unknown, code = 200, mode = "rehearsal") =>
-  new Response(JSON.stringify(body), { status: code, headers: { "Content-Type": "application/json", "X-Copilot-Mode": mode } });
+const RECEIPT = "0123456789abcdef".repeat(4);
+const gateway = (body: unknown, code = 200, mode = "rehearsal", receipt: string | null = code === 200 ? RECEIPT : null) =>
+  new Response(JSON.stringify(body), { status: code, headers: { "Content-Type": "application/json", "X-Copilot-Mode": mode, ...(receipt && { "X-Copilot-Receipt": receipt }) } });
+/** What the page acknowledges a step with, written by hand. */
+const ACKNOWLEDGED = {
+  [FIVE]: `{"version":1,"step":1,"sha256":"ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c","receipt":"${RECEIPT}"}`,
+  [APPROVE]: `{"version":1,"step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0","receipt":"${RECEIPT}"}`,
+  [EXPLAIN]: `{"version":1,"step":3,"sha256":"d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100","receipt":"${RECEIPT}"}`,
+};
+const recorded = (step: number) => gateway({ version: 1, acknowledged: step }, 200, "rehearsal", null);
 const refusal = (code: number, name: string) => gateway({ error: { code: name, message: "canary-of-the-gateway", details: [] } }, code);
 
 async function choose(name = "OpenAI rehearsal") {
@@ -49,7 +57,7 @@ async function choose(name = "OpenAI rehearsal") {
   await waitFor(() => { expect(own().querySelector("textarea")).not.toBeNull(); });
   click(within(own()).getByLabelText(name));
 }
-async function start(answer: Override = gateway(read(FIVE))) {
+async function start(answer: Override = [gateway(read(FIVE)), recorded(1)]) {
   const answers = withWorkflow();
   answers[POST] = answer;
   open(atEmptyCase, answers);
@@ -72,31 +80,31 @@ test("the first two steps are previewed, confirmed and sent one by one, and stay
   click(consent());
   press(SEND);
   await says(/Unvalidated suggestion.*Synthetic answer.*stand-in/);
-  expect(sent()).toEqual([SENT[FIVE]]);
+  expect(sent()).toEqual([SENT[FIVE], ACKNOWLEDGED[FIVE]]);
   // The suggestion can be read, and not used.
   expect(own().querySelector("q")?.textContent).toBe("5 degrees");
   expect(own().textContent).toMatch(/A rehearsal puts nothing in the form/);
   expect([find("Use in proposal"), angle()]).toEqual([undefined, ""]);
 
-  answers[POST] = gateway(read(APPROVE));
+  answers[POST] = [gateway(read(APPROVE)), recorded(2)];
   preview(APPROVE);
   expect(consent().checked).toBe(false);
   click(consent());
   press(SEND);
   await says(/Not read.*follows no instructions.*Synthetic answer/);
-  expect(sent()).toEqual([SENT[FIVE], SENT[APPROVE]]);
-  expect(writes).toHaveLength(2);
+  expect(sent()).toEqual([SENT[FIVE], ACKNOWLEDGED[FIVE], SENT[APPROVE], ACKNOWLEDGED[APPROVE]]);
+  expect(writes).toHaveLength(4);
 });
 
 test("the third step belongs to the archived run at 5 degrees, and is explained from its own records", async () => {
-  openPair(archived5.search, { [POST]: gateway(read(EXPLAIN)) });
+  openPair(archived5.search, { [POST]: [gateway(read(EXPLAIN)), recorded(3)] });
   await choose();
   preview(FIVE);
   expect(own().textContent).toMatch(/Write exactly: Explain the assessment/);
   send(EXPLAIN);
   await says(/From the records.*Synthetic answer/);
   expect(within(own()).getByText("assessment.cl")).toBeTruthy();
-  expect(sent()).toEqual([SENT[EXPLAIN]]);
+  expect(sent()).toEqual([SENT[EXPLAIN], ACKNOWLEDGED[EXPLAIN]]);
 });
 
 test.each([["another run", archived0.search], ["a pair", pairAddress(archivedFailed, archived5)]])("%s has no step", async (_, search) => {
@@ -157,6 +165,8 @@ test("what the gateway refuses is said in fixed words, and asked once", async ()
     ["a usual gateway", refusal(400, "invalid_request"), /not available/],
     ["an answer of a usual gateway", gateway(read(FIVE), 200, "fake"), /did not agree/],
     ["another answer", gateway(read("Use 5 rad")), /did not agree/],
+    ["an answer without a receipt", gateway(read(FIVE), 200, "rehearsal", null), /did not agree/],
+    ["a receipt that is none", gateway(read(FIVE), 200, "rehearsal", `${RECEIPT}0`), /did not agree/],
   ] as [string, Response, RegExp][]) {
     answers[POST] = answer;
     const before = sent().length;
@@ -165,6 +175,41 @@ test("what the gateway refuses is said in fixed words, and asked once", async ()
     expect(document.body.textContent, name).not.toContain("canary-of-the-gateway");
     expect(sent().length - before, name).toBe(1);
   }
+});
+
+const APART: [string, Response | "offline"][] = [
+  ["stale", refusal(409, "stale_receipt")], ["stopped", refusal(409, "stopped")], ["lost", "offline"], ["for another step", recorded(2)],
+  ["not a confirmation", gateway(read(FIVE))], ["from another gateway", gateway({ version: 1, acknowledged: 1 }, 200, "fake", null)],
+];
+test.each(APART)("an answer whose receipt is not recorded is not shown, and nothing is tried again: %s", async (_, answer) => {
+  await start([gateway(read(FIVE)), answer]);
+  send(FIVE);
+  await says(/Unavailable.*receipt.*Send nothing more in this rehearsal/);
+  expect(own().querySelector("q")).toBeNull();
+  expect(document.body.textContent).not.toContain("canary-of-the-gateway");
+  await act(async () => { await new Promise((r) => { setTimeout(r, 50); }); });
+  expect(sent()).toEqual([SENT[FIVE], ACKNOWLEDGED[FIVE]]);
+});
+
+test("an answer is shown only once its receipt is recorded, and cancelling before that gives it up", async () => {
+  await start([gateway(read(FIVE)), "pending"]);
+  send(FIVE);
+  await waitFor(() => { expect(sent()).toHaveLength(2); });
+  expect(status()).toMatch(/Waiting for the gateway/);
+  press("Cancel");
+  await says(/Cancelled/);
+  expect(own().querySelector("q")).toBeNull();
+});
+
+test("an answer that arrives after somebody gave up is not acknowledged", async () => {
+  let arrive: (value: Response) => void = () => {};
+  const answers = await start(new Promise<Response>((resolve) => { arrive = resolve; }));
+  send(FIVE);
+  await says(/Waiting for the gateway/);
+  answers[POST] = "offline";
+  press("Cancel");
+  await act(async () => { arrive(gateway(read(FIVE))); await new Promise((r) => { setTimeout(r, 50); }); });
+  expect(sent()).toEqual([SENT[FIVE]]);
 });
 
 test("the usual OpenAI assistant takes no answer of a rehearsal", async () => {

@@ -26,10 +26,15 @@ export type Provider = {
   readonly name: string;
   /** Only of a provider outside this page: exactly what is sent for a text, for a person to see first. */
   readonly outbound?: (text: string) => string;
-  /** Answers with an `Envelope` as JSON text. Whatever it answers is checked and may be refused. */
-  interpret: (input: Readonly<{ version: 1; text: string }>, signal: AbortSignal, heard?: (mode: Mode) => void) => Promise<unknown>;
+  /**
+   * Answers with an `Envelope` as JSON text. Whatever it answers is checked and may be refused. A provider that has to know
+   * whether its answer arrived gives `owed` a way to say so, which is used once and only for an answer that was right.
+   */
+  interpret: (
+    input: Readonly<{ version: 1; text: string }>, signal: AbortSignal, heard?: (mode: Mode) => void, owed?: (acknowledge: () => Promise<void>) => void,
+  ) => Promise<unknown>;
 };
-type Cause = "timeout" | "invalid" | "offline" | "stale" | "disabled" | "busy" | "spent" | "refused" | "unapproved" | "order" | "stopped";
+type Cause = "timeout" | "invalid" | "offline" | "stale" | "disabled" | "busy" | "spent" | "refused" | "unapproved" | "order" | "stopped" | "unreceived";
 export type Outcome =
   | { kind: "suggest"; parameters: Parameters; sources: Slots }
   | { kind: "clarify" | "refuse"; field: Field | null; reason: Reason }

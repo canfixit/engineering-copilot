@@ -137,6 +137,7 @@ writes=(
 
 # The one request of docs/adr/0005-responses-gateway.md. It goes to the gateway, with every rule of a write.
 ask=/copilot/v1/interpret
+receipt='{"version":1,"step":1,"sha256":"ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c","receipt":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}'
 
 check_proxy() { # check_proxy NAME ADDRESS
     proxy=$1 address=$2 sent=0
@@ -179,6 +180,10 @@ check_proxy() { # check_proxy NAME ADDRESS
     refuses 413 POST "$ask" "${same[@]}" --data-binary "@$work/longer-$1"
     refuses 411 POST "$ask" "${same[@]}" -H 'Transfer-Encoding: chunked' -d "$question"
     refuses 411 POST "$ask" "${same[@]}"
+    # The acknowledgement of docs/adr/0006-rehearsal-sender.md is the same request with another body, and has no place of its own.
+    passes_on 'an acknowledgement' "gateway POST $ask host=$address origin=http://$address type=application/json key=undefined body=$receipt" \
+        POST "$ask" "${same[@]}" -H 'Sec-Fetch-Site: same-origin' -d "$receipt"
+    for target in /copilot/v1/received /received /send; do refuses '404|405' POST "$target" "${same[@]}" -d "$receipt"; done
     for target in "$ask" "$ask?x=1" /copilot/v1/x/../interpret /copilot/; do
         refuses '404|405' GET "$target"
         refuses '404|405' HEAD "$target"

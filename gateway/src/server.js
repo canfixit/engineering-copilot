@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The one route of the gateway. The proxy has the same rules, and neither relies on the other.
 import http from "node:http";
-import { approvedIn, LIMITS, ROUTE, textOf } from "./contract.js";
+import { approvedIn, LIMITS, receiptIn, ROUTE, textOf } from "./contract.js";
 import { Failure } from "./failure.js";
 import { until } from "./until.js";
 
@@ -44,10 +44,12 @@ async function read(request) {
 /**
  * @param mode what the answers are: "live", "fake", "rehearsal" or "disabled". The page can show it. In a
  *   rehearsal only the approved requests of plan.js are taken.
- * @param ask gives the envelope for a text, or in a rehearsal for a step, or is nothing if there is no provider to ask
+ * @param ask gives the envelope for a text, or is nothing if there is no provider to ask. In a rehearsal it gives
+ *   the envelope for a step with its receipt
+ * @param tell only in a rehearsal: passes on that the page has an answer
  * @param log gets one entry for each request, which has no words of the request or the answer
  */
-export function createGateway({ mode, ask, log, time = LIMITS.time, attempts = LIMITS.attempts }) {
+export function createGateway({ mode, ask, tell, log, time = LIMITS.time, attempts = LIMITS.attempts }) {
   let busy = false;
   let left = attempts;
   let lost = false;
@@ -56,6 +58,16 @@ export function createGateway({ mode, ask, log, time = LIMITS.time, attempts = L
     const refused = refusal(request);
     if (refused) throw new Failure(refused);
     const body = await read(request);
+    const receipt = mode === "rehearsal" ? receiptIn(body) : undefined;
+    if (receipt) {
+      entry.acknowledges = receipt.step;
+      if (lost || !tell) throw new Failure("stopped");
+      signal.throwIfAborted();
+      const said = await until(signal, tell(receipt, signal));
+      entry.outcome = "acknowledged";
+      return { body: said };
+    }
+    if (receipt === null) throw new Failure("not_approved");
     const wanted = mode === "rehearsal" ? approvedIn(body) : textOf(body);
     if (wanted === undefined) throw new Failure("invalid_request");
     if (wanted === null) throw new Failure("not_approved");
@@ -68,7 +80,8 @@ export function createGateway({ mode, ask, log, time = LIMITS.time, attempts = L
     // Counted before it is sent, because an attempt that fails may still be charged.
     left -= 1;
     try {
-      return await until(signal, ask(wanted, signal));
+      const found = await until(signal, ask(wanted, signal));
+      return mode === "rehearsal" ? { body: found.envelope, receipt: found.receipt } : { body: found };
     } finally {
       busy = false;
     }
@@ -84,9 +97,9 @@ export function createGateway({ mode, ask, log, time = LIMITS.time, attempts = L
       if (mode === "rehearsal" && entry.sent && !response.writableFinished) lost = true;
       controller.abort(new Failure("cancelled"));
     });
-    let body;
+    let body, receipt;
     try {
-      body = await until(controller.signal, answer(request, controller.signal, entry));
+      ({ body, receipt } = await until(controller.signal, answer(request, controller.signal, entry)));
     } catch (error) {
       // Anything unexpected is not described, neither here nor in the answer.
       const { code, status, message, upstream } = error instanceof Failure ? error : new Failure("unavailable");
@@ -97,6 +110,7 @@ export function createGateway({ mode, ask, log, time = LIMITS.time, attempts = L
     log({ ...entry, ms: Math.round(performance.now() - began) });
     response.writeHead(entry.status, {
       "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Copilot-Mode": mode,
+      ...(receipt && { "X-Copilot-Receipt": receipt }),
       // What is left of a body that was not read is not the next request.
       ...(!request.complete && { Connection: "close" }),
     }).end(JSON.stringify(body));

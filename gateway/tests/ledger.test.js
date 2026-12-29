@@ -6,40 +6,59 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { finish, next, provision, reserve } from "../sender/ledger.js";
+import { acknowledged, answered, next, provision, reserve } from "../sender/ledger.js";
 
 const empty = () => mkdtempSync(join(tmpdir(), "ledger-"));
 const provisioned = () => { const at = empty(); return { at, approval: provision(at) }; };
+/** A whole step, as it is written when nothing goes wrong. */
+const finish = (at, step, approval) => { answered(at, step, approval); acknowledged(at, step, approval); };
 const why = (work) => { try { return work(); } catch (error) { return error.code; } };
 
 test("three steps go in order, each once, and then nothing does", () => {
-  const { at } = provisioned();
+  const { at, approval } = provisioned();
   for (const step of [1, 2, 3]) {
     assert.equal(next(at), step);
     for (const other of [1, 2, 3, 4]) if (other !== step) assert.equal(why(() => reserve(at, other)), "out_of_order");
-    reserve(at, step);
+    assert.equal(reserve(at, step), approval);
     assert.equal(why(() => reserve(at, step)), "stopped");
-    finish(at, step);
+    finish(at, step, approval);
   }
   assert.equal(next(at), 4);
   for (const step of [1, 2, 3, 4]) assert.equal(why(() => reserve(at, step)), "out_of_order");
 });
 
-test("a step that did not finish stops everything", () => {
-  const { at } = provisioned();
+test("a step that was not answered or not acknowledged stops everything", () => {
+  const { at, approval } = provisioned();
   reserve(at, 1);
   for (const work of [() => next(at), () => reserve(at, 1), () => reserve(at, 2)]) assert.equal(why(work), "stopped");
+  answered(at, 1, approval);
+  for (const work of [() => next(at), () => reserve(at, 1), () => reserve(at, 2)]) assert.equal(why(work), "stopped");
+  acknowledged(at, 1, approval);
+  assert.equal(next(at), 2);
+});
+
+test("an event counts only as the very next one of the same approval", () => {
+  const { at, approval } = provisioned();
+  const other = "0b0f9a53-6a0e-4c51-9d8e-2f6c1d7ab901";
+  const refused = (...all) => { for (const work of all) assert.equal(why(work), "stopped"); };
+  refused(() => answered(at, 1, approval), () => acknowledged(at, 1, approval));
+  reserve(at, 1);
+  refused(() => acknowledged(at, 1, approval), () => answered(at, 2, approval), () => answered(at, 1, other), () => answered(at, 4, approval));
+  answered(at, 1, approval);
+  refused(() => answered(at, 1, approval), () => acknowledged(at, 2, approval), () => acknowledged(at, 1, other));
+  assert.deepEqual(readdirSync(at).sort(), ["0-approved", "1-reserved", "2-answered"]);
 });
 
 test("only the approval and the state are kept, for the owner alone", () => {
   const { at, approval } = provisioned();
   assert.match(approval, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
   reserve(at, 1);
-  finish(at, 1);
+  finish(at, 1, approval);
   assert.deepEqual(Object.fromEntries(readdirSync(at).sort().map((name) => [name, readFileSync(join(at, name), "utf8")])), {
     "0-approved": `{"approval":"${approval}","state":"approved"}`,
     "1-reserved": `{"approval":"${approval}","state":"reserved","step":1}`,
-    "2-done": `{"approval":"${approval}","state":"done","step":1}`,
+    "2-answered": `{"approval":"${approval}","state":"answered","step":1}`,
+    "3-acknowledged": `{"approval":"${approval}","state":"acknowledged","step":1}`,
   });
 });
 
@@ -64,16 +83,17 @@ test("whatever is damaged, missing, unknown or of another approval stops it", ()
     "more in the approval": (at) => { writeFileSync(join(at, "0-approved"), readFileSync(join(at, "0-approved"), "utf8").replace("}", ',"more":1}')); },
     "a lost reservation": (at) => { rmSync(join(at, "1-reserved")); },
     "a damaged reservation": (at) => { writeFileSync(join(at, "1-reserved"), ""); },
-    "another approval": (at) => { writeFileSync(join(at, "2-done"), readFileSync(join(at, "2-done"), "utf8").replace(/"[0-9a-f-]{36}"/, '"0b0f9a53-6a0e-4c51-9d8e-2f6c1d7ab901"')); },
+    "another approval": (at) => { writeFileSync(join(at, "3-acknowledged"), readFileSync(join(at, "3-acknowledged"), "utf8").replace(/"[0-9a-f-]{36}"/, '"0b0f9a53-6a0e-4c51-9d8e-2f6c1d7ab901"')); },
+    "the file of another version": (at) => { writeFileSync(join(at, "2-done"), ""); },
     "an unknown file": (at) => { writeFileSync(join(at, "notes"), ""); },
-    "a later step only": (at) => { writeFileSync(join(at, "5-reserved"), "{}"); },
-    "a directory": (at) => { rmSync(join(at, "2-done")); mkdirSync(join(at, "2-done")); },
-    "a link": (at) => { rmSync(join(at, "2-done")); symlinkSync("1-reserved", join(at, "2-done")); },
+    "a later step only": (at) => { writeFileSync(join(at, "7-reserved"), "{}"); },
+    "a directory": (at) => { rmSync(join(at, "3-acknowledged")); mkdirSync(join(at, "3-acknowledged")); },
+    "a link": (at) => { rmSync(join(at, "3-acknowledged")); symlinkSync("2-answered", join(at, "3-acknowledged")); },
   };
   for (const [name, damage] of Object.entries(cases)) {
-    const { at } = provisioned();
+    const { at, approval } = provisioned();
     reserve(at, 1);
-    finish(at, 1);
+    finish(at, 1, approval);
     assert.equal(next(at), 2);
     damage(at);
     assert.deepEqual([why(() => next(at)), why(() => reserve(at, 2))], ["stopped", "stopped"], name);

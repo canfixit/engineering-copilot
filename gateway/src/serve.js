@@ -14,4 +14,4 @@ export function listen(server, ready, ...where) {
   server.listen(...where, () => { log({ outcome: "ready", ...ready }); });
 }
 
-export const serve = (mode, ask) => { listen(createGateway({ mode, ask, log }), { mode, configured: Boolean(ask) }, 8090); };
+export const serve = (mode, ask, tell) => { listen(createGateway({ mode, ask, tell, log }), { mode, configured: Boolean(ask) }, 8090); };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SYNTHETIC. Stands in for api.openai.com, with TLS, on a network without a way out. No model is involved.
 // Writes a line for each connection and each request: what arrived and its hash, never the words or the
-// credential. FAULT makes every answer go wrong in one way.
+// credential. FAULT makes every answer go wrong in one way, or with "late" only come after 2 seconds.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import https from "node:https";
@@ -19,6 +19,7 @@ const right = (authorization, words) => JSON.stringify({
 });
 const FAULTS = {
   none: (response, authorization, words) => { response.writeHead(200, JSON_TYPE).end(right(authorization, words)); },
+  late: (response, authorization, words) => { setTimeout(() => { FAULTS.none(response, authorization, words); }, 2000); },
   redirect: (response, authorization) => { response.writeHead(307, { ...JSON_TYPE, Location: "https://elsewhere.test/v1/responses" }).end(echo(authorization)); },
   broken: (response, authorization) => { response.writeHead(500, { ...JSON_TYPE, "Retry-After": "0" }).end(echo(authorization)); },
   reset: (response) => { response.socket.destroy(); },

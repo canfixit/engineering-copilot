@@ -68,6 +68,17 @@ export function approvedIn(body) {
   return PLAN.find(({ step, text, sha256 }) => step === request.step && text === request.text && sha256 === request.sha256) ?? null;
 }
 
+/** Whether this has the form of a receipt, which the sender makes for one answer. */
+export const isReceipt = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+
+/** What the page acknowledges in a rehearsal, null if it is no approved step, or undefined if this is no acknowledgement. */
+export function receiptIn(body) {
+  const request = decoded(body);
+  if (!has(request, ["version", "step", "sha256", "receipt"]) || request.version !== 1 || !isReceipt(request.receipt)) return undefined;
+  const { step, sha256, receipt } = request;
+  return PLAN.some((one) => one.step === step && one.sha256 === sha256) ? { step, sha256, receipt } : null;
+}
+
 /**
  * The envelope in `reply`, or undefined unless it is an exact answer about `text`. It is built
  * again from known names and checked positions, so nothing else that was sent can be in it.

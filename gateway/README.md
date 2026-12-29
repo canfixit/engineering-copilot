@@ -35,6 +35,7 @@ Give the body to `ask` as text. It must still refuse what the request does not s
 | 403 | `not_approved` | In a rehearsal, not one of the three approved requests |
 | 404, 405 | `not_found`, `method_not_allowed` | Another path, method or a method override |
 | 409 | `out_of_order`, `stopped` | In a rehearsal, not the next request, or nothing more is sent |
+| 409 | `stale_receipt` | In a rehearsal, not the receipt of the last answer |
 | 413, 415 | `too_large`, `json_required` | More than 25,000 bytes, or not one JSON type |
 | 421 | `misdirected` | `Host` is not this computer |
 | 429 | `busy`, `budget_spent` | One is being answered, or 200 were sent since the start |
@@ -81,7 +82,7 @@ credential and has no way out. A test has to set its own `COMPOSE_PROJECT_NAME`,
 | `fake refusal`, `fake incomplete`, `fake malformed`, `fake timeout` | the error of that name, `invalid_reply` for malformed |
 | Anything else | `unavailable` |
 
-Each request makes one line in `docker logs`, with `"sent":true` if the provider was asked. Count those to
+Each request makes one line in `docker logs`, with `"sent":true` if the provider was asked, or may have been. Count those to
 prove that nothing was asked twice.
 
 ## Rehearsal
@@ -94,22 +95,34 @@ body that the provider would get. Both keys are required then, and refused other
 ```
 
 It tells the sender, `POST http://sender:8091/send`, only `{"step":2,"sha256":"…"}`. The sender builds the request, compares the
-hash of the very bytes that it will send, reserves the step in its ledger, sends once and writes `done` only after the
-expected answer. It answers with the envelope, or with one of the codes above.
+hash of the very bytes that it will send, reserves the step in its ledger, sends once and writes `answered` only after the
+expected answer. It answers with the envelope and the header `X-Copilot-Receipt`, or with one of the codes above and `"sent"`, which is
+`false` only if the provider was certainly not asked. The gateway logs that value, and `true` if there is none.
+
+The next step stays closed until the page has checked the answer and acknowledged it, with the same `POST` as before and exactly this:
+
+```json
+{"version":1,"step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0","receipt":"<64 hexadecimal digits>"}
+```
+
+The gateway tells the sender, `POST http://sender:8091/received`, the step, the hash and the receipt. That never asks the provider. `200`
+has `{"version":1,"acknowledged":2}`. The sender keeps a receipt in memory only, for one approval, one step and one use, so a
+restart before the acknowledgement ends the rehearsal.
 
 The ledger is a directory with a file for each event, which the sender makes and never changes:
 
 | File | Content |
 |---|---|
 | `0-approved` | `{"approval":"<ID>","state":"approved"}`, made once by `sender/provision.js` |
-| `1-reserved`, `3-reserved`, `5-reserved` | The approval ID, `reserved` and the step, before anything is sent |
-| `2-done`, `4-done`, `6-done` | The same with `done`, after the expected answer |
+| `1-reserved`, `4-reserved`, `7-reserved` | The approval ID, `reserved` and the step, before anything is sent |
+| `2-answered`, `5-answered`, `8-answered` | The same with `answered`, after the expected answer |
+| `3-acknowledged`, `6-acknowledged`, `9-acknowledged` | The same with `acknowledged`, after the page has the answer |
 
-A `reserved` without its `done`, or any other file, is `stopped` for good. No command changes that.
+A step without its `acknowledged`, a file that was only partly written, or any other file is `stopped` for good. No command changes that.
 `compose.rehearsal.yaml` is for the tests only, with a made-up credential and `fake/provider.js` in the place of OpenAI.
 
 ## Test
 
-`scripts/test-gateway.sh` runs seven parts at the same time, and `unit`, `live`, `denied`, `fake`, `rehearsal`, `stops` or `ledger` runs one.
+`scripts/test-gateway.sh` runs eight parts at the same time, and `unit`, `live`, `denied`, `fake`, `rehearsal`, `stops`, `ledger` or `receipts` runs one.
 All are offline. The live image is tested with TLS against a stand-in that has the name of the provider on
 a network without a way out.

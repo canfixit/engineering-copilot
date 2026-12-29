@@ -8,6 +8,7 @@ const FAILURES = {
   not_found: [404, "There is nothing here."],
   method_not_allowed: [405, "Use POST."],
   out_of_order: [409, "This is not the next approved request, or it was already sent."],
+  stale_receipt: [409, "This is not the receipt of the last answer. Nothing was recorded."],
   stopped: [409, "The rehearsal has stopped. Nothing more is sent."],
   too_large: [413, "The request is too large."],
   json_required: [415, "Send one Content-Type, application/json."],
