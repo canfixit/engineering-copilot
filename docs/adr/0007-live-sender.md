@@ -50,6 +50,25 @@ page ──▶ nginx or Vite ──▶ gateway ──{step, sha256}──▶ sen
 The three texts, the receipts, the acknowledgement and what `sent` means in the logs stay as in ADR 0006. A live gateway takes no other text.
 All of it is in `compose.copilot.yaml` and `gateway/`. None of it is in `BOUND` in `src/simulation/launch.py`.
 
+### The page
+
+Added with M16.2 on the same day. The panel has four assistants, and starts with the first one each time it is opened:
+
+| Choice | Before sending it says | Takes | Counts only an answer in the mode |
+|---|---|---|---|
+| Offline assistant | That nothing is sent | Any words | None is asked |
+| Synthetic test | **Synthetic test** | Any words | `fake` |
+| OpenAI rehearsal | **Synthetic rehearsal** | The three requests | `rehearsal` |
+| OpenAI assistant | **Actual OpenAI** | The three requests, with `"mode":"live"` | `live` |
+
+- What was called OpenAI assistant before sent any words. Only the gateway with made-up answers takes those, so it is now called what it is.
+- For an approved request the page shows its own `POST` and the complete body for the provider, whose SHA-256 is the approved one. The
+  confirmation is for one sending of that. For the live one it also names the credential, the network address, the cost and how long OpenAI can keep it.
+- After a failure of a live request it says whether that may have reached OpenAI. It says so unless the answer proves the opposite.
+- The answer to an approved request can be read and not put in the form. Nothing in the panel approves, saves, checks, queues or runs anything.
+
+The proxies need no other rule. `mode` is a key in the same `POST`.
+
 ## What the relay cannot do
 
 ADR 0003 asks for an independent control of destination, path **and method**. Only the destination is held outside the sender. The
@@ -70,7 +89,6 @@ Live use stays blocked until Haibin has decided each of these:
   limit either, by OpenAI's own words. Nobody has checked what is set in this project, and nothing here can.
 - **The path and method** of a sender that was taken over, as above, and a restricted key.
 - **Retention.** Logs for abuse monitoring are kept for up to 30 days by default. `store: false` is not said to change that.
-- **The page.** It cannot use this yet. The assistant called OpenAI sends no step, and the rehearsal does not say `live`, so the gateway refuses both.
 
 ## What is left
 
@@ -78,6 +96,7 @@ Live use stays blocked until Haibin has decided each of these:
 - **The name is looked up by the DNS of the host.** A wrong answer leads to a server without the right certificate, and the sender ends it. That uses up the step.
 - **The limits of the relay start again with it.** The ledger does not.
 - **An approval does not name the requests.** `live` therefore shows them again, and its phrase depends on them.
+- **The page cannot tell what is behind a live gateway.** It repeats the mode that the gateway says. In the tests that is a stand-in.
 - **What is left of ADR 0006** still holds: whoever has the files can start again, and a stand-in proves nothing about OpenAI.
 
 ## Sources
@@ -98,4 +117,5 @@ key can be limited to creating responses alone. Only a live request can show tha
 ## Consequences
 
 - `scripts/test-gateway.sh live` and `denied` run these very parts, with a made-up credential, a stand-in for OpenAI and no way out.
+  `scripts/test-browser.sh isolated` does it from the page, through both proxies. Both start them with `scripts/stand-in.sh`.
 - One more small program has to be kept right, in exchange for a destination that the sender cannot choose.

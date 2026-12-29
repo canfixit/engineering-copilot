@@ -13,6 +13,7 @@
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/rehearsal.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/stand-in.sh"
 [[ "$*" =~ ^(unit|live|denied|fake|rehearsal|stops|ledger|receipts)?$ ]] || die 'Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts]'
 cd "$root"
 if [[ $# == 0 ]]; then
@@ -28,10 +29,7 @@ if [[ $# == 0 ]]; then
     echo 'PASS: gateway. No request left this computer, and no real credential was opened.'
     exit
 fi
-node=$(sed -n 's/^FROM \(node:[^ ]*\) AS runtime$/\1/p' gateway/Dockerfile)
-python=$(sed -n 's/^FROM \(python:[^ ]*\) AS base$/\1/p' backend/Dockerfile)
-[[ -n "$node" && -n "$python" ]] || die 'The base images were not found'
-offline=(docker run --read-only --cap-drop=ALL --security-opt=no-new-privileges --rm)
+base_images
 
 if [[ "$1" == unit ]]; then
     "${offline[@]}" --network=none --user 10001:10001 --tmpfs /tmp --workdir /app --env FRONTEND=/frontend \
@@ -51,13 +49,14 @@ export COPILOT_USER EC_API_NETWORK="${name}_localhost"
 unset COPILOT_LIVE
 # Compose would read the settings of an installation from .env. This test has none.
 export COMPOSE_ENV_FILES="$work/none.env"; touch "$COMPOSE_ENV_FILES"
-own=(--project-name "$name-web" -f compose.web.yaml -f compose.copilot.yaml --profile live --profile fake)
+live_project="$name-web"
+own=(--project-name "$live_project" -f compose.web.yaml -f compose.copilot.yaml --profile live --profile fake)
 compose() { docker compose "${own[@]}" -f "$work/isolated.yaml" "$@"; }
 cleanup() {
     local status=$?
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
-    [[ $status == 0 ]] || { compose logs --tail 20; rehearsal logs --tail 20; docker logs "$name-peer"; } 2>/dev/null || true
-    docker rm --force "$name-peer" >/dev/null 2>&1 || true
+    [[ $status == 0 ]] || { compose logs --tail 20; rehearsal logs --tail 20; peer; } 2>/dev/null || true
+    docker rm --force "$live_project-peer" >/dev/null 2>&1 || true
     compose down >/dev/null 2>&1 || true
     rehearsal down >/dev/null 2>&1 || true
     docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
@@ -78,64 +77,8 @@ ask() { # ask TEXT...: the answers to each, on the network of the proxies
         "$node" node /tests/client.js "$@"
 }
 
-# --- The live parts of docs/adr/0007-live-sender.md, with a stand-in for OpenAI ---
+# --- The live parts of docs/adr/0007-live-sender.md, with the stand-in for OpenAI of scripts/stand-in.sh ---
 
-state="$HOME/.local/state/engineering-copilot/openai-live"
-secret="$HOME/.config/engineering-copilot/openai_api_key"
-parts=(copilot copilot-sender copilot-egress)
-bare=(--user "$(id -u):$(id -g)" --network=none)
-# certificate DIRECTORY NAME: one that is valid for this name, and nobody vouches for
-certificate() {
-    mkdir -p "$1"
-    "${offline[@]}" "${bare[@]}" --mount "type=bind,src=$1,dst=/out" "$python" openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
-        -subj '/CN=Disposable test' -addext "subjectAltName=DNS:$2" -keyout /out/key.txt -out /out/provider.txt 2>/dev/null
-}
-# trust CA_FILE: what this test adds to compose.copilot.yaml. The outside has no way out here, and the stand-in is on it.
-trust() {
-    cat > "$work/isolated.yaml" <<YAML
-services:
-  copilot-sender:
-    environment: {NODE_EXTRA_CA_CERTS: /ca.txt}
-    volumes: ["$1:/ca.txt:ro"]
-networks:
-  outside: {internal: true}
-YAML
-}
-# A made-up credential, images, and a certificate for the stand-in.
-prepare() {
-    key="canary-credential-$(od -An -N16 -tx8 /dev/urandom | tr -d ' \n')"
-    mkdir -p "$(dirname "$secret")"
-    (umask 077; echo "$key" > "$secret")
-    is 'the made-up credential is a file with mode 0600 of this user' "$(stat -c '%a %u %g' "$secret")" "600 $(id -u) $(id -g)"
-    certificate "$work/tls" api.openai.com & making=$!
-    trust "$work/tls/provider.txt"
-    compose build --quiet "${parts[@]}"
-    wait "$making"
-    cp "$secret" "$work/tls/credential"
-}
-# approve: a new ledger, as "scripts/copilot.sh provision" makes it.
-approve() {
-    rm -rf -- "$state"; mkdir -p "$(dirname "$state")"; mkdir -m 700 "$state"
-    "${offline[@]}" "${bare[@]}" --mount "type=bind,src=$state,dst=/ledger" --entrypoint node "engineering-copilot/copilot-sender:$name" sender/provision.js >/dev/null
-}
-# stand_in FAULT [TLS_DIRECTORY]: a new stand-in with the name of the provider, once nothing has a way out.
-stand_in() {
-    local network
-    compose create --no-build "${parts[@]}" >/dev/null 2>&1
-    for network in copilot sender egress outside; do
-        [[ "$(docker network inspect --format '{{.Internal}}' "$name-web_$network")" == true ]] || die "The network $network has a way out. Nothing was sent."
-    done
-    docker rm --force "$name-peer" >/dev/null 2>&1 || true
-    docker run --detach --name "$name-peer" --network "$name-web_outside" --network-alias api.openai.com --network-alias elsewhere.test --read-only --cap-drop=ALL \
-        --security-opt=no-new-privileges "${bare[@]:0:2}" --init --env "FAULT=$1" --mount "type=bind,src=${2:-$work/tls},dst=/run/rehearsal,readonly" \
-        --mount "type=bind,src=$root/gateway,dst=/app,readonly" "$node" node /app/fake/provider.js >/dev/null
-    for _ in {1..100}; do [[ "$(peer)" != *'"ready"'* ]] || return 0; sleep .1; done
-    die 'The stand-in did not start'
-}
-peer() { docker logs "$name-peer" 2>&1; }
-requests() { peer | grep -c '"event":"request"' || true; }
-connections() { peer | grep -c '"event":"connection"' || true; }
-gateway() { COPILOT_LIVE=yes compose up --detach --wait --no-build --force-recreate "${parts[@]}" >/dev/null 2>&1 || die 'The live parts did not start'; }
 go() { # go WHAT...: as step.js says, through the live gateway
     "${offline[@]}" --network "$name-web_copilot" --user 10001:10001 --env MODE=live --mount "type=bind,src=$root/gateway/tests,dst=/tests,readonly" \
         "$node" node /tests/step.js "$@" | xargs -d '\n'
@@ -152,6 +95,7 @@ stopped_all='409 live stopped 409 live stopped 409 live stopped'
 live() {
     command -v script >/dev/null || die 'This test needs the "script" command from util-linux.'
     prepare
+    pass 'the made-up credential is a file with mode 0600 of this user'
     searching=()
     for image in "${parts[@]}"; do # Every file in it, which "save" would compress. As bytes, which is much faster.
         files=$(docker create "engineering-copilot/$image:$name")
@@ -222,7 +166,7 @@ PY
     done
     is 'and so are the sender and the relay' "$(connections) $(events)" '0 ./0-approved'
 
-    gateway
+    live_up
     restrictions() { docker inspect --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}} {{.HostConfig.Privileged}} {{len .HostConfig.PortBindings}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' "$(compose ps --quiet "$1")"; }
     limits='true [ALL] [no-new-privileges:true] false 0 134217728 64'
     is 'each container is restricted, and only the sender is the owner of the credential' "$(for part in "${parts[@]}"; do restrictions "$part"; done | xargs)" \
@@ -233,7 +177,7 @@ PY
 
     outside=(name:api.openai.com name:elsewhere.test name:outside.invalid 192.0.2.1:443 198.51.100.1:443 '2001:db8::1:443')
     address() { docker inspect --format "{{(index .NetworkSettings.Networks \"$name-web_$2\").IPAddress}}" "$1"; }
-    standin=$(address "$name-peer" outside) relay=$(compose ps --quiet copilot-egress)
+    standin=$(address "$live_project-peer" outside) relay=$(compose ps --quiet copilot-egress)
     is 'the relay finds the outside, so there is something to be kept from' "$(within copilot-egress routes.js name:api.openai.com name:elsewhere.test)" "api.openai.com is $standin, elsewhere.test is $standin"
     is 'the sender has no way to it but the relay' "$(within copilot-sender routes.js "${outside[@]}" "$standin:443" "$(address "$relay" outside):443")" none
     is 'the gateway has none at all' "$(within copilot routes.js "${outside[@]}" name:egress "$standin:443" "$(address "$relay" egress):443" "$(address "$relay" outside):443")" none
@@ -261,7 +205,7 @@ PY
         'require("tls").connect({ host: "egress", port: 443, servername: "api.openai.com", ca: require("fs").readFileSync("/ca.txt") }, () => console.log("connected")).on("error", () => console.log("ended"))') $(connections)" '1 ended 3'
     compose logs --no-color --no-log-prefix > "$work/logs" 2>&1
     is 'both logs count three' "$(for part in copilot copilot-sender; do compose logs --no-color --no-log-prefix "$part" | grep -c '"sent":true'; done | xargs)" '3 3'
-    gateway
+    live_up
     is 'also after a restart of every part' "$(go 1 2 3) $(requests) $(connections)" "$three 3 3"
 
     { cat "$work/logs"; compose logs; go 1; cat "$state"/*
@@ -279,23 +223,24 @@ PY
 
 denied() {
     prepare
+    pass 'the made-up credential is a file with mode 0600 of this user'
     approve
     stand_in none
-    COPILOT_USER=10001:10001 gateway
+    COPILOT_USER=10001:10001 live_up
     is 'another user cannot read the file with mode 0600' "$(go 1)" '503 live not_configured'
     chmod 644 "$secret"
-    gateway
+    live_up
     is 'a credential that others can read is not used' "$(go 1)" '503 live not_configured'
     chmod 600 "$secret"
     is 'neither used up a step or connected' "$(events) $(connections)" './0-approved 0'
 
     rm -rf -- "$state"; mkdir -m 700 "$state"
-    gateway
+    live_up
     is 'without an approval nothing is sent, and starting makes none' "$(go 1 2 3) $(events) $(connections)" "$stopped_all  0"
 
     approve
     trust /dev/null
-    gateway
+    live_up
     is 'a certificate that no public authority vouches for ends it' "$(go 1 2) $(requests)" '502 live unavailable 409 live stopped 0'
     [[ "$(peer)" == *'"event":"not trusted"'* ]] || die 'It was not refused because of the certificate'
 
@@ -304,22 +249,22 @@ denied() {
     trust "$work/other/provider.txt"
     approve
     stand_in none "$work/other"
-    gateway
+    live_up
     is 'so does a trusted one of another name' "$(go 1 2) $(requests)" '502 live unavailable 409 live stopped 0'
     trust "$work/tls/provider.txt"
 
     for fault in redirect broken; do
         approve
         stand_in "$fault"
-        gateway
+        live_up
         is "$fault: it fails, and nothing follows" "$(go 1 1 2 3)" "502 live unavailable $stopped_all"
-        gateway
+        live_up
         is "$fault: nor after a restart, and it was sent once" "$(go 1 2 3) $(requests) $(connections) $(events)" "$stopped_all 1 1 ./0-approved ./1-reserved"
     done
 
     approve
     stand_in none
-    gateway
+    live_up
     compose stop copilot-egress >/dev/null 2>&1
     is 'without the relay there is no way, and no second attempt' "$(go 1 2) $(connections)" '502 live unavailable 409 live stopped 0'
 

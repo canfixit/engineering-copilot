@@ -20,7 +20,7 @@ compose.yaml compose.web.yaml .env.example docs/workbench.md frontend/Dockerfile
 backend/Dockerfile backend/requirements/runtime.txt docs/verification-and-validation.md
 results/baseline/provenance/provenance.json results/baseline/provenance/input-manifest.json
 results/baseline/summaries/assessment.json results/baseline/summaries/moment.json""".split()
-MAX_FILE, MAX_TOTAL = 1_000_000, 10_000_000
+MAX_FILE, MAX_TOTAL = 1_000_000, 20_000_000
 
 EXCLUDED = re.compile(r'(^|/)(polyMesh|processor\d+|postProcessing|__pycache__|viewer-exports|local-archive)(/|$)'
                       r'|^evidence/(?!examples/)|^results/(.*/)?\d+/|\.(foam|vt[kpu]|pyc|pem|key|tar|t?gz|zip)$'

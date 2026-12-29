@@ -236,7 +236,7 @@ The current `grep` checks only that each generated row is somewhere in the guide
 passes, and it reads neither the captions file nor the cards. Compare the whole sequence by hand until **proposed** code
 does.
 
-**External files.** Video, deck and full-size stills stay outside every repository; the tracked total has a 10 MB limit.
+**External files.** Video, deck and full-size stills stay outside every repository; the tracked total has a 20 MB limit.
 `demo` also leaves a staged copy in the ignored `evidence/browser-*/`. For each delivery:
 
 ```bash

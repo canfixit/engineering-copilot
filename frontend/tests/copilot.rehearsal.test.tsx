@@ -73,7 +73,7 @@ test("the first two steps are previewed, confirmed and sent one by one, and stay
   preview(FIVE);
   const shown = within(own()).getByRole("region", { name: "What would be sent" });
   expect(shown.querySelector("pre")?.textContent).toBe(SENT[FIVE]);
-  expect(shown.textContent).toMatch(/request 1 of 3.*nothing leaves this computer/);
+  expect(shown.textContent).toMatch(/Nothing leaves this computer.*request 1 of 3/);
   press(SEND);
   expect(shown.textContent).toMatch(/Confirm this first/);
   expect(sent()).toEqual([]);
@@ -111,7 +111,7 @@ test.each([["another run", archived0.search], ["a pair", pairAddress(archivedFai
   openPair(search, { [POST]: gateway(read(EXPLAIN)) });
   await choose();
   preview(EXPLAIN);
-  expect(own().textContent).toMatch(/No request of the rehearsal belongs here/);
+  expect(own().textContent).toMatch(/None of the approved requests belongs here/);
   expect([find(SEND), sent()]).toEqual([undefined, []]);
 });
 
@@ -140,7 +140,7 @@ test("other words, an edit after the confirmation, cancelling and closing send n
 });
 
 // The gateway and the ledger would stop a second one too. This is only about the page.
-test.each([["OpenAI rehearsal", SEND], ["OpenAI assistant", "Send to OpenAI"]])("%s: two clicks before the page can change send once", async (which, button) => {
+test.each([["OpenAI rehearsal", SEND], ["OpenAI assistant", "Send to OpenAI"], ["Synthetic test", "Send to the test gateway"]])("%s: two clicks before the page can change send once", async (which, button) => {
   const answers = withWorkflow();
   answers[POST] = "pending";
   open(atEmptyCase, answers);
@@ -162,7 +162,7 @@ test("what the gateway refuses is said in fixed words, and asked once", async ()
     ["order", refusal(409, "out_of_order"), /not the next request.*already sent/],
     ["not approved", refusal(403, "not_approved"), /not one of the approved requests/],
     ["timeout", refusal(504, "timeout"), /did not answer in time/],
-    ["a usual gateway", refusal(400, "invalid_request"), /not available/],
+    ["another gateway", refusal(400, "invalid_request"), /not available.*another gateway/],
     ["an answer of a usual gateway", gateway(read(FIVE), 200, "fake"), /did not agree/],
     ["another answer", gateway(read("Use 5 rad")), /did not agree/],
     ["an answer without a receipt", gateway(read(FIVE), 200, "rehearsal", null), /did not agree/],
@@ -212,19 +212,11 @@ test("an answer that arrives after somebody gave up is not acknowledged", async 
   expect(sent()).toEqual([SENT[FIVE]]);
 });
 
-test("the usual OpenAI assistant takes no answer of a rehearsal", async () => {
+test.each([["OpenAI rehearsal", SEND, "rehearsal"], ["OpenAI assistant", "Send to OpenAI", "live"]])("axe finds nothing in any state: %s", async (which, button, mode) => {
   const answers = withWorkflow();
-  answers[POST] = gateway(read(FIVE));
+  answers[POST] = [gateway(read(FIVE), 200, mode), gateway({ version: 1, acknowledged: 1 }, 200, mode, null)];
   open(atEmptyCase, answers);
-  await choose("OpenAI assistant");
-  preview(FIVE);
-  click(consent());
-  press("Send to OpenAI");
-  await says(/did not agree/);
-});
-
-test("axe finds nothing in any state of a rehearsal", async () => {
-  await start();
+  await choose(which);
   const clean = async () => {
     const { violations } = await axe.run(own(), { rules: { "color-contrast": { enabled: false } } });
     expect(violations.map((v) => v.id)).toEqual([]);
@@ -233,7 +225,7 @@ test("axe finds nothing in any state of a rehearsal", async () => {
   preview(FIVE);
   await clean();
   click(consent());
-  press(SEND);
+  press(button);
   await says(/Unvalidated/);
   await clean();
 });

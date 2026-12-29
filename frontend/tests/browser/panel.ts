@@ -28,16 +28,20 @@ export async function openAt(browser: Browser, address: string, how: How): Promi
   await operate(browser, how, name);
   await browser.until("the open assistant", (query) => document.querySelector(`${query} textarea`) !== null, PANEL);
 }
-export async function choose(browser: Browser, how: How, name: "OpenAI assistant" | "Offline assistant" | "OpenAI rehearsal"): Promise<void> {
+/** In the order of the page, with what the line above the panel then says. */
+const ASSISTANTS = { "Offline assistant": "Offline", "Synthetic test": "Synthetic test", "OpenAI rehearsal": "OpenAI rehearsal", "OpenAI assistant": "OpenAI" } as const;
+export async function choose(browser: Browser, how: How, name: keyof typeof ASSISTANTS): Promise<void> {
   if (how === "pointer") await browser.click(name, PANEL);
   else {
     // The Tab key reaches the chosen one of a group, and an arrow key the ones next to it.
-    await browser.tab(name === "Offline assistant" ? "OpenAI assistant" : "Offline assistant", PANEL);
-    await browser.press(name === "Offline assistant" ? "ArrowUp" : "ArrowDown");
-    if (name === "OpenAI rehearsal") await browser.press("ArrowDown");
+    const names = Object.keys(ASSISTANTS);
+    const now = await browser.run((query) => [...document.querySelectorAll<HTMLInputElement>(`${query} [type=radio]`)].findIndex((one) => one.checked), PANEL);
+    await browser.tab(names[now] ?? "", PANEL);
+    const steps = names.indexOf(name) - now;
+    for (let i = 0; i < Math.abs(steps); i += 1) await browser.press(steps < 0 ? "ArrowUp" : "ArrowDown");
   }
   await browser.until(`the ${name}`, (query, wanted) =>
-    document.querySelector(`${query} summary`)?.textContent.includes(wanted) === true, PANEL, `${name.replace(" assistant", "")} · advisory`);
+    document.querySelector(`${query} summary strong`)?.textContent === wanted, PANEL, `${ASSISTANTS[name]} · advisory`);
 }
 export async function write(browser: Browser, how: How, words: string): Promise<void> {
   await operate(browser, how, "Clear");

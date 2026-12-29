@@ -221,7 +221,7 @@ from this page, to show scale. They are **not corrections** and must not be appl
 | R&M 3726 | Not seen | Link only, if found |
 
 These are readings of published notices, not legal advice. Adding any data file needs an
-entry in `THIRD_PARTY_NOTICES.md`, and room under the repository's 10 MB limit.
+entry in `THIRD_PARTY_NOTICES.md`, and room under the repository's 20 MB limit.
 
 ## Validation procedure
 

@@ -112,7 +112,7 @@ test("the assistant's modules import nothing that could act, and use nothing of 
     const imports = [...source.matchAll(/^import (type )?.*from "(.+)";$/gm)].filter(([, type]) => !type).map(([, , from]) => from);
     const allowed = file.endsWith("validate.ts") ? ["../shape", "../template", "./contract", "./grammar"]
       : file.endsWith("offline.ts") ? ["./grammar"]
-      : file.endsWith("openai.ts") ? ["./contract"]
+      : file.endsWith("openai.ts") ? ["./contract", "./outgoing.json"] /* Data only: the request that a person is shown. */
       : file.endsWith("facts.ts") ? ["../format", "../shape"] : [];
     expect(imports, file).toEqual(allowed);
     const code = source.replaceAll(/\/\*\*?[^]*?\*\/|\/\/.*$|final window|criteria\.window|\bwindow: isCount\b|\blocation is not\b/gim, "")

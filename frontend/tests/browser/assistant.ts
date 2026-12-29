@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The OpenAI assistant in a real Chromium, through one of the proxies, with the gateway of
+// The synthetic test of the assistant in a real Chromium, through one of the proxies, with the gateway of
 // compose.copilot.yaml that makes its answers up. SYNTHETIC: no model, no credential and no way out.
 // The records are recorded answers, given by the browser itself. scripts/test-browser.sh starts it.
 //
@@ -53,7 +53,7 @@ async function preview(browser: Browser, how: How, words: string): Promise<strin
 async function send(browser: Browser, how: How, words: string): Promise<string> {
   const shown = await preview(browser, how, words);
   await operate(browser, how, CONSENT, " ");
-  await operate(browser, how, "Send to OpenAI");
+  await operate(browser, how, "Send to the test gateway");
   return shown;
 }
 
@@ -77,22 +77,22 @@ async function suggested(browser: Browser, width: number, how: How): Promise<voi
   await operate(browser, how, "Read the request");
   await says(browser, "Unvalidated suggestion");
   is(`${what}: the offline assistant asks nobody`, browser.asked.slice(before).filter((r) => r.path !== "/health/ready").map((r) => r.url), []);
-  await choose(browser, how, "OpenAI assistant");
+  await choose(browser, how, "Synthetic test");
   const label = await text(browser);
-  check(`${what}: provider, model and the missing sign-in are named`, ["gpt-5.4-mini", "Local development · unauthenticated", "only public or synthetic text"]
+  check(`${what}: that it is made up and the missing sign-in are named`, ["made up", "No model is asked", "Local development · unauthenticated", "only public or synthetic text"]
     .every((one) => label.includes(one)), label);
   is(`${what}: another assistant starts without the last one's answer`, [await status(browser), await usable(browser)], ["", false]);
   const from = toGateway(browser).length;
   const shown = await preview(browser, how, FIVE);
-  await operate(browser, how, "Send to OpenAI");
+  await operate(browser, how, "Send to the test gateway");
   await browser.until("the missing confirmation", (query) => document.querySelector(query)?.textContent.includes("Confirm this first") === true, PANEL);
   await accessible(browser, `${what}, the preview`);
   is(`${what}: with the preview nothing scrolls sideways or is cut off`, await cutOff(browser), [false, false, false]);
   await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
-  await browser.screenshot(`openai-preview-${width}`, 900, width);
+  await browser.screenshot(`synthetic-preview-${width}`, 900, width);
   is(`${what}: nothing was sent before the confirmation`, toGateway(browser).length, from);
   await operate(browser, how, CONSENT, " ");
-  await operate(browser, how, "Send to OpenAI");
+  await operate(browser, how, "Send to the test gateway");
   await says(browser, "Unvalidated suggestion", "Synthetic answer", "No model was asked");
   const sent = toGateway(browser).slice(from);
   is(`${what}: exactly what was shown was sent, once`, sent.map((r) => [r.method, r.url, r.body]), [["POST", base + ROUTE, shown]]);
@@ -100,7 +100,7 @@ async function suggested(browser: Browser, width: number, how: How): Promise<voi
   await accessible(browser, `${what}, the suggestion`);
   is(`${what}: with the suggestion nothing scrolls sideways or is cut off`, await cutOff(browser), [false, false, false]);
   await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
-  await browser.screenshot(`openai-suggestion-${width}`, 900, width);
+  await browser.screenshot(`synthetic-suggestion-${width}`, 900, width);
   is(`${what}: the form has not changed`, await angle(browser), "Choose a value");
   await operate(browser, how, "Use in proposal");
   await says(browser, "Put in the form", "Nothing was saved or checked");
@@ -111,7 +111,7 @@ async function suggested(browser: Browser, width: number, how: How): Promise<voi
 async function refused(browser: Browser): Promise<void> {
   await browser.size(1440);
   await openAt(browser, REVIEW, "pointer");
-  await choose(browser, "pointer", "OpenAI assistant");
+  await choose(browser, "pointer", "Synthetic test");
   for (const [words, ...expected] of [
     ["Set the angle to 5", "Question", "In which unit", "Synthetic answer"],
     ["Use 5 rad", "Not read", "Nothing is converted"],
@@ -148,13 +148,13 @@ async function refused(browser: Browser): Promise<void> {
 /** Questions about records: only the topic comes from outside. */
 async function explained(browser: Browser): Promise<void> {
   await openAt(browser, INSPECT, "pointer");
-  await choose(browser, "pointer", "OpenAI assistant");
+  await choose(browser, "pointer", "Synthetic test");
   await send(browser, "pointer", "Explain the assessment");
   await says(browser, "From the records", "Synthetic answer");
   const quoted = await text(browser);
   check("the page quotes its own records", ["0.527213642142", "assessment.cl", "Not validated"].every((one) => quoted.includes(one)), quoted);
   await openAt(browser, COMPARE, "keyboard");
-  await choose(browser, "keyboard", "OpenAI assistant");
+  await choose(browser, "keyboard", "Synthetic test");
   await send(browser, "keyboard", "Explain the comparison");
   await says(browser, "Withheld", "No value is given");
   const withheld = await text(browser);
@@ -165,7 +165,7 @@ async function explained(browser: Browser): Promise<void> {
 async function unavailable(browser: Browser): Promise<void> {
   await browser.size(1440);
   await openAt(browser, REVIEW, "pointer");
-  await choose(browser, "pointer", "OpenAI assistant");
+  await choose(browser, "pointer", "Synthetic test");
   await send(browser, "pointer", FIVE);
   await says(browser, "Unavailable", "not available", "The offline assistant reads the same words");
   is("without a gateway there is nothing to use", [await usable(browser), await angle(browser)], [false, "Choose a value"]);

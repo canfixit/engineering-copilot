@@ -10,8 +10,8 @@ From [ADR 0005](adr/0005-responses-gateway.md) and its use in the page, 29 Decem
 - **A model cannot read more than the grammar.** ADR 0003 accepts only an answer that equals what the page reads itself,
   so the OpenAI assistant can never do better than the offline one. That is safe, but there is little reason to pay for it.
   Decide after a live evaluation whether another version of the contract should let a person confirm more.
-- **The page shows the fixed instructions only by description.** The words of a request are shown exactly. The instructions
-  and the answer format are in `gateway/src/openai.js`, and a test compares only the model and the limits.
+- **The body for OpenAI is written down twice**, in `gateway/src/openai.js` and for the page in `frontend/src/copilot/outgoing.json`. The two
+  are built apart. A test of the gateway compares every byte for the three approved requests.
 - **The page learns only from an answer whether a gateway runs.** There is no request that asks, as ADR 0005 wants. So it
   also asks for the confirmation where nothing or the test gateway would answer.
 - **`scripts/copilot.sh` serves only the built workbench.** `scripts/test-browser.sh assistant` covers the development server.
@@ -27,9 +27,8 @@ From [ADR 0005](adr/0005-responses-gateway.md) and its use in the page, 29 Decem
   none. If a live answer has one, every request fails, and the rule needs a decision.
 - **Only the sender holds the path and the method** of a [live request](adr/0007-live-sender.md#what-the-relay-cannot-do). A relay that
   checks them would see the credential.
-- **The page cannot use the live gateway yet.** It has to send `"mode":"live"` with a step, and take receipts in that mode.
 - **OpenAI seems to call `truncation` deprecated.** Leaving it out changes the three approved hashes, so it needs a new review.
-- **OpenAI rehearsal can be chosen where nothing answers it**, because the page cannot ask what runs.
+- **Every assistant can be chosen where nothing answers it**, because the page cannot ask what runs.
 - **`scripts/web.sh up` and `scripts/copilot.sh` share a project.** The first takes the workbench off the
   gateway's network and leaves the gateway running. `scripts/copilot.sh stop` removes it.
 - **`AGENTS.md` and `docs/roadmap.md` say that there is no AI**, and `AGENTS.md` does not list the gateway as an

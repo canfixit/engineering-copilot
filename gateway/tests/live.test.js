@@ -2,6 +2,7 @@
 // The live mode of docs/adr/0007-live-sender.md, with a stand-in for the provider: the rules of a rehearsal, and that
 // neither can be taken for the other.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,15 +12,17 @@ import { createSender } from "../sender/server.js";
 import { askSender, tellSender } from "../src/sender.js";
 import { code, completed, envelope, KEY, reply, slots, start } from "./support.js";
 
+const FRONTEND = process.env.FRONTEND ?? "/frontend";
 const { requests: APPROVED } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
 const ANSWERS = [envelope(), envelope({ intent: "refuse", slots: slots(), reason: "unsafe" }), envelope({ intent: "explain", slots: slots(), topic: "assessment" })];
 const rehearsed = (step) => ({ version: 1, text: APPROVED[step - 1].text, step, sha256: APPROVED[step - 1].sha256 });
 const live = (step) => ({ ...rehearsed(step), mode: "live" });
 
-async function rig(t, mode = "live") {
+async function rig(t, mode = "live", heard = () => {}) {
   const directory = mkdtempSync(join(tmpdir(), "live-")), asked = [];
   provision(directory);
   const transport = async ({ body }) => {
+    heard({ body });
     const { input } = JSON.parse(body);
     asked.push(input);
     return reply(completed(JSON.stringify(ANSWERS[APPROVED.findIndex(({ text }) => text === input)])));
@@ -63,4 +66,21 @@ test("a gateway that is off says so to every kind of request", async (t) => {
     const got = await gateway.send({ body: JSON.stringify(body) });
     assert.deepEqual([got.status, code(got), got.headers["x-copilot-mode"]], [503, "disabled", "disabled"]);
   }
+});
+
+test("the page shows a person the very bytes that the provider gets, and its live request is taken", async (t) => {
+  const { STEPS } = await import(`${FRONTEND}/src/copilot/contract.ts`);
+  const shown = JSON.parse(readFileSync(`${FRONTEND}/src/copilot/outgoing.json`, "utf8"));
+  const sent = [];
+  const gateway = await rig(t, "live", ({ body }) => { sent.push(body); });
+  for (const { step, text, sha256 } of STEPS) {
+    // As openai.ts of the page writes them.
+    const got = await gateway.post({ version: 1, text, step, sha256, mode: "live" });
+    assert.equal(got.status, 200);
+    await gateway.post({ version: 1, step, sha256, receipt: got.headers["x-copilot-receipt"] });
+    const outgoing = JSON.stringify({ ...shown, input: text });
+    assert.equal(outgoing, sent.at(-1));
+    assert.deepEqual([createHash("sha256").update(outgoing).digest("hex"), Buffer.byteLength(outgoing)], [APPROVED[step - 1].sha256, APPROVED[step - 1].bytes]);
+  }
+  assert.equal(sent.length, 3);
 });

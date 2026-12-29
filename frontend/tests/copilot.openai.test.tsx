@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// The opt-in OpenAI assistant: nothing leaves without a preview and a separate click, and whatever
-// comes back is worth no more than what the page reads itself. All answers here are made up.
+// The synthetic test, for any words and with the gateway that makes its answers up: nothing leaves without a preview and a
+// separate click, and whatever comes back is worth no more than what the page reads itself. All answers here are made up.
 //
 // Cases that begin alike share one page, and controls are looked for in the panel only: a search of the
 // whole page by role is slow, and what this file costs is taken from the files that run beside it.
@@ -49,7 +49,7 @@ const gateway = (body: unknown, status = 200, mode: string | null = "fake") =>
 const refusal = (status: number, code: string, mode = "fake") =>
   gateway({ error: { code, message: "canary-of-the-gateway", details: [] } }, status, mode);
 
-const choose = (name: "OpenAI assistant" | "Offline assistant") => { click(panel().getByLabelText(name)); };
+const choose = (name: "Synthetic test" | "Offline assistant") => { click(panel().getByLabelText(name)); };
 /** jsdom tells of an opened element a moment later. */
 async function toggle(open: boolean) {
   click(own().querySelector("summary") ?? undefined);
@@ -58,7 +58,7 @@ async function toggle(open: boolean) {
 async function opened() {
   await screen.findByText(/Offline · advisory/);
   await toggle(true);
-  choose("OpenAI assistant");
+  choose("Synthetic test");
 }
 async function start(answer: Override = gateway(read(FIVE)), search = atEmptyCase, answers = withWorkflow()) {
   answers[POST] = answer;
@@ -73,18 +73,18 @@ function preview(text: string) {
 function send(text: string) {
   preview(text);
   click(consent());
-  press("Send to OpenAI");
+  press("Send to the test gateway");
 }
 
-test("it starts offline, and choosing OpenAI names the provider and model and sends nothing", async () => {
+test("it starts offline, and choosing the synthetic test says what it is and sends nothing", async () => {
   const { requests } = open(atEmptyCase);
   await screen.findByText(/Offline · advisory/);
   await toggle(true);
   expect(panel().getByLabelText<HTMLInputElement>("Offline assistant").checked).toBe(true);
   const before = requests.length;
   write(FIVE);
-  choose("OpenAI assistant");
-  expect(own().textContent).toMatch(/OpenAI · advisory.*gpt-5\.4-mini.*Local development · unauthenticated/);
+  choose("Synthetic test");
+  expect(own().textContent).toMatch(/Synthetic test · advisory.*made up.*No model is asked.*Local development · unauthenticated/);
   expect(own().textContent).not.toMatch(/Offline · advisory/);
   expect(field().value).toBe(FIVE);
   expect(find("Read the request")).toBeUndefined();
@@ -103,13 +103,13 @@ test("what is previewed is what is sent, once, and only after a confirmation and
   const exact = '{"version":1,"text":"Set the angle of attack to 5 degrees."}';
   const shown = panel().getByRole("region", { name: "What would be sent" });
   expect(shown.querySelector("pre")?.textContent).toBe(exact);
-  expect(shown.textContent).toMatch(/12,288 input and 1,024 output tokens/);
+  expect(shown.textContent).toMatch(/Synthetic test.*Nothing leaves this computer/);
   expect(status()).toMatch(/Not sent/);
-  press("Send to OpenAI");
+  press("Send to the test gateway");
   expect(shown.textContent).toMatch(/Confirm this first/);
   click(consent());
   expect(requests).toHaveLength(before);
-  const button = find("Send to OpenAI");
+  const button = find("Send to the test gateway");
   click(button);
   click(button);
   await says(/Waiting for the gateway/);
@@ -127,28 +127,24 @@ test("a confirmation is for one sending of one valid text", async () => {
   for (const text of ["", " \n", "5\0", "°".repeat(2049)]) {
     preview(text);
     expect(field().getAttribute("aria-invalid"), JSON.stringify(text)).toBe("true");
-    expect(find("Send to OpenAI")).toBeUndefined();
+    expect(find("Send to the test gateway")).toBeUndefined();
   }
   preview(FIVE);
   click(consent());
   write("Use 5 rad");
-  expect(find("Send to OpenAI")).toBeUndefined();
+  expect(find("Send to the test gateway")).toBeUndefined();
   press("Show what would be sent");
   expect(consent().checked).toBe(false);
   click(consent());
-  press("Send to OpenAI");
+  press("Send to the test gateway");
   await says(/not available/);
   press("Show what would be sent");
   expect(consent().checked).toBe(false);
   expect(sent()).toHaveLength(1);
 });
 
-test("a made-up answer is labelled synthetic, a live one is not, and each is only a suggestion", async () => {
-  const { answers } = await start(gateway(read(FIVE), 200, "live"));
-  send(FIVE);
-  await says(/Unvalidated suggestion.*Live gateway.*gpt-5\.4-mini/);
-  expect(status()).not.toMatch(/Synthetic/);
-  answers[POST] = gateway(read(FIVE));
+test("a made-up answer is labelled synthetic, and is only a suggestion", async () => {
+  await start();
   send(FIVE);
   await says(/Unvalidated suggestion.*Synthetic answer.*No model was asked/);
   expect(status()).not.toMatch(/Live gateway/);
@@ -157,7 +153,7 @@ test("a made-up answer is labelled synthetic, a live one is not, and each is onl
   await waitFor(() => { expect(find("Use in proposal")?.disabled).toBe(false); });
   press("Use in proposal");
   expect(angle()).toBe("5°");
-  expect(writes.map(({ path }) => path)).toEqual([ROUTE, ROUTE]);
+  expect(writes.map(({ path }) => path)).toEqual([ROUTE]);
 });
 
 test("an answer that agrees gives the page's own words, and nothing to use", async () => {
@@ -210,6 +206,7 @@ test("each failure is said in fixed words, once, and the offline assistant still
   for (const [what, answer, expected] of [
     ["disabled", refusal(503, "disabled", "disabled"), /not enabled/],
     ["without a credential", refusal(503, "not_configured", "live"), /not enabled/],
+    ["another gateway, which takes only approved requests", refusal(400, "invalid_request", "live"), /another gateway.*was not sent on/],
     ["busy", refusal(429, "busy"), /another request/],
     ["spent", refusal(429, "budget_spent"), /as many requests as it may/],
     ["refused", refusal(502, "refused"), /model refused/],
@@ -229,7 +226,7 @@ test("each failure is said in fixed words, once, and the offline assistant still
     expect(document.body.textContent, what).not.toContain("canary-of-the-gateway");
     expect(sent().length - before, what).toBe(1);
     // Nobody switches for the person.
-    expect(own().querySelector("summary")?.textContent, what).toMatch(/OpenAI · advisory/);
+    expect(own().querySelector("summary")?.textContent, what).toMatch(/Synthetic test · advisory/);
   }
   choose("Offline assistant");
   expect(status()).toBe("");
@@ -243,12 +240,12 @@ test("each failure is said in fixed words, once, and the offline assistant still
 test("whatever ends a request, its late answer changes nothing", async () => {
   const { answers } = await start();
   for (const [what, happens, expected] of [
-    ["Cancel", () => { press("Cancel"); }, /Cancelled.*can still be charged/],
+    ["Cancel", () => { press("Cancel"); }, /Cancelled.*will not be used/],
     ["an edit", () => { write("Use 5 rad"); }, /^$/],
     ["the offline assistant", () => { choose("Offline assistant"); }, /^$/],
     ["a refresh", () => { press("Refresh"); }, /page changed.*discarded/],
   ] as const) {
-    choose("OpenAI assistant");
+    choose("Synthetic test");
     const late = later();
     answers[POST] = late.answer;
     const before = sent().length;
@@ -280,7 +277,7 @@ test("no record, stored text or form value is ever sent, and nothing is kept", a
 test("a question gets the page's own records, of which nothing was sent", async () => {
   openPair(archived5.search, { [POST]: gateway(read("Explain the assessment")) });
   await opened();
-  expect(own().textContent).toMatch(/No record, result, ID/);
+  expect(own().textContent).toMatch(/nothing else of yours/);
   send("Explain the assessment");
   await says(/From the records.*Synthetic answer/);
   expect(panel().getByText("assessment.cl")).toBeTruthy();
@@ -311,7 +308,7 @@ test("nothing in the panel is a form that Enter could send, and axe finds nothin
   await clean();
   expect(sent()).toEqual([]);
   click(consent());
-  press("Send to OpenAI");
+  press("Send to the test gateway");
   await says(/Unvalidated/);
   await clean();
 });

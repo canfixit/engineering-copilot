@@ -33,9 +33,9 @@ async function rehearse(t, answer = ({ step, receipt }) => [200, receipt ? { ver
 
 test("the approved texts, hashes and answers are the reviewed ones, here and in the page", async () => {
   assert.deepEqual(PLAN.map(({ step, text, sha256 }) => ({ step, text, sha256 })), APPROVED.map(({ text, sha256 }, i) => ({ step: i + 1, text, sha256 })));
-  const { REHEARSAL } = await import(`${FRONTEND}/src/copilot/contract.ts`);
+  const { STEPS } = await import(`${FRONTEND}/src/copilot/contract.ts`);
   const { read } = await import(`${FRONTEND}/src/copilot/grammar.ts`);
-  assert.deepEqual(REHEARSAL.map(({ step, text, sha256 }) => ({ step, text, sha256 })), PLAN.map(({ step, text, sha256 }) => ({ step, text, sha256 })));
+  assert.deepEqual(STEPS.map(({ step, text, sha256 }) => ({ step, text, sha256 })), PLAN.map(({ step, text, sha256 }) => ({ step, text, sha256 })));
   for (const { text, envelope: expected } of PLAN) assert.deepEqual(read(text), expected, text);
 });
 
