@@ -240,6 +240,10 @@ be refused, but it cannot add a value, a permission or a result. If it fails, th
 fixed words. It never tries again or changes the assistant by itself. **Synthetic answer** marks an answer that the
 test gateway made up.
 
+**OpenAI rehearsal** is a third choice. It takes three approved requests, in one order and once each, and shows what it sends
+like the OpenAI assistant. A stand-in answers, and nothing can be put in the form. Only the tests start what it needs, so anywhere
+else it says that the assistant is not available. See [ADR 0006](adr/0006-rehearsal-sender.md).
+
 **Live use is not approved.** The [smoke test](copilot-smoke-test.md) says what it would send and cost.
 
 ### Missing data
@@ -378,7 +382,7 @@ screenshots go to a new directory in `evidence/`, which Git ignores.
 |---|---|---|
 | `scripts/test-browser.sh` | None. Recorded answers | Inspect and Compare with archived, executed, failed, synthetic, incompatible and missing evidence. About 1 minute |
 | `scripts/test-browser.sh assistant` | None. Recorded answers, and the gateway with made-up answers | The OpenAI assistant through both proxies: preview, confirmation, each kind of answer and failure, cancelling, a withheld comparison, and no gateway at all. No credential. About 1 minute |
-| `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. About 5 minutes |
+| `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. Then the [rehearsal](adr/0006-rehearsal-sender.md) of the OpenAI assistant through each, with a stand-in that counts. About 8 minutes |
 | `scripts/test-browser.sh outcomes` | Those of `scripts/test-worker.sh`, which it starts unchanged | The attempts of that test as a person sees them: running, completed, not converged, failed, interrupted, refused and recovered. About 6 to 11 minutes |
 | `scripts/test-browser.sh demo DIRECTORY` | Temporary API and database with the archived results, and a stub solver | Films the [demonstration](workbench-demo.md) and writes it to an existing directory outside any Git repository. About 10 minutes |
 | `scripts/test-browser.sh live` | The API that is running, and so your own records | Reading and comparing only. Any other request is stopped in the browser |

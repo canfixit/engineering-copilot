@@ -4,8 +4,11 @@
 const FAILURES = {
   invalid_request: [400, "Send version 1 and a text of at most 4096 bytes."],
   cross_origin_refused: [403, "Only a page of this address can ask."],
+  not_approved: [403, "Only the three approved requests can be sent, each as it was reviewed."],
   not_found: [404, "There is nothing here."],
   method_not_allowed: [405, "Use POST."],
+  out_of_order: [409, "This is not the next approved request, or it was already sent."],
+  stopped: [409, "The rehearsal has stopped. Nothing more is sent."],
   too_large: [413, "The request is too large."],
   json_required: [415, "Send one Content-Type, application/json."],
   misdirected: [421, "Use localhost or 127.0.0.1 with a valid port."],

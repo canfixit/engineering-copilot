@@ -8,12 +8,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import type { Case, Project } from "../../src/api/client";
 import { accessible, type Answer, type Asked, base, Browser, check, is, LIST, out, report, sleep } from "./browser.ts";
+import { angle, choose, CONSENT, type How, openAt, operate, PANEL, says, status, text, usable, write } from "./panel.ts";
 
 const without = process.argv[5] === "without";
 const ROUTE = "/copilot/v1/interpret";
 const FIVE = "Set the angle of attack to 5 degrees.";
-const PANEL = "details.assistant";
-const CONSENT = "This text is public or synthetic";
 
 // --- The recorded workflow, next to the archived records ---
 
@@ -44,44 +43,6 @@ const COMPARE = `/?${new URLSearchParams({
 
 // --- What a person does ---
 
-const status = (browser: Browser) => browser.run((query) => document.querySelector(`${query} [role=status]`)?.textContent ?? "", PANEL);
-const text = (browser: Browser) => browser.run((query) => document.querySelector<HTMLElement>(query)?.innerText ?? "", PANEL);
-const usable = (browser: Browser) => browser.run(() => [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Use in proposal"));
-const angle = (browser: Browser) => browser.run(() => document.querySelector<HTMLSelectElement>("form[aria-label='New proposal'] select")?.selectedOptions[0]?.text);
-const says = (browser: Browser, ...wanted: string[]) => browser.until(`the assistant to say ${wanted.join(" | ")}`, (query, texts) => {
-  const found = document.querySelector(`${query} [role=status]`)?.textContent ?? "";
-  return texts.every((one) => found.includes(one));
-}, PANEL, wanted);
-
-type How = "pointer" | "keyboard";
-async function operate(browser: Browser, how: How, name: string, key: "Enter" | " " | null = "Enter"): Promise<void> {
-  if (how === "pointer") { await browser.click(name, PANEL); return; }
-  await browser.tab(name, PANEL);
-  if (key) await browser.press(key);
-}
-async function openAt(browser: Browser, address: string, how: How): Promise<void> {
-  await browser.open(address);
-  await browser.until("every record", (query) => document.querySelector(query) !== null && document.querySelector("main .loading") === null, PANEL);
-  const name = await browser.run((query) => (document.querySelector<HTMLElement>(`${query} summary`)?.innerText ?? "").replace("(optional)", "").replace(/\s+/g, " ").trim(), PANEL);
-  check(`${how}: offline until a person chooses otherwise: ${name}`, name.endsWith("Offline · advisory"), name);
-  await operate(browser, how, name);
-  await browser.until("the open assistant", (query) => document.querySelector(`${query} textarea`) !== null, PANEL);
-}
-async function choose(browser: Browser, how: How, name: "OpenAI assistant" | "Offline assistant"): Promise<void> {
-  if (how === "pointer") await browser.click(name, PANEL);
-  else {
-    // The Tab key reaches the chosen one of a group, and an arrow key the other.
-    await browser.tab(name === "OpenAI assistant" ? "Offline assistant" : "OpenAI assistant", PANEL);
-    await browser.press(name === "OpenAI assistant" ? "ArrowDown" : "ArrowUp");
-  }
-  await browser.until(`the ${name}`, (query, wanted) =>
-    document.querySelector(`${query} summary`)?.textContent.includes(wanted) === true, PANEL, `${name.split(" ")[0] ?? ""} · advisory`);
-}
-async function write(browser: Browser, how: How, words: string): Promise<void> {
-  await operate(browser, how, "Clear");
-  await operate(browser, how, "Request for the assistant", null);
-  await browser.send("Input.insertText", { text: words });
-}
 /** Everything up to the click that sends it. Returns what the page says it would send. */
 async function preview(browser: Browser, how: How, words: string): Promise<string> {
   await write(browser, how, words);

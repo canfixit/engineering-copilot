@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # The opt-in gateway of docs/adr/0005-responses-gateway.md, on top of compose.web.yaml.
 # Use scripts/copilot.sh. No other script reads this file, and both services have a
-# profile, so neither starts by itself.
+# profile, so neither starts by itself. Neither has a way out: docs/adr/0006-rehearsal-sender.md took away
+# that of the live one, which stays unused until its credential and its destination are decided.
 
 x-gateway: &gateway
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   init: true
+  dns: [127.0.0.1]  # Names of containers are still found. For any other there is nobody to ask.
   mem_limit: 128m
   memswap_limit: 128m
   cpus: 0.5
@@ -26,7 +28,7 @@ x-gateway: &gateway
   restart: "no"
 
 services:
-  # Asks the real provider, but only if COPILOT_LIVE is "yes". The credential is a file of the
+  # Would ask the real provider if COPILOT_LIVE were "yes" and it had a way there. The credential is a file of the
   # person who starts it, so the container runs as that person to read a file with mode 0600.
   copilot:
     <<: *gateway
@@ -43,7 +45,7 @@ services:
         read_only: true
         # Docker would make a missing file, as a directory of root.
         bind: {create_host_path: false}
-    networks: [copilot, copilot-egress]
+    networks: [copilot]
 
   # Made-up answers, for browser checks. It has no credential and no way out.
   copilot-fake:
@@ -61,8 +63,7 @@ services:
     networks: [copilot]
 
 networks:
-  # Only the proxies and the gateway. The API and PostgreSQL are not on it.
+  # Only the proxies and the gateway. The API and PostgreSQL are not on it, and this computer has no address on it.
   copilot:
     internal: true
-  # Only the live gateway, for its requests to the provider.
-  copilot-egress: {}
+    driver_opts: {com.docker.network.bridge.gateway_mode_ipv4: isolated}

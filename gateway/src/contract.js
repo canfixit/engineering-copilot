@@ -2,6 +2,8 @@
 // Version 1 of the provider contract in frontend/src/copilot/contract.ts, and the limits of
 // docs/adr/0005-responses-gateway.md. Tests compare both with the workbench's own.
 
+import { PLAN } from "./plan.js";
+
 export const ROUTE = "/copilot/v1/interpret";
 export const FIELDS = ["angle_of_attack", "freestream_velocity", "density", "kinematic_viscosity", "chord", "span", "mesh"];
 export const INTENTS = ["suggest", "clarify", "refuse", "explain"];
@@ -47,7 +49,7 @@ export function decoded(json) {
 }
 
 /** Whether this is an object with exactly these keys. */
-const has = (value, keys) => typeof value === "object" && value !== null && !Array.isArray(value) &&
+export const has = (value, keys) => typeof value === "object" && value !== null && !Array.isArray(value) &&
   Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 
 /** The text of a request, or undefined if it is not one that the workbench would send. */
@@ -57,6 +59,13 @@ export function textOf(body) {
   const { text } = request;
   return typeof text === "string" && text.trim() !== "" && Buffer.byteLength(text) <= LIMITS.text &&
     !text.includes("\0") && text.isWellFormed() ? text : undefined;
+}
+
+/** The approved request of a rehearsal, null if this is not one, or undefined if it does not even look like it. */
+export function approvedIn(body) {
+  const request = decoded(body);
+  if (!has(request, ["version", "text", "step", "sha256"]) || request.version !== 1) return undefined;
+  return PLAN.find(({ step, text, sha256 }) => step === request.step && text === request.text && sha256 === request.sha256) ?? null;
 }
 
 /**

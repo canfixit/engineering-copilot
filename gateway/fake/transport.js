@@ -20,7 +20,7 @@ export const ANSWERS = {
   "Explain the comparison": envelope("explain", { topic: "comparison" }),
 };
 
-const text = (value) => ({ type: "output_text", text: value, annotations: [], logprobs: [] });
+export const text = (value) => ({ type: "output_text", text: value, annotations: [], logprobs: [] });
 const VALID = text(JSON.stringify(envelope("refuse", { reason: "unsupported" })));
 const FAULTS = {
   "fake slow": async (signal) => { await sleep(3000, undefined, { signal }); return completed(VALID); },
@@ -31,7 +31,7 @@ const FAULTS = {
   // An exact envelope that is wrong about these words. Only the page can know.
   "fake forged": () => completed(text(JSON.stringify(suggest({ angle_of_attack: { start: 0, end: 4 } })))),
 };
-const completed = (part) => ({
+export const completed = (part) => ({
   object: "response", status: "completed", error: null, incomplete_details: null, model: "gpt-5.4-mini",
   output: [{ type: "message", role: "assistant", status: "completed", content: [part] }],
 });

@@ -3,6 +3,8 @@
 **Not approved, and not done.** This is a plan for Haibin to approve or change. No request has been sent to
 OpenAI. [ADR 0005](adr/0005-responses-gateway.md#before-live-use) lists the decisions that come first:
 consent, retention, a hard spending limit at the provider and an independent control of the destination.
+Since [ADR 0006](adr/0006-rehearsal-sender.md) the gateway has no way out, and `scripts/copilot.sh live` starts nothing. A
+sender has to be given the credential and the way first, which is [not decided](adr/0006-rehearsal-sender.md#before-live-use).
 
 ## Rehearse it with made-up answers
 
@@ -17,11 +19,13 @@ scripts/copilot.sh fake                            # prints the address
 has to be marked **Synthetic answer**. `scripts/test-browser.sh assistant` checks the same without your
 installation.
 
+The three requests below are also rehearsed as they would be sent, by `scripts/test-gateway.sh rehearsal` and
+`scripts/test-browser.sh isolated`: with a preview and a confirmation each, a sender of their own, TLS and a ledger, but to a
+stand-in and with a made-up credential. There they are chosen as **OpenAI rehearsal**.
+
 ## The live test, after approval only
 
-```bash
-COPILOT_LIVE=yes scripts/copilot.sh live           # prints the address
-```
+No command does this now. What follows is what a person would do once there is one.
 
 Send each of these once, in this order. Stop at the first surprise, and do not repeat a request that failed.
 

@@ -10,7 +10,17 @@ EXPOSE 8090
 # Without the option, a signal would open Node's debugger.
 ENTRYPOINT ["node", "--disable-sigusr1", "src/main.js"]
 
-# Made-up answers. The other image has none of them.
+# Made-up answers. The other images have none of them.
 FROM runtime AS fake
 COPY fake ./fake
 ENTRYPOINT ["node", "--disable-sigusr1", "fake/main.js"]
+
+# The two other parts of docs/adr/0006-rehearsal-sender.md. Only compose.rehearsal.yaml uses them.
+FROM runtime AS sender
+COPY sender ./sender
+EXPOSE 8091
+ENTRYPOINT ["node", "--disable-sigusr1", "sender/main.js"]
+
+FROM fake AS provider
+EXPOSE 443
+ENTRYPOINT ["node", "--disable-sigusr1", "fake/provider.js"]

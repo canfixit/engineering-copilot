@@ -25,7 +25,10 @@ From [ADR 0005](adr/0005-responses-gateway.md) and its use in the page, 29 Decem
   evaluation, so that its result means something.
 - **A reasoning item is refused**, as ADR 0003 says about extra items. With effort `none` there should be
   none. If a live answer has one, every request fails, and the rule needs a decision.
-- **The count of attempts is lost with a restart.** The spending limit at the provider has to hold.
+- **The count of attempts is lost with a restart** in the gateway of ADR 0005. The ledger of a rehearsal is not.
+- **`src/main.js` can still open the credential and ask OpenAI itself.** It has no network for it since
+  [ADR 0006](adr/0006-rehearsal-sender.md). Remove that path when the sender gets the credential.
+- **OpenAI rehearsal can be chosen where nothing answers it**, because the page cannot ask what runs.
 - **`scripts/web.sh up` and `scripts/copilot.sh` share a project.** The first takes the workbench off the
   gateway's network and leaves the gateway running. `scripts/copilot.sh stop` removes it.
 - **`AGENTS.md` and `docs/roadmap.md` say that there is no AI**, and `AGENTS.md` does not list the gateway as an

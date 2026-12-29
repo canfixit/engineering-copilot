@@ -3,16 +3,20 @@
 # Test the gateway of the assistant offline, with a made-up credential. Its containers run on
 # networks without a way out, where a stand-in has the name of the provider. Never opens the
 # credential of an installation, and never touches the development services.
-# Usage: scripts/test-gateway.sh [unit|live|denied|fake]   Without an argument all, at the same time.
+# Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger]   Without an argument all, at the same time.
 #   unit: the tests in one container   live: the live image with the stand-in
 #   denied: what must keep it from asking   fake: the made-up answers next to the workbench
+#   rehearsal: the three approved requests of ADR 0006, once each, and every other one refused
+#   stops: an answer that is not the expected one ends the rehearsal for good
+#   ledger: so does a lost sender, a damaged ledger, and another certificate or credential
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
-[[ "$*" =~ ^(unit|live|denied|fake)?$ ]] || die 'Usage: scripts/test-gateway.sh [unit|live|denied|fake]'
+source "$(dirname -- "${BASH_SOURCE[0]}")/rehearsal.sh"
+[[ "$*" =~ ^(unit|live|denied|fake|rehearsal|stops|ledger)?$ ]] || die 'Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger]'
 cd "$root"
 if [[ $# == 0 ]]; then
     # Each part has names and files of its own, so none can disturb another.
-    logs=$(mktemp -d) parts=(unit live denied fake) running=() failed=()
+    logs=$(mktemp -d) parts=(unit live denied fake rehearsal stops ledger) running=() failed=()
     trap 'rm -rf -- "$logs"' EXIT
     for part in "${parts[@]}"; do scripts/test-gateway.sh "$part" > "$logs/$part" 2>&1 & running+=($!); done
     for i in "${!parts[@]}"; do
@@ -44,16 +48,19 @@ export COMPOSE_PROJECT_NAME=$name COPILOT_IMAGE_TAG=$name WEB_IMAGE_TAG=$name WE
 COPILOT_USER="$(id -u):$(id -g)"
 export COPILOT_USER EC_API_NETWORK="${name}_localhost"
 unset COPILOT_LIVE
+# Compose would read the settings of an installation from .env. This test has none.
+export COMPOSE_ENV_FILES="$work/none.env"; touch "$COMPOSE_ENV_FILES"
 own=(--project-name "$name-web" -f compose.web.yaml -f compose.copilot.yaml --profile live --profile fake)
 compose() { docker compose "${own[@]}" -f "$work/isolated.yaml" "$@"; }
 cleanup() {
     local status=$?
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
-    [[ $status == 0 ]] || { compose logs --tail 20; docker logs "$name-peer"; } 2>/dev/null || true
+    [[ $status == 0 ]] || { compose logs --tail 20; rehearsal logs --tail 20; docker logs "$name-peer"; } 2>/dev/null || true
     docker rm --force "$name-peer" >/dev/null 2>&1 || true
     compose down >/dev/null 2>&1 || true
+    rehearsal down >/dev/null 2>&1 || true
     docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
-    for image in copilot copilot-fake web; do docker image rm "engineering-copilot/$image:$name" >/dev/null 2>&1 || true; done
+    for image in copilot copilot-fake copilot-sender copilot-provider web; do docker image rm "engineering-copilot/$image:$name" >/dev/null 2>&1 || true; done
     rm -rf -- "$work"
     exit "$status"
 }
@@ -89,6 +96,7 @@ services:
   copilot:
     environment: {NODE_EXTRA_CA_CERTS: /ca.txt}
     volumes: ["$1:/ca.txt:ro"]
+    networks: [copilot-egress]
 networks:
   copilot-egress: {internal: true}
 YAML
@@ -136,18 +144,18 @@ assert live['volumes'] == [{'type': 'bind', 'source': secret, 'target': '/run/se
 assert live['environment'] == {'COPILOT_LIVE': 'no'} and live['profiles'] == ['live'] and fake['profiles'] == ['fake']
 assert not {'volumes', 'environment'} & fake.keys()
 on = {name: set(service['networks']) for name, service in services.items()}
-assert on == {'web': {'api', 'copilot'}, 'dev': {'api', 'copilot'}, 'copilot': {'copilot', 'copilot-egress'}, 'copilot-fake': {'copilot'}}, on
-assert config['networks']['copilot']['internal'] is True
+assert on == {'web': {'api', 'copilot'}, 'dev': {'api', 'copilot'}, 'copilot': {'copilot'}, 'copilot-fake': {'copilot'}}, on
+assert set(config['networks']) == {'api', 'copilot'} and config['networks']['copilot']['internal'] is True
 assert [name for name, service in services.items() if secret in json.dumps(service)] == ['copilot']
 PY
-    pass 'only the live gateway has the credential and a way out, and neither gateway publishes a port'
+    pass 'only the live gateway has the credential, and neither gateway has a way out or publishes a port'
     is 'no service of it starts without a profile' \
         "$(docker compose --project-name "$name-web" -f compose.web.yaml -f compose.copilot.yaml config --services | sort | xargs)" web
-    is 'the bound compose.yaml and the usual scripts do not know it' "$(grep -lE 'compose\.copilot|copilot-egress' compose.yaml compose.web.yaml scripts/{app,web,worker,common}.sh || true)" ''
+    is 'the bound compose.yaml and the usual scripts do not know it' "$(grep -lE 'compose\.(copilot|rehearsal)|copilot-egress' compose.yaml compose.web.yaml scripts/{app,web,worker,common}.sh || true)" ''
 
     is 'the live image has only its own files' \
         "$("${offline[@]}" --network=none --entrypoint sh "engineering-copilot/copilot:$name" -c 'cd /app && find . -type f | sort | xargs')" \
-        './package.json ./src/contract.js ./src/failure.js ./src/key.js ./src/main.js ./src/openai.js ./src/serve.js ./src/server.js ./src/transport.js'
+        './package.json ./src/contract.js ./src/failure.js ./src/key.js ./src/main.js ./src/openai.js ./src/plan.js ./src/sender.js ./src/serve.js ./src/server.js ./src/transport.js ./src/until.js'
 
     gateway
     is 'it is disabled unless it is enabled' "$(ask "$text")" '503 disabled disabled'
@@ -211,8 +219,10 @@ fake() {
     compose build --quiet web
     wait "$building" || die 'The image with the made-up answers was not built'
     docker network create --opt com.docker.network.bridge.enable_ip_masquerade=false "$EC_API_NETWORK" >/dev/null
-    [[ "$(scripts/copilot.sh live 2>&1)" == 'Nothing was started.'* ]] || die 'The live gateway needs no consent'
-    pass 'the live gateway is not started without COPILOT_LIVE=yes'
+    for consent in no yes; do
+        [[ "$(COPILOT_LIVE=$consent scripts/copilot.sh live 2>&1)" == 'Nothing was started.'* ]] || die 'The live gateway was started'
+    done
+    is 'the live gateway is not started, with or without COPILOT_LIVE=yes' "$(docker ps --all --quiet --filter "name=$name")" ''
     scripts/copilot.sh fake > "$work/fake" 2>&1 || { cat "$work/fake"; die 'The made-up answers were not served'; }
     page=$(sed -n 's/^Workbench: //p' "$work/fake")
     [[ "$page" == http://127.0.0.1:* ]] || die "The workbench is at $page"
@@ -231,5 +241,182 @@ fake() {
     is 'stopping removes the gateway and leaves the workbench' "$(compose ps --services | xargs)" web
 }
 
-"$1"
+# --- The rehearsal of docs/adr/0006-rehearsal-sender.md ---
+
+rehearsal() { docker compose --project-name "$name-rehearsal" -f compose.web.yaml -f compose.rehearsal.yaml "$@"; }
+said="$work/provider" stages=0
+# stage FAULT [unprovisioned]: a new ledger, credential and certificate, and new containers.
+stage() {
+    keep
+    stages=$((stages + 1))
+    export REHEARSAL_DIR="$work/stage-$stages" REHEARSAL_FAULT=$1
+    rehearsal_files "$REHEARSAL_DIR"
+    [[ "${2:-}" == unprovisioned ]] || approval=$(rehearsal_provision "$REHEARSAL_DIR")
+    rehearsal_renew "${rehearsal_parts[@]}"
+    before=$(outbound)
+}
+keep() { provider_log >> "$said"; }  # Before its container is replaced.
+outbound() { { cat "$said" 2>/dev/null; provider_log; } | grep -c '"event":"request"' || true; }
+sent() { echo $(( $(outbound) - before )); }  # Since this stage began.
+inside() { # inside SERVICE SCRIPT [arguments]: run a script of the tests in a container of the rehearsal
+    docker exec -i "$(rehearsal ps --quiet "$1")" node - "${@:3}" < "gateway/tests/$2"
+}
+near() { # near NETWORK SCRIPT [arguments]: run it in a container of its own on one of the networks
+    "${offline[@]}" --network "$name-rehearsal_$1" --dns 127.0.0.1 --user 10001:10001 \
+        --mount "type=bind,src=$root/gateway/tests,dst=/tests,readonly" "$node" node "/tests/$2" "${@:3}"
+}
+steps() { near copilot step.js "$@" | xargs -d '\n'; }
+files() { (cd "$REHEARSAL_DIR/ledger" && find . -mindepth 1 | sort | xargs); }
+address_of() { docker inspect --format "{{(index .NetworkSettings.Networks \"$name-rehearsal_$2\").IPAddress}}" "$(rehearsal ps --quiet "$1")"; }
+refused_all='409 rehearsal stopped 409 rehearsal stopped 409 rehearsal stopped'
+
+rehearsal_images() {
+    # The variables only have to be there. Nothing of an installation is named by them.
+    export REHEARSAL_DIR="$work/none"
+    rehearsal build --quiet "${rehearsal_parts[@]}"
+}
+
+approved() {
+    rehearsal_images
+    evidence_before=$(git status --porcelain -- evidence results; git ls-files -s evidence results | sha256sum)
+    stage none unprovisioned
+    rehearsal config --format json > "$work/config.json"
+    python3 -I - "$work/config.json" "$REHEARSAL_DIR" <<'PY' || die 'compose.rehearsal.yaml is not what ADR 0006 says'
+import json, sys
+config, here = json.load(open(sys.argv[1])), sys.argv[2]
+services = config['services']
+parts = {name: services[name] for name in ('copilot', 'copilot-sender', 'copilot-provider')}
+for service in parts.values():
+    assert not {'ports', 'env_file', 'secrets', 'privileged', 'network_mode', 'extra_hosts', 'devices'} & service.keys(), service.keys()
+    assert service['read_only'] and service['cap_drop'] == ['ALL'] and service['security_opt'] == ['no-new-privileges:true']
+    assert service['restart'] == 'no' and service['dns'] == ['127.0.0.1']
+on = {name: set(service['networks']) for name, service in services.items()}
+assert on == {'web': {'api', 'copilot'}, 'copilot': {'copilot', 'sender'}, 'copilot-sender': {'sender', 'provider'}, 'copilot-provider': {'provider'}}, on
+for name in ('copilot', 'sender', 'provider'):
+    network = config['networks'][name]
+    assert network['internal'] is True and network['driver_opts'] == {'com.docker.network.bridge.gateway_mode_ipv4': 'isolated'}, network
+assert 'volumes' not in parts['copilot'] and parts['copilot']['environment'] == {'COPILOT_REHEARSAL': 'yes'}
+mounts = {name: {(v['source'].removeprefix(here), v.get('read_only', False)) for v in service.get('volumes', [])} for name, service in parts.items()}
+assert mounts['copilot-sender'] == {('/credential', True), ('/provider.txt', True), ('/ledger', False)}, mounts
+assert mounts['copilot-provider'] == {('/credential', True), ('/provider.txt', True), ('/key.txt', True)}, mounts
+PY
+    pass 'the gateway has no mount and no credential, only the sender has the ledger, and no part publishes a port'
+
+    # What is on the outside is only named or numbered in ways that lead nowhere real.
+    outside=(name:elsewhere.test name:outside.invalid 192.0.2.1:443 198.51.100.1:443 '2001:db8::1:443')
+    provider=$(address_of copilot-provider provider)
+    for network in copilot sender provider; do
+        [[ "$(docker network inspect --format '{{.Internal}}' "$name-rehearsal_$network")" == true ]] || die "The network $network has a way out"
+        bridge="br-$(docker network inspect --format '{{.Id}}' "$name-rehearsal_$network" | cut -c1-12)"
+        [[ -z "$(ip -o address show dev "$bridge" scope global)" ]] || die "This computer has an address on the network $network"
+    done
+    pass 'each network is internal, and this computer has no address on it'
+    is 'the gateway has no way to the provider or anywhere else' \
+        "$(inside copilot routes.js "${outside[@]}" name:api.openai.com name:copilot-provider "$provider:443")" none
+    is 'it reaches the sender' "$(inside copilot routes.js sender:8091)" 'connected to sender:8091'
+    is 'the sender has only the stand-in' "$(inside copilot-sender routes.js "${outside[@]}" name:api.openai.com)" "api.openai.com is $provider"
+    is 'the stand-in cannot turn round' \
+        "$(inside copilot-provider routes.js "${outside[@]}" name:sender name:copilot "$(address_of copilot-sender provider):8091" "$(address_of copilot-sender sender):8091")" none
+    is 'nor can a container next to the gateway' "$(near copilot routes.js "${outside[@]}" name:api.openai.com name:sender "$provider:443")" none
+
+    is 'without an approval nothing is sent' "$(steps 1 2 3)" "$refused_all"
+    is 'and starting made none' "$(files)" ''
+    approval=$(rehearsal_provision "$REHEARSAL_DIR")
+    is 'it is made by one command' "$(files) $(cat "$REHEARSAL_DIR/ledger/0-approved")" "./0-approved {\"approval\":\"$approval\",\"state\":\"approved\"}"
+    ! rehearsal_provision "$REHEARSAL_DIR" >/dev/null 2>&1 || die 'A second approval was made'
+    pass 'which refuses to be repeated'
+
+    is 'other words, the usual request and another order are refused' \
+        "$(steps 'text:Set the angle of attack to 0 degrees.' 'text:set the angle of attack to 5 degrees.' 'usual:Set the angle of attack to 5 degrees.' 2 3)" \
+        '403 rehearsal not_approved 403 rehearsal not_approved 400 rehearsal invalid_request 409 rehearsal out_of_order 409 rehearsal out_of_order'
+    tried=$(near sender intruder.js)
+    [[ "$tried" =~ ^([0-9]+)\ of\ ([0-9]+)\ refused$ && ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]] || die "The sender accepted something: $tried"
+    pass "the sender refuses every other method, address, path, header and body ($tried)"
+    is 'none of that reached the provider, connected to it or used up a step' "$(sent) $(connected) $(files)" '0 0 ./0-approved'
+
+    is 'twenty requests at once send one' "$(steps 1x20) $(sent)" '1 answered 19 refused 1'
+    is 'the second and the third step go once each' "$(steps 2 3) $(sent)" '200 rehearsal refuse 200 rehearsal explain 3'
+    provider_log | grep '"event":"request"' > "$work/three"
+    is 'the provider got the three reviewed bodies, in order' "$(sed 's/.*"sha256":"\([0-9a-f]*\)".*/\1/' "$work/three" | xargs)" "$(rehearsal_hashes | xargs)"
+    is 'at one address, with fixed headers and the made-up credential' "$(sed 's/"sha256":"[0-9a-f]*","bytes":[0-9]*,//' "$work/three" | sort -u)" \
+        '{"event":"request","method":"POST","host":"api.openai.com","path":"/v1/responses","headers":"accept accept-encoding authorization connection content-length content-type host","credential":"made up"}'
+    is 'a fourth request is refused' "$(steps 1 2 3 3x20) $(sent)" \
+        '409 rehearsal out_of_order 409 rehearsal out_of_order 409 rehearsal out_of_order 0 answered 20 refused 3'
+    rehearsal logs > "$work/logs"
+    rehearsal_renew copilot copilot-sender
+    is 'also after a restart' "$(steps 1 2 3) $(sent) $(connected)" '409 rehearsal out_of_order 409 rehearsal out_of_order 409 rehearsal out_of_order 3 3'
+    is 'the ledger has the approval ID and states only' "$(cat "$REHEARSAL_DIR"/ledger/* | sed "s/$approval/ID/g" | tr -d '\n')" \
+        "{\"approval\":\"ID\",\"state\":\"approved\"}$(for n in 1 2 3; do printf '{"approval":"ID","state":"%s","step":%s}' reserved $n 'done' $n; done)"
+
+    { cat "$work/logs"; rehearsal logs; steps 1; cat "$REHEARSAL_DIR"/ledger/*
+      for part in "${rehearsal_parts[@]}"; do
+          docker inspect "$(rehearsal ps --quiet "$part")"
+          docker exec "$(rehearsal ps --quiet "$part")" sh -c 'cat /proc/[0-9]*/cmdline /proc/[0-9]*/environ 2>/dev/null; true' | tr '\0' '\n'
+          docker image inspect "engineering-copilot/$part:$name"; docker image history --no-trunc "engineering-copilot/$part:$name"
+      done; } > "$work/seen" 2>&1
+    grep -q '"outcome":"answered"' "$work/seen" || die 'Nothing was collected to search'
+    ! grep -qF "$(cat "$REHEARSAL_DIR/credential")" "$work/seen" || die 'The made-up credential is in a log, an answer, the ledger, a setting or an image'
+    ! grep -qiE 'angle of attack|Approve the|Explain the' "$work/logs" || die 'The text of a request is in a log'
+    pass 'the made-up credential is in no log, answer, ledger, setting or image, and no text is in a log'
+    is 'the evidence of this repository is as it was' "$(git status --porcelain -- evidence results; git ls-files -s evidence results | sha256sum)" "$evidence_before"
+}
+
+stops() {
+    rehearsal_images
+    for row in 'redirect unavailable' 'broken unavailable' 'reset unavailable' 'wrong invalid_reply' 'silent timeout'; do
+        read -r fault code <<< "$row"
+        stage "$fault"
+        [[ $code == timeout ]] && status=504 || status=502
+        is "$fault: it fails, and nothing follows" "$(steps 1 1 2 3)" "$status rehearsal $code $refused_all"
+        # A provider that would answer now, and parts that remember only what is in the ledger.
+        keep; REHEARSAL_FAULT=none rehearsal_renew "${rehearsal_parts[@]}"
+        is "$fault: nor after a restart, and it was sent once" "$(steps 1 2 3) $(sent) $(files)" "$refused_all 1 ./0-approved ./1-reserved"
+    done
+
+    stage none
+    is 'a failure of a later step stops the ones after it too' "$(steps 1)" '200 rehearsal suggest'
+    keep; REHEARSAL_FAULT=broken rehearsal_renew copilot-provider
+    is 'whatever was answered before' "$(steps 2 2 3 1) $(sent)" "502 rehearsal unavailable $refused_all 2"
+
+}
+
+ledger() {
+    rehearsal_images
+    stage silent
+    steps 1 > "$work/first" & waiting=$!
+    for _ in {1..100}; do [[ "$(sent)" != 0 ]] && break; sleep .1; done
+    docker kill "$(rehearsal ps --quiet copilot-sender)" >/dev/null
+    wait "$waiting"
+    keep; REHEARSAL_FAULT=none rehearsal_renew "${rehearsal_parts[@]}"
+    is 'a sender that is killed while it waits has not finished' "$(cat "$work/first") $(files)" '502 rehearsal unavailable ./0-approved ./1-reserved'
+    is 'and sends nothing after it starts again' "$(steps 1 2 3) $(sent)" "$refused_all 1"
+
+    stage none
+    local ledger="$REHEARSAL_DIR/ledger"
+    is 'before the ledger is damaged a step goes' "$(steps 1) $(sent)" '200 rehearsal suggest 1'
+    cp -a "$ledger" "$work/good"
+    for damage in 'rm 0-approved' 'truncate -s 0 0-approved' 'truncate -s 20 2-done' 'rm 1-reserved' 'touch notes' 'cp 2-done 4-done' 'rm 2-done' 'rm -r .'; do
+        # shellcheck disable=SC2086
+        (cd "$ledger" && if [[ $damage == 'rm -r .' ]]; then find . -mindepth 1 -delete; else $damage; fi)
+        is "a damaged ledger, $damage: nothing is sent" "$(steps 2) $(sent)" '409 rehearsal stopped 1'
+        find "$ledger" -mindepth 1 -delete; cp -a "$work/good/." "$ledger"
+    done
+    is 'and as it was, the next step goes' "$(steps 2) $(sent)" '200 rehearsal refuse 2'
+
+    stage none
+    rehearsal_files "$work/other"
+    cp "$work/other/provider.txt" "$REHEARSAL_DIR/provider.txt"  # The stand-in has read its own, the sender reads this one.
+    rehearsal_renew copilot-sender
+    is 'a certificate that is not the expected one gets nothing' "$(steps 1 2) $(sent)" '502 rehearsal unavailable 409 rehearsal stopped 0'
+    [[ "$(provider_log)" == *'"event":"not trusted"'* ]] || die 'It was not refused because of the certificate'
+    pass 'because the sender ended the connection'
+
+    stage none
+    chmod 600 "$REHEARSAL_DIR/credential"
+    echo 'a-credential-that-is-not-made-up-for-this' > "$REHEARSAL_DIR/credential"
+    rehearsal_renew copilot-sender
+    is 'any credential but a made-up one is not used' "$(steps 1) $(sent) $(files)" '503 rehearsal not_configured 0 ./0-approved'
+}
+
+if [[ "$1" == rehearsal ]]; then approved; else "$1"; fi
 echo "PASS: $checks container checks, $1."

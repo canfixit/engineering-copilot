@@ -65,7 +65,8 @@ chord {"start":29,"end":32}. "Set the angle to 5" is clarify, unit, angle_of_att
 const bound = Buffer.byteLength(INSTRUCTIONS) + Buffer.byteLength(JSON.stringify(FORMAT)) + LIMITS.text + RESERVE;
 if (bound > INPUT_TOKENS) throw new Error(`The input can have ${bound} tokens, and ${INPUT_TOKENS} is the limit`);
 
-function requestFor(text, key) {
+/** The only request that is ever made of a text: address, method, headers and body. */
+export function requestFor(text, key) {
   const body = JSON.stringify({
     model: MODEL, instructions: INSTRUCTIONS, input: text, text: { format: FORMAT },
     reasoning: { effort: "none" }, max_output_tokens: OUTPUT_TOKENS,
@@ -110,16 +111,17 @@ function answerIn(response) {
   return part.text;
 }
 
-/**
- * Asks once. `transport` sends one request and gives `{ status, headers, body }`, the body in parts.
- * What it answers is never passed on, except the status, which is for the log. What it throws ends
- * in the server, as "unavailable".
- */
-export const provider = (transport, key) => async (text, signal) => {
-  const { status, headers, body } = await transport(requestFor(text, key), signal);
+/** The envelope in what a transport gives. Of anything else only the status is kept, which is for the log. */
+export async function envelopeIn({ status, headers, body }, text) {
   if (status !== 200) throw new Failure("unavailable", status);
   if (!/^application\/json(?:\s*;|$)/i.test(headers["content-type"] ?? "") || headers["content-encoding"]) throw new Failure("invalid_reply");
   const envelope = envelopeOf(answerIn(decoded(await read(body))), text);
   if (!envelope) throw new Failure("invalid_reply");
   return envelope;
-};
+}
+
+/**
+ * Asks once. `transport` sends one request and gives `{ status, headers, body }`, the body in parts.
+ * What it answers is never passed on. What it throws ends in the server, as "unavailable".
+ */
+export const provider = (transport, key) => async (text, signal) => envelopeIn(await transport(requestFor(text, key), signal), text);

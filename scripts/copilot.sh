@@ -2,12 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Run the opt-in gateway of the assistant next to the workbench. Usage: scripts/copilot.sh <command>
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-usage='Usage: scripts/copilot.sh build|fake|live|status|logs|stop
+usage='Usage: scripts/copilot.sh build|fake|status|logs|stop
 
   build   Build both gateway images. Needs the network.
   fake    Serve the workbench with made-up answers. No credential, no way out.
-  live    Serve it with the real provider. Needs COPILOT_LIVE=yes, and a credential in
-          ~/.config/engineering-copilot/openai_api_key that only you can read. Costs money.
   status  Show the services
   logs    Follow the log of the gateway
   stop    Remove the gateway. scripts/web.sh up then takes the workbench off its network.'
@@ -30,11 +28,7 @@ up() { # up SERVICE: the workbench with this one gateway
 case "$1" in
     build) compose build copilot copilot-fake;;
     fake) up copilot-fake; echo 'The answers of the assistant are SYNTHETIC.';;
-    live)
-        [[ "${COPILOT_LIVE:-}" == yes ]] ||
-            die 'Nothing was started. What is written to the assistant would go to OpenAI and cost money. See docs/adr/0005-responses-gateway.md, then set COPILOT_LIVE=yes.'
-        [[ "$(id -u)" != 0 ]] || die 'Do not run this as root.'
-        up copilot;;
+    live) die 'Nothing was started. The gateway has no way out, and live use is not approved. See docs/adr/0006-rehearsal-sender.md#before-live-use.';;
     status) compose ps;;
     logs) compose logs --follow --tail 100 copilot copilot-fake;;
     stop) remove;;

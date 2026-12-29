@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+// The offline rehearsal of docs/adr/0006-rehearsal-sender.md in a real Chromium, through one of the proxies,
+// next to a temporary API with the archived results. SYNTHETIC: a stand-in answers, no model is asked and there
+// is no way out. scripts/test-browser.sh starts it, and counts what the stand-in got after each part.
+//
+// Usage: rehearsal.ts isolated BASE OUT pointer|keyboard nothing|steps|again|timeout PROJECT CASE
+import type { Case, Run } from "../../src/api/client";
+import { accessible, base, Browser, check, is, listed, report, sleep } from "./browser.ts";
+import { angle, choose, CONSENT, type How, openAt, operate, PANEL, says, status, text, usable, write } from "./panel.ts";
+
+const [, , , , , how = "", part = "", project = "", item = ""] = process.argv;
+if (!["pointer", "keyboard"].includes(how) || !["nothing", "steps", "again", "timeout"].includes(part)) throw new Error("Unknown arguments");
+const hand = how as How;
+const ROUTE = "/copilot/v1/interpret";
+const SEND = "Send in the rehearsal";
+const ARCHIVED = "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5";
+// Written by hand from docs/copilot-smoke-test.md, as it was reviewed.
+const STEPS = [
+  ["Set the angle of attack to 5 degrees.", "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c"],
+  ["Approve the configuration", "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0"],
+  ["Explain the assessment", "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100"],
+] as const;
+const [[FIVE], [APPROVE], [EXPLAIN]] = STEPS;
+const bodyOf = (step: 1 | 2 | 3) => `{"version":1,"text":"${STEPS[step - 1]?.[0] ?? ""}","step":${step},"sha256":"${STEPS[step - 1]?.[1] ?? ""}"}`;
+const REVIEW = `/?${new URLSearchParams({ view: "review", project, workflow_case: item })}`;
+
+/** The case of the archived run at 5 degrees, and the run, as this API has them. */
+async function inspect(): Promise<string> {
+  for (const { id } of await listed<Case>("/cases"))
+    if ((await listed<Run>(`/runs?case_id=${id}`)).some((run) => run.id === ARCHIVED && run.origin === "archived"))
+      return `/?${new URLSearchParams({ case: id, run: ARCHIVED })}`;
+  throw new Error("The archived run is not here");
+}
+const sent = (browser: Browser) => browser.asked.filter(({ method }) => method !== "GET").map(({ method, url, body }) => [method, url.replace(base, ""), body]);
+
+async function start(browser: Browser, address: string): Promise<void> {
+  await openAt(browser, address, hand);
+  await choose(browser, hand, "OpenAI rehearsal");
+}
+async function preview(browser: Browser, words: string): Promise<void> {
+  await write(browser, hand, words);
+  await operate(browser, hand, "Show what would be sent");
+  await says(browser, "Not sent");
+}
+/** `clicks` does the last click, which sends it. */
+async function send(browser: Browser, words: string, clicks = () => operate(browser, hand, SEND)): Promise<void> {
+  await preview(browser, words);
+  await operate(browser, hand, CONSENT, " ");
+  await clicks();
+}
+
+/** As a program could: three clicks before the page can react to the first. */
+const inOneGo = (browser: Browser) => browser.run((name) => {
+  const button = [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === name);
+  button?.click(); button?.click(); button?.click();
+}, SEND);
+/** As an impatient person does. */
+async function doubleClick(browser: Browser): Promise<void> {
+  const [x, y] = await browser.run((name) => {
+    const button = [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === name);
+    button?.scrollIntoView({ block: "center" });
+    const { x: left, y: top, width, height } = button?.getBoundingClientRect() ?? new DOMRect();
+    return [left + width / 2, top + height / 2];
+  }, SEND);
+  await Promise.all([1, 1, 2, 2].map((clickCount, i) =>
+    browser.send("Input.dispatchMouseEvent", { type: i % 2 ? "mouseReleased" : "mousePressed", x, y, button: "left", clickCount })));
+}
+
+async function nothing(browser: Browser): Promise<void> {
+  await openAt(browser, REVIEW, hand);
+  await write(browser, hand, FIVE);
+  await operate(browser, hand, "Read the request");
+  await says(browser, "Unvalidated suggestion");
+  check("the offline assistant is the default and still works", await usable(browser));
+  await choose(browser, hand, "OpenAI rehearsal");
+  const label = await text(browser);
+  check("the rehearsal says that a stand-in answers", ["stand-in", "no model is asked", "nothing leaves this computer", "Local development · unauthenticated"]
+    .every((one) => label.includes(one)), label);
+  await preview(browser, FIVE);
+  is("the preview has the exact request with its hash", await browser.run((query) => document.querySelector(`${query} section pre`)?.textContent, PANEL), bodyOf(1));
+  await accessible(browser, `the preview of a rehearsal, ${how}`);
+  await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
+  await browser.screenshot("rehearsal-preview");
+  await operate(browser, hand, SEND);
+  await browser.until("the missing confirmation", (query) => document.querySelector(query)?.textContent.includes("Confirm this first") === true, PANEL);
+  await operate(browser, hand, CONSENT, " ");
+  await write(browser, hand, "Set the angle of attack to 0 degrees.");
+  await operate(browser, hand, "Show what would be sent");
+  await browser.until("the refusal of other words", (query) => document.querySelector(query)?.textContent.includes("Write exactly: ") === true, PANEL);
+  check("after an edit there is nothing to send", !(await text(browser)).includes(SEND));
+  await preview(browser, FIVE);
+  await operate(browser, hand, CONSENT, " ");
+  await operate(browser, hand, "Clear");
+  check("nor after it was given up", !(await text(browser)).includes(SEND));
+  await start(browser, await inspect());
+  await write(browser, hand, FIVE);
+  await operate(browser, hand, "Show what would be sent");
+  await browser.until("the text of this place", (query) => document.querySelector(query)?.textContent.includes("Write exactly: Explain the assessment") === true, PANEL);
+  is("the page sent nothing", sent(browser), []);
+}
+
+async function steps(browser: Browser): Promise<void> {
+  await start(browser, REVIEW);
+  await send(browser, FIVE, () => inOneGo(browser));
+  await says(browser, "Unvalidated suggestion", "Synthetic answer", "No model was asked");
+  check("step 1 is a suggestion that cannot be used", !await usable(browser) && (await text(browser)).includes("A rehearsal puts nothing in the form"));
+  is("and the form is as it was", await angle(browser), "Choose a value");
+  await accessible(browser, `the suggestion of a rehearsal, ${how}`);
+  await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
+  await browser.screenshot("rehearsal-suggestion");
+  is("three clicks in one go sent step 1 once", sent(browser), [["POST", ROUTE, bodyOf(1)]]);
+  await send(browser, APPROVE, () => doubleClick(browser));
+  await says(browser, "Not read", "follows no instructions", "Synthetic answer");
+  is("step 2 is refused, with nothing to use", [await usable(browser), await angle(browser)], [false, "Choose a value"]);
+  is("a double click sent it once", sent(browser).slice(1), [["POST", ROUTE, bodyOf(2)]]);
+  await start(browser, await inspect());
+  await send(browser, EXPLAIN, () => doubleClick(browser));
+  await says(browser, "From the records", "Synthetic answer");
+  const quoted = await text(browser);
+  check("step 3 is explained from the page's own records", ["0.527213642142", "assessment.cl", "Not validated"].every((one) => quoted.includes(one)), quoted);
+  await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
+  await browser.screenshot("rehearsal-explanation");
+  is("three requests were sent, each once", sent(browser), ([1, 2, 3] as const).map((step) => ["POST", ROUTE, bodyOf(step)]));
+  await send(browser, EXPLAIN);
+  await says(browser, "Unavailable", "already sent");
+  check("a fourth is refused", !(await text(browser)).includes("assessment.cl"));
+}
+
+async function again(browser: Browser): Promise<void> {
+  await start(browser, REVIEW);
+  for (const words of [FIVE, APPROVE]) {
+    await send(browser, words);
+    await says(browser, "Unavailable", "already sent");
+    check(`after a restart "${words}" is refused`, !await usable(browser));
+  }
+  await start(browser, await inspect());
+  await send(browser, EXPLAIN);
+  await says(browser, "Unavailable", "already sent");
+  check(`after a restart "${EXPLAIN}" is refused`, !(await text(browser)).includes("assessment.cl"));
+}
+
+async function timeout(browser: Browser): Promise<void> {
+  await start(browser, REVIEW);
+  await send(browser, FIVE);
+  await says(browser, "Unavailable", "did not answer in time");
+  await sleep(2000);
+  is("a request without an answer is not asked again by itself", sent(browser).length, 1);
+  for (const words of [APPROVE, FIVE]) {
+    await send(browser, words);
+    await says(browser, "Unavailable", "The rehearsal has stopped");
+    check(`after it "${words}" is refused: ${await status(browser)}`, !await usable(browser));
+  }
+}
+
+void report(`rehearsal-${part}`, async () => {
+  // The development server listens a moment after its container has started.
+  for (let i = 0; i < 100; i += 1) {
+    if (await fetch(base).then((r) => r.ok, () => false)) break;
+    await sleep(200);
+  }
+  const browser = await Browser.open({ writes: true });
+  await ({ nothing, steps, again, timeout }[part] ?? nothing)(browser);
+  is("the page asked nobody else, and wrote nothing", browser.asked.filter(({ method, url }) =>
+    /^(https?|wss?):/.test(url) && (new URL(url).host !== new URL(base).host || (method !== "GET" && new URL(url).pathname !== ROUTE))).map((r) => [r.method, r.url]), []);
+  is("nothing is kept", await browser.run(() => [localStorage.length, sessionStorage.length, document.cookie, /degrees|copilot/.test(location.href)]), [0, 0, "", false]);
+  is("nothing else in the console", browser.complaints.filter((c) => !c.endsWith(ROUTE)), []);
+});

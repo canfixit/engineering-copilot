@@ -40,7 +40,7 @@ Then open <http://127.0.0.1:8000/docs>, or follow the [API example](api.md#examp
 | `scripts/test-workflow.sh` | Review & Execute, in a real browser, with a temporary API and a stub solver |
 | `scripts/frontend-types.sh` | Regenerate the API types after an API change |
 | `scripts/copilot.sh build`, `fake`, `stop` | [Gateway of the assistant](../gateway/README.md), with made-up answers |
-| `scripts/test-gateway.sh` | The gateway and its containers, offline, with a made-up credential |
+| `scripts/test-gateway.sh` | The gateway, the sender of the [rehearsal](adr/0006-rehearsal-sender.md) and their containers, offline, with a made-up credential |
 | `scripts/lock-frontend.sh` | Update the workbench's pinned dependencies |
 
 `scripts/app.sh` is a thin layer over `docker compose`. For example, `import-baseline`

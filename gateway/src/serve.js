@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createGateway } from "./server.js";
 
-const log = (entry) => { console.log(JSON.stringify(entry)); };
+export const log = (entry) => { console.log(JSON.stringify(entry)); };
 
-/** Listens inside the container. compose.copilot.yaml publishes no port of it. */
-export function serve(mode, ask) {
+/** Listens inside the container. No Compose file publishes a port of it. */
+export function listen(server, ready, ...where) {
   // Without this Node prints the exception, and with it whatever it has in it.
   process.on("uncaughtException", () => { log({ outcome: "stopped" }); process.exit(1); });
   if (process.getuid() === 0) {
     log({ outcome: "refused to run as root" });
     process.exit(1);
   }
-  createGateway({ mode, ask, log }).listen(8090, () => { log({ outcome: "ready", mode, configured: Boolean(ask) }); });
+  server.listen(...where, () => { log({ outcome: "ready", ...ready }); });
 }
+
+export const serve = (mode, ask) => { listen(createGateway({ mode, ask, log }), { mode, configured: Boolean(ask) }, 8090); };
