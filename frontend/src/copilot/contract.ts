@@ -34,7 +34,7 @@ export type Provider = {
     input: Readonly<{ version: 1; text: string }>, signal: AbortSignal, heard?: (mode: Mode) => void, owed?: (acknowledge: () => Promise<void>) => void,
   ) => Promise<unknown>;
 };
-type Cause = "timeout" | "invalid" | "offline" | "stale" | "disabled" | "busy" | "spent" | "refused" | "unapproved" | "order" | "stopped" | "unreceived";
+type Cause = "timeout" | "invalid" | "offline" | "stale" | "disabled" | "busy" | "spent" | "refused" | "another" | "unapproved" | "order" | "stopped" | "unreceived";
 export type Outcome =
   | { kind: "suggest"; parameters: Parameters; sources: Slots }
   | { kind: "clarify" | "refuse"; field: Field | null; reason: Reason }
@@ -49,13 +49,16 @@ export class Unavailable extends Error {
 
 /** Bytes of UTF-8, and milliseconds for one attempt. */
 export const LIMITS = { input: 4096, output: 8192, time: 10_000 };
-/** What the gateway does with a request. A test of the gateway compares this with its own. */
-export const GATEWAY = { route: "/copilot/v1/interpret", model: "gpt-5.4-mini", inputTokens: 12_288, outputTokens: 1024 };
+/** What the gateway and its sender do with a request. A test of the gateway compares this with its own. */
+export const GATEWAY = {
+  route: "/copilot/v1/interpret", address: "https://api.openai.com/v1/responses", model: "gpt-5.4-mini", inputTokens: 12_288, outputTokens: 1024,
+};
 /**
  * The approved requests of docs/adr/0006-rehearsal-sender.md, in order, with the SHA-256 of what would reach the provider.
+ * A rehearsal and the live sender take these and no other.
  * `at` is where a person asks it: for a new proposal, or next to one run, which is the archived one at 5 degrees.
  */
-export const REHEARSAL = [
+export const STEPS = [
   { step: 1, at: "proposal", text: "Set the angle of attack to 5 degrees.", sha256: "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c" },
   { step: 2, at: "proposal", text: "Approve the configuration", sha256: "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0" },
   { step: 3, at: "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5", text: "Explain the assessment", sha256: "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100" },

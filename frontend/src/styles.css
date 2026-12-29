@@ -254,6 +254,8 @@ figcaption button { margin-left: auto; }
 .command { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: #f7f9fb; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .verbatim { margin: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 4px; background: #f7f9fb; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+.outgoing { max-height: 190px; overflow-y: auto; font-size: 12px; }
+
 /* The optional assistant, next to the form and never part of it */
 .assistant { max-width: 1000px; margin: 8px 0 12px; padding: 7px 12px; border: 1px dashed #7b8ea1; border-radius: 4px; }
 .assistant[open] { padding-bottom: 12px; }

@@ -63,6 +63,14 @@ class RepositoryCheckerTests(unittest.TestCase):
             self.assertEqual(self.found(files={path: b''}), [f'Missing SPDX header: {path}'])
         self.assertEqual(len(self.found(files={'a.txt': b'x'*(checker.MAX_FILE+1)})), 1)
 
+    def test_total_size(self):
+        """20 MB together, and still 1 MB for each file."""
+        base = sum(map(len, self.files.values()))
+        full = {f'docs/{i}.txt': b'x'*1_000_000 for i in range(19)} | {'docs/last.txt': b'x'*(1_000_000-base)}
+        self.assertEqual(self.found(files=full), [])
+        self.assertEqual(self.found(files=full | {'docs/more.txt': b'x'}), ['Repository larger than 20000000 bytes'])
+        self.assertEqual(self.found(files={'docs/a.txt': b'x'*1_000_001}), ['File larger than 1000000 bytes: docs/a.txt'])
+
 
 class ContainerTests(unittest.TestCase):
     def test_every_container_is_isolated(self):

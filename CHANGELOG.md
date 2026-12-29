@@ -24,6 +24,9 @@
   gateway has no way out any more. See [ADR 0006](docs/adr/0006-rehearsal-sender.md).
 - A live sender for those three requests, off by default and not approved for use. It alone has the credential, and
   its only way out is a relay that leads to `api.openai.com:443`. See [ADR 0007](docs/adr/0007-live-sender.md).
+- The assistant names four choices apart: offline, a synthetic test, the rehearsal and OpenAI. For an approved request it
+  shows every byte that OpenAI would get, and after a failure whether it may have got there. Only checked offline.
+- The limit for all tracked files is 20 MB instead of 10 MB. The one for each file is still 1 MB.
 - The database schema, the execution workflow, the acceptance criteria and the published results
   are unchanged. `backend/app` is bound by execution plans, so plans made with v0.3.0 can no longer
   be launched. Request and authorise a new attempt.

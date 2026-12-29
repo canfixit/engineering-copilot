@@ -129,7 +129,7 @@ they say that they are live. The same request without `mode`, or with another va
 {"version":1,"text":"Approve the configuration","step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0","mode":"live"}
 ```
 
-Every answer has `X-Copilot-Mode: live`. Receipt, acknowledgement, which has no `mode`, codes and ledger are those of the rehearsal.
+The page sends that for **OpenAI assistant** and for no other choice. Every answer has `X-Copilot-Mode: live`. Receipt, acknowledgement, which has no `mode`, codes and ledger are those of the rehearsal.
 Without `COPILOT_LIVE=yes` each request is `disabled`, with that mode.
 
 | Part | Runs | Has |
@@ -141,8 +141,8 @@ Without `COPILOT_LIVE=yes` each request is `disabled`, with that mode.
 `scripts/copilot.sh provision` and `live` are the only commands for it, and both need a person at a terminal.
 
 A test never uses them to start it. It takes `compose.copilot.yaml` with a `HOME`, project and image tag of its own, an empty file in `COMPOSE_ENV_FILES`,
-and another file that makes the network `outside` internal and gives the sender the certificate of a stand-in, `fake/provider.js`. See `prepare`,
-`trust` and `stand_in` in `scripts/test-gateway.sh`. It checks that every network is internal before the first request.
+and another file that makes the network `outside` internal and gives the sender the certificate of a stand-in, `fake/provider.js`. See
+`scripts/stand-in.sh`, which `scripts/test-gateway.sh` and `scripts/test-browser.sh isolated` use. It checks that every network is internal before the first request.
 
 ## Test
 

@@ -108,12 +108,12 @@ test("a wordy but valid answer comes back in one form, with nothing added", asyn
   assert.equal((await gateway.ask(TEXT)).text, JSON.stringify(plain));
 });
 
-test("the page names the route, the model and the token limits that are used", async (t) => {
+test("the page names the route, the address, the model and the token limits that are used", async (t) => {
   const { GATEWAY } = await import(`${FRONTEND}/src/copilot/contract.ts`);
   const gateway = await start(t);
   await gateway.ask(TEXT);
   const { model, max_output_tokens: outputTokens } = JSON.parse(gateway.sent[0].body);
-  assert.deepEqual(GATEWAY, { route: ROUTE, model, inputTokens: INPUT_TOKENS, outputTokens });
+  assert.deepEqual(GATEWAY, { route: ROUTE, address: gateway.sent[0].url, model, inputTokens: INPUT_TOKENS, outputTokens });
   assert.equal(outputTokens, OUTPUT_TOKENS);
 });
 

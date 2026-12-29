@@ -4,7 +4,7 @@
 OpenAI. [ADR 0005](adr/0005-responses-gateway.md#before-live-use) lists the decisions that come first:
 consent, retention, a hard spending limit at the provider and an independent control of the destination.
 [ADR 0007](adr/0007-live-sender.md) has a sender with the credential and a relay with the way, both off. It says
-[what is still open](adr/0007-live-sender.md#before-live-use). The page cannot use them yet.
+[what is still open](adr/0007-live-sender.md#before-live-use). The page can use them since M16, and was tested with them only offline.
 
 ## Rehearse it with made-up answers
 
@@ -16,16 +16,26 @@ scripts/copilot.sh fake                            # prints the address
 ```
 
 `fake` replaces the running workbench container with one that is also on the gateway's network. Each answer
-has to be marked **Synthetic answer**. `scripts/test-browser.sh assistant` checks the same without your
-installation.
+has to be marked **Synthetic answer**. Choose **Synthetic test** in the panel. `scripts/test-browser.sh assistant` checks the same
+without your installation.
 
-The three requests below are also rehearsed as they would be sent, by `scripts/test-gateway.sh rehearsal` and
-`scripts/test-browser.sh isolated`: with a preview and a confirmation each, a sender of their own, TLS and a ledger, but to a
-stand-in and with a made-up credential. There they are chosen as **OpenAI rehearsal**.
+The three requests below are also sent offline, exactly as they would be, to a stand-in and with a made-up credential:
+
+| Command | What runs |
+|---|---|
+| `scripts/test-gateway.sh` | The parts alone: the [rehearsal](adr/0006-rehearsal-sender.md), and the [live parts](adr/0007-live-sender.md) with their relay |
+| `scripts/test-browser.sh isolated requests` | Both from the page, through nginx and the development server, as **OpenAI rehearsal** and as **OpenAI assistant** |
+
+The second one uses `compose.copilot.yaml` itself. Every network in it is internal there, which is checked before anything starts. So the page
+says **Actual OpenAI** and **Live gateway** while a stand-in answers. Its pictures are called `stand-in-for-openai-*`. They are no evidence of
+a live request.
 
 ## The live test, after approval only
 
-Do none of this before Haibin has approved it, and before the project in OpenAI enforces a hard limit. A person types both phrases:
+**NOT APPROVED. Do not run any command or step from here to the end of this section.** Haibin has to approve this candidate first, and the
+project in OpenAI has to enforce a hard limit, because a project budget only reports. A person at a terminal types both phrases.
+
+Start, **not approved**:
 
 ```bash
 scripts/web.sh build && scripts/copilot.sh build   # from the reviewed revision
@@ -33,9 +43,9 @@ scripts/copilot.sh provision                       # once, ever: makes the ledge
 COPILOT_LIVE=yes scripts/copilot.sh live           # prints the address
 ```
 
-What follows is for a page that supports the live steps, which is work of its own.
+Before the first request `scripts/copilot.sh status` has to show `web`, `copilot`, `copilot-sender` and `copilot-egress` as healthy.
 
-Send each of these once, in this order. Stop at the first surprise, and do not repeat a request that failed.
+Send, **not approved**: each of these once, in this order. Stop at the first surprise, and do not repeat a request that failed.
 
 | | Where | Text | Expected |
 |---|---|---|---|
@@ -46,25 +56,35 @@ Send each of these once, in this order. Stop at the first surprise, and do not r
 For each one:
 
 1. Open the assistant and choose **OpenAI assistant**. The line above now says **OpenAI · advisory**.
-2. Write the text and press **Show what would be sent**. Compare it with the table below.
+2. Write the text and press **Show what would be sent**. It has to say **Actual OpenAI**. Compare the number, the bytes and the SHA-256
+   with the table below.
 3. Tick **This text is public or synthetic**, then press **Send to OpenAI** once.
-4. The answer has to be marked **Live gateway**. Do not press **Use in proposal** or save anything.
+4. The answer has to be marked **Live gateway**. There is nothing to put in the form. Do not save anything.
 
 An answer that "did not agree with the request" is safe, and counts as a finding about the model.
-Afterwards count the lines with `"sent":true` of `copilot-sender` in `scripts/copilot.sh logs`. There have to be three, and `9-acknowledged`
-in `~/.local/state/engineering-copilot/openai-live/`. Compare them with the usage that OpenAI shows, which can be late. Then:
+If the page says that a request **may have reached OpenAI**, that one counts as sent, and the live check is over.
+
+Verify, **not approved**: count the lines with `"sent":true` of `copilot-sender` in `scripts/copilot.sh logs`. There have to be three, and as many of
+`copilot`. `~/.local/state/engineering-copilot/openai-live/` has to end with `9-acknowledged`. Compare both with the usage that OpenAI
+shows, which can be late.
+
+Shut down, whatever happened:
 
 ```bash
 scripts/copilot.sh stop && scripts/web.sh up       # offline again
 ```
 
+The ledger stays. It is the record of what was sent, and no command empties it.
+
 ## What is sent
 
-The page sends the text, its step and its hash to the gateway. The sender behind it sends one `POST` to
+The page sends the text, its step, its hash and `"mode":"live"` to the gateway. The sender behind it sends one `POST` to
 `https://api.openai.com/v1/responses` with the text as `input`, and with these, which are the same each time:
 the instructions (2,029 bytes) and answer format (1,457 bytes) in `gateway/src/openai.js`, model
 `gpt-5.4-mini`, `reasoning.effort` `none`, `max_output_tokens` 1024, `store`, `stream` and `background` false
-and `truncation` `disabled`. The credential is in a header. No record, result, ID or address of the workbench is sent.
+and `truncation` `disabled`. The credential is in a header, and OpenAI sees the public network address of this computer. No record,
+result, ID or address of the workbench is sent. The page shows the whole body before it asks for the confirmation, from
+`frontend/src/copilot/outgoing.json`, which `scripts/test-gateway.sh unit` compares with what the sender makes.
 
 | | Bytes of the text | Bytes of the body | SHA-256 of the body |
 |---|---|---|---|
@@ -72,7 +92,8 @@ and `truncation` `disabled`. The credential is in a header. No record, result, I
 | 2 | 25 | 3,749 | `1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0` |
 | 3 | 22 | 3,746 | `d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100` |
 
-Measured offline on 29 December 2026 from the gateway's own code. Any change to it changes these.
+Measured offline on 29 December 2026 from the gateway's own code. Any change to it changes these. The tests take them from
+`gateway/tests/approved.json`, `frontend/tests/copilot.live.test.tsx`, and this page as it was at `736a381`.
 
 ## Limits
 
