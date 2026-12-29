@@ -225,7 +225,8 @@ const FAILED: Record<Extract<Outcome, { kind: "unavailable" }>["cause"], string>
   refused: "The model refused to answer.",
   unapproved: "This is not one of the approved requests of the rehearsal, so it was not sent on.",
   order: "This is not the next request of the rehearsal, or it was already sent. It was not sent again.",
-  stopped: "The rehearsal has stopped, because a request before did not end as expected or its record is missing. Nothing more can be sent.",
+  stopped: "The rehearsal has stopped, because a request did not end as expected or its record is missing. Nothing more can be sent.",
+  unreceived: "The answer arrived, but nothing confirms that its receipt was recorded, so it is not used. Send nothing more in this rehearsal.",
 };
 
 function Heard({ mode }: { mode: Mode }) {
@@ -248,8 +249,9 @@ function Outbound({ body, step, onSend }: { body: string; step: (typeof REHEARSA
       <pre className="verbatim">{body}</pre>
       {step ? <p>
         It is request {step.step} of {REHEARSAL.length} in the rehearsal, and is sent once. A sender makes the request for OpenAI from it, with the
-        SHA-256 above, and gives it to a stand-in with a made-up credential, so nothing leaves this computer. Only the expected
-        answer lets the next request go. One that fails, takes too long or is cancelled ends the rehearsal.
+        SHA-256 above, and gives it to a stand-in with a made-up credential, so nothing leaves this computer. When the
+        expected answer is here, this page tells the sender so, with this number, this SHA-256 and a receipt from the answer. Only that
+        lets the next request go. One that fails, takes too long, is cancelled or whose answer is lost ends the rehearsal.
       </p> : <p>
         The gateway sends the text in it to OpenAI, model {GATEWAY.model}, once. It adds only instructions, an answer format and settings,
         which are the same for every request, and limits it to {count(GATEWAY.inputTokens)} input and {count(GATEWAY.outputTokens)} output tokens.

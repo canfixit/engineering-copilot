@@ -89,7 +89,7 @@ acknowledgement has `acknowledges` with its step, and is never sent to the provi
 
 ### Where it runs
 
-`compose.rehearsal.yaml` is used only by `scripts/test-gateway.sh rehearsal` and `scripts/test-browser.sh isolated`, in
+`compose.rehearsal.yaml` is used only by `scripts/test-gateway.sh` and `scripts/test-browser.sh isolated`, in
 deployments that they make and remove. No command starts it in an installation. The offline assistant stays the default, and the form
 needs none of this.
 

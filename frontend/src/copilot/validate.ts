@@ -100,7 +100,8 @@ function outcomeOf(text: string, reply: unknown, offer: Offer | null): Outcome {
 
 /**
  * One attempt. Without an offer only questions about records count. Never rejects, never tries again, and never repeats
- * what a provider says about a failure. `heard` learns what kind of answer it is, unless the attempt was given up.
+ * what a provider says about a failure. `heard` learns what kind of answer it is, unless the attempt was given up. A right
+ * answer counts only once it was acknowledged, if the provider wants that.
  */
 export function ask(
   provider: Provider | null, text: string, offer: Offer | null, signal: AbortSignal, heard: (mode: Mode) => void = () => {},
@@ -119,12 +120,18 @@ export function ask(
     const timer = setTimeout(() => { end({ kind: "unavailable", cause: "timeout" }); }, LIMITS.time);
     if (signal.aborted) { cancel(); return; }
     signal.addEventListener("abort", cancel);
+    let acknowledge = () => Promise.resolve();
     // Only the words of the request go to a provider.
     void Promise.resolve()
       .then(() => provider.interpret(Object.freeze({ version: 1, text }), controller.signal, (mode) => {
         if (!controller.signal.aborted) heard(mode);
-      }))
-      .then((reply) => { end(outcomeOf(text, reply, offer)); })
+      }, (owed) => { acknowledge = owed; }))
+      .then(async (reply) => {
+        const outcome = outcomeOf(text, reply, offer);
+        // Not for an answer that is wrong, or that nobody waits for any more.
+        if (outcome.kind !== "unavailable" && !controller.signal.aborted) await acknowledge();
+        end(outcome);
+      })
       .catch((error: unknown) => { end({ kind: "unavailable", cause: error instanceof Unavailable ? error.why : "offline" }); });
   });
 }

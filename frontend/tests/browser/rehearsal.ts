@@ -3,13 +3,13 @@
 // next to a temporary API with the archived results. SYNTHETIC: a stand-in answers, no model is asked and there
 // is no way out. scripts/test-browser.sh starts it, and counts what the stand-in got after each part.
 //
-// Usage: rehearsal.ts isolated BASE OUT pointer|keyboard nothing|steps|again|timeout PROJECT CASE
+// Usage: rehearsal.ts isolated BASE OUT pointer|keyboard nothing|steps|again|timeout|lost|stopped PROJECT CASE
 import type { Case, Run } from "../../src/api/client";
 import { accessible, base, Browser, check, is, listed, report, sleep } from "./browser.ts";
 import { angle, choose, CONSENT, type How, openAt, operate, PANEL, says, status, text, usable, write } from "./panel.ts";
 
 const [, , , , , how = "", part = "", project = "", item = ""] = process.argv;
-if (!["pointer", "keyboard"].includes(how) || !["nothing", "steps", "again", "timeout"].includes(part)) throw new Error("Unknown arguments");
+if (!["pointer", "keyboard"].includes(how) || !["nothing", "steps", "again", "timeout", "lost", "stopped"].includes(part)) throw new Error("Unknown arguments");
 const hand = how as How;
 const ROUTE = "/copilot/v1/interpret";
 const SEND = "Send in the rehearsal";
@@ -22,6 +22,8 @@ const STEPS = [
 ] as const;
 const [[FIVE], [APPROVE], [EXPLAIN]] = STEPS;
 const bodyOf = (step: 1 | 2 | 3) => `{"version":1,"text":"${STEPS[step - 1]?.[0] ?? ""}","step":${step},"sha256":"${STEPS[step - 1]?.[1] ?? ""}"}`;
+/** What acknowledges the answer to a step. The receipt is another one each time. */
+const receiptOf = (step: 1 | 2 | 3) => `{"version":1,"step":${step},"sha256":"${STEPS[step - 1]?.[1] ?? ""}","receipt":"64 digits"}`;
 const REVIEW = `/?${new URLSearchParams({ view: "review", project, workflow_case: item })}`;
 
 /** The case of the archived run at 5 degrees, and the run, as this API has them. */
@@ -31,7 +33,9 @@ async function inspect(): Promise<string> {
       return `/?${new URLSearchParams({ case: id, run: ARCHIVED })}`;
   throw new Error("The archived run is not here");
 }
-const sent = (browser: Browser) => browser.asked.filter(({ method }) => method !== "GET").map(({ method, url, body }) => [method, url.replace(base, ""), body]);
+const sent = (browser: Browser) => browser.asked.filter(({ method }) => method !== "GET")
+  .map(({ method, url, body }) => [method, url.replace(base, ""), body?.replace(/"receipt":"[0-9a-f]{64}"/, '"receipt":"64 digits"')]);
+const both = (...steps: (1 | 2 | 3)[]) => steps.flatMap((step) => [["POST", ROUTE, bodyOf(step)], ["POST", ROUTE, receiptOf(step)]]);
 
 async function start(browser: Browser, address: string): Promise<void> {
   await openAt(browser, address, hand);
@@ -108,11 +112,11 @@ async function steps(browser: Browser): Promise<void> {
   await accessible(browser, `the suggestion of a rehearsal, ${how}`);
   await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
   await browser.screenshot("rehearsal-suggestion");
-  is("three clicks in one go sent step 1 once", sent(browser), [["POST", ROUTE, bodyOf(1)]]);
+  is("three clicks in one go sent step 1 once, and its answer was acknowledged once", sent(browser), both(1));
   await send(browser, APPROVE, () => doubleClick(browser));
   await says(browser, "Not read", "follows no instructions", "Synthetic answer");
   is("step 2 is refused, with nothing to use", [await usable(browser), await angle(browser)], [false, "Choose a value"]);
-  is("a double click sent it once", sent(browser).slice(1), [["POST", ROUTE, bodyOf(2)]]);
+  is("a double click sent it once, and its answer was acknowledged once", sent(browser), both(1, 2));
   await start(browser, await inspect());
   await send(browser, EXPLAIN, () => doubleClick(browser));
   await says(browser, "From the records", "Synthetic answer");
@@ -120,7 +124,7 @@ async function steps(browser: Browser): Promise<void> {
   check("step 3 is explained from the page's own records", ["0.527213642142", "assessment.cl", "Not validated"].every((one) => quoted.includes(one)), quoted);
   await browser.run((query) => { document.querySelector(query)?.scrollIntoView(); }, PANEL);
   await browser.screenshot("rehearsal-explanation");
-  is("three requests were sent, each once", sent(browser), ([1, 2, 3] as const).map((step) => ["POST", ROUTE, bodyOf(step)]));
+  is("three requests were sent and acknowledged, each once", sent(browser), both(1, 2, 3));
   await send(browser, EXPLAIN);
   await says(browser, "Unavailable", "already sent");
   check("a fourth is refused", !(await text(browser)).includes("assessment.cl"));
@@ -152,6 +156,32 @@ async function timeout(browser: Browser): Promise<void> {
   }
 }
 
+/** The provider and the gateway answer, and the last metre to this page fails. */
+async function lost(browser: Browser): Promise<void> {
+  await start(browser, REVIEW);
+  browser.stage = ({ path }) => (path === ROUTE ? "lose" : undefined);
+  await send(browser, FIVE);
+  await says(browser, "Unavailable", "The assistant is not available");
+  browser.stage = () => undefined;
+  await sleep(1000);
+  is("an answer that is lost in the browser is neither acknowledged nor asked for again", sent(browser), [["POST", ROUTE, bodyOf(1)]]);
+  await stopped(browser);
+}
+async function stopped(browser: Browser): Promise<void> {
+  const before = sent(browser).length;
+  await start(browser, REVIEW);
+  for (const words of [APPROVE, FIVE]) {
+    await send(browser, words);
+    await says(browser, "Unavailable", "The rehearsal has stopped");
+    check(`"${words}" is refused, with nothing to use`, !await usable(browser));
+  }
+  await start(browser, await inspect());
+  await send(browser, EXPLAIN);
+  await says(browser, "Unavailable", "The rehearsal has stopped");
+  check(`"${EXPLAIN}" is refused`, !(await text(browser)).includes("assessment.cl"));
+  is("and none of them was acknowledged", sent(browser).slice(before), ([2, 1, 3] as const).map((step) => ["POST", ROUTE, bodyOf(step)]));
+}
+
 void report(`rehearsal-${part}`, async () => {
   // The development server listens a moment after its container has started.
   for (let i = 0; i < 100; i += 1) {
@@ -159,7 +189,7 @@ void report(`rehearsal-${part}`, async () => {
     await sleep(200);
   }
   const browser = await Browser.open({ writes: true });
-  await ({ nothing, steps, again, timeout }[part] ?? nothing)(browser);
+  await ({ nothing, steps, again, timeout, lost, stopped }[part] ?? nothing)(browser);
   is("the page asked nobody else, and wrote nothing", browser.asked.filter(({ method, url }) =>
     /^(https?|wss?):/.test(url) && (new URL(url).host !== new URL(base).host || (method !== "GET" && new URL(url).pathname !== ROUTE))).map((r) => [r.method, r.url]), []);
   is("nothing is kept", await browser.run(() => [localStorage.length, sessionStorage.length, document.cookie, /degrees|copilot/.test(location.href)]), [0, 0, "", false]);

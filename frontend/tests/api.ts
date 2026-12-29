@@ -103,7 +103,9 @@ export const imageOf = (of: Pick<Recorded, "answers" | "artifacts">, name: strin
   return `/artifacts/${artifact.id}/content`;
 };
 
-export type Override = Answer | "offline" | "pending" | Response | Promise<Response>;
+type Once = Answer | "offline" | "pending" | Response | Promise<Response>;
+/** A list is used from its beginning, each answer once. */
+export type Override = Once | Once[];
 
 const image = () => new Response("image", { headers: { "Content-Type": "image/png" } });
 /** An answer that arrives when the test says so. */
@@ -144,7 +146,8 @@ export function serve(overrides: Record<string, Override> = {}): string[] {
         path = `POST ${path}`;
       }
     }
-    const answer = overrides[path] ?? overrides["*"] ?? RECORDED[path] ?? COMPARED[path];
+    const override = overrides[path] ?? overrides["*"];
+    const answer = (Array.isArray(override) ? override.shift() : override) ?? RECORDED[path] ?? COMPARED[path];
     if (answer === "offline") return Promise.reject(new TypeError("fetch failed"));
     if (answer === "pending") return new Promise(() => {});
     if (answer instanceof Response) return Promise.resolve(answer.clone());

@@ -227,6 +227,13 @@ rehearse() ( # rehearse SERVICE PORT HOW
     stage timeout silent
     check rehearsal "$1" "$2" "$3" timeout "$in_project" "$in_case"
     got 'a request that was never answered reached it once, and no other one followed' "${reviewed%% *}"
+    stage lost none
+    check rehearsal "$1" "$2" "$3" lost "$in_project" "$in_case"
+    got 'an answer that was right and lost in the browser: one request, and no other one followed' "${reviewed%% *}"
+    rehearsal_renew copilot copilot-sender
+    sleep 6
+    check rehearsal "$1" "$2" "$3" stopped "$in_project" "$in_case"
+    got 'nor with a new gateway and a new sender' "${reviewed%% *}"
     [[ "$(scripts/db.sh fingerprint)" == "$records" ]] || die 'FAILED: the rehearsal changed a record'
     echo "ok     $service: every table of the database is as it was before the rehearsal"
     [[ "$(find evidence results -type f -not -path 'evidence/browser-*' -print0 | sort -z | xargs -0 sha256sum | sha256sum)" == "$files_before" ]] || die 'FAILED: the rehearsal changed a file'

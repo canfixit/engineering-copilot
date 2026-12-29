@@ -3,20 +3,21 @@
 # Test the gateway of the assistant offline, with a made-up credential. Its containers run on
 # networks without a way out, where a stand-in has the name of the provider. Never opens the
 # credential of an installation, and never touches the development services.
-# Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger]   Without an argument all, at the same time.
+# Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts]   Without an argument all, at the same time.
 #   unit: the tests in one container   live: the live image with the stand-in
 #   denied: what must keep it from asking   fake: the made-up answers next to the workbench
 #   rehearsal: the three approved requests of ADR 0006, once each, and every other one refused
 #   stops: an answer that is not the expected one ends the rehearsal for good
 #   ledger: so does a lost sender, a damaged ledger, and another certificate or credential
+#   receipts: and a right answer that is lost on its way to the page, or that the disk cannot record
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/rehearsal.sh"
-[[ "$*" =~ ^(unit|live|denied|fake|rehearsal|stops|ledger)?$ ]] || die 'Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger]'
+[[ "$*" =~ ^(unit|live|denied|fake|rehearsal|stops|ledger|receipts)?$ ]] || die 'Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts]'
 cd "$root"
 if [[ $# == 0 ]]; then
     # Each part has names and files of its own, so none can disturb another.
-    logs=$(mktemp -d) parts=(unit live denied fake rehearsal stops ledger) running=() failed=()
+    logs=$(mktemp -d) parts=(unit live denied fake rehearsal stops ledger receipts) running=() failed=()
     trap 'rm -rf -- "$logs"' EXIT
     for part in "${parts[@]}"; do scripts/test-gateway.sh "$part" > "$logs/$part" 2>&1 & running+=($!); done
     for i in "${!parts[@]}"; do
@@ -243,7 +244,8 @@ fake() {
 
 # --- The rehearsal of docs/adr/0006-rehearsal-sender.md ---
 
-rehearsal() { docker compose --project-name "$name-rehearsal" -f compose.web.yaml -f compose.rehearsal.yaml "$@"; }
+more=()  # Another Compose file, for what one check changes.
+rehearsal() { docker compose --project-name "$name-rehearsal" -f compose.web.yaml -f compose.rehearsal.yaml "${more[@]}" "$@"; }
 said="$work/provider" stages=0
 # stage FAULT [unprovisioned]: a new ledger, credential and certificate, and new containers.
 stage() {
@@ -346,7 +348,7 @@ PY
     rehearsal_renew copilot copilot-sender
     is 'also after a restart' "$(steps 1 2 3) $(sent) $(connected)" '409 rehearsal out_of_order 409 rehearsal out_of_order 409 rehearsal out_of_order 3 3'
     is 'the ledger has the approval ID and states only' "$(cat "$REHEARSAL_DIR"/ledger/* | sed "s/$approval/ID/g" | tr -d '\n')" \
-        "{\"approval\":\"ID\",\"state\":\"approved\"}$(for n in 1 2 3; do printf '{"approval":"ID","state":"%s","step":%s}' reserved $n 'done' $n; done)"
+        "{\"approval\":\"ID\",\"state\":\"approved\"}$(for n in 1 2 3; do printf '{"approval":"ID","state":"%s","step":%s}' reserved $n answered $n acknowledged $n; done)"
 
     { cat "$work/logs"; rehearsal logs; steps 1; cat "$REHEARSAL_DIR"/ledger/*
       for part in "${rehearsal_parts[@]}"; do
@@ -395,7 +397,7 @@ ledger() {
     local ledger="$REHEARSAL_DIR/ledger"
     is 'before the ledger is damaged a step goes' "$(steps 1) $(sent)" '200 rehearsal suggest 1'
     cp -a "$ledger" "$work/good"
-    for damage in 'rm 0-approved' 'truncate -s 0 0-approved' 'truncate -s 20 2-done' 'rm 1-reserved' 'touch notes' 'cp 2-done 4-done' 'rm 2-done' 'rm -r .'; do
+    for damage in 'rm 0-approved' 'truncate -s 0 0-approved' 'truncate -s 20 3-acknowledged' 'rm 1-reserved' 'touch notes' 'cp 3-acknowledged 6-acknowledged' 'rm 3-acknowledged' 'rm -r .'; do
         # shellcheck disable=SC2086
         (cd "$ledger" && if [[ $damage == 'rm -r .' ]]; then find . -mindepth 1 -delete; else $damage; fi)
         is "a damaged ledger, $damage: nothing is sent" "$(steps 2) $(sent)" '409 rehearsal stopped 1'
@@ -416,6 +418,68 @@ ledger() {
     echo 'a-credential-that-is-not-made-up-for-this' > "$REHEARSAL_DIR/credential"
     rehearsal_renew copilot-sender
     is 'any credential but a made-up one is not used' "$(steps 1) $(sent) $(files)" '503 rehearsal not_configured 0 ./0-approved'
+}
+
+# log_of SERVICE: what it wrote about requests since it was started. "sent" is false only if the provider was certainly not asked.
+log_of() { rehearsal logs --no-color --no-log-prefix "$1" 2>/dev/null | grep -v '"outcome":"ready"' | sed 's/,"ms":[0-9]*//'; }
+both_logs() {
+    local part
+    for part in copilot copilot-sender; do echo "       $part: $(log_of "$part" | xargs -d '\n')"; done
+}
+receipts() {
+    rehearsal_images
+
+    stage none
+    is 'the sender gives the right answer, and the gateway is gone' "$(near sender take.js) $(sent)" '200 suggest, and then gone 1'
+    both_logs
+    rehearsal_renew copilot copilot-sender
+    is 'with a new gateway and a new sender nothing is sent again, and nothing follows' "$(steps 1 2 3) $(sent)" "$refused_all 1"
+    both_logs
+
+    stage none
+    is 'the gateway gives the right answer, and the page never gets it' "$(steps lost:1) $(sent)" '200 rehearsal suggest, and then lost 1'
+    is 'then nothing is sent again, and nothing follows' "$(steps 1 2 3) $(sent)" "$refused_all 1"
+    both_logs
+    rehearsal_renew copilot copilot-sender
+    is 'nor with a new gateway and a new sender' "$(steps 1 2 3) $(sent)" "$refused_all 1"
+    is 'and a receipt that was made up changes nothing' "$(steps stale:1 2) $(sent) $(connected) $(files)" \
+        '409 rehearsal stale_receipt 409 rehearsal stopped 1 1 ./0-approved ./1-reserved ./2-answered'
+
+    stage none
+    is 'an answer that is acknowledged lets the next step go, and that asks nobody' "$(steps 1 stale:2 2) $(sent) $(connected) $(files)" \
+        '200 rehearsal suggest 409 rehearsal stale_receipt 200 rehearsal refuse 2 2 ./0-approved ./1-reserved ./2-answered ./3-acknowledged ./4-reserved ./5-answered ./6-acknowledged'
+    both_logs
+
+    stage late
+    steps 1 > "$work/first" & waiting=$!
+    for _ in {1..100}; do [[ "$(sent)" != 0 ]] && break; sleep .1; done
+    chmod 500 "$REHEARSAL_DIR/ledger"  # The provider has the request, and nothing can be recorded any more.
+    wait "$waiting"
+    is 'a disk that fails while the provider answers stops the rehearsal' "$(cat "$work/first") $(sent)" '409 rehearsal stopped 1'
+    both_logs
+    is 'the sender logs that it was sent' "$(log_of copilot-sender)" '{"outcome":"stopped","status":409,"sent":true,"step":1}'
+    is 'and the gateway does not deny it' "$(log_of copilot)" '{"outcome":"stopped","status":409,"sent":true}'
+    chmod 700 "$REHEARSAL_DIR/ledger"
+    keep; REHEARSAL_FAULT=none rehearsal_renew "${rehearsal_parts[@]}"
+    is 'a disk that works again changes nothing, nor does a restart' "$(steps 1 2 3) $(sent)" "$refused_all 1"
+    both_logs
+    is 'these were certainly not sent, in both logs' "$( (log_of copilot; log_of copilot-sender) | sort | uniq -c | xargs)" '6 {outcome:stopped,status:409,sent:false}'
+
+    cat > "$work/short.yaml" <<YAML
+services:
+  copilot-sender:
+    environment: {NODE_OPTIONS: --require=/short.cjs}
+    volumes: ["$root/gateway/tests/short.cjs:/short.cjs:ro"]
+YAML
+    more=(-f "$work/short.yaml")
+    stage none
+    is 'a reservation of which only a part was written sends nothing, and does not even connect' \
+        "$(steps 1) $(sent) $(connected) $(files)" '409 rehearsal stopped 0 0 ./0-approved ./1-reserved'
+    both_logs
+    is 'which both logs say' "$( (log_of copilot; log_of copilot-sender) | sort | uniq -c | xargs)" '2 {outcome:stopped,status:409,sent:false}'
+    more=()
+    rehearsal_renew copilot copilot-sender
+    is 'nor does anything after a restart' "$(steps 1 2 3) $(sent) $(connected)" "$refused_all 0 0"
 }
 
 if [[ "$1" == rehearsal ]]; then approved; else "$1"; fi

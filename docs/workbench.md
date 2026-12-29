@@ -241,7 +241,8 @@ fixed words. It never tries again or changes the assistant by itself. **Syntheti
 test gateway made up.
 
 **OpenAI rehearsal** is a third choice. It takes three approved requests, in one order and once each, and shows what it sends
-like the OpenAI assistant. A stand-in answers, and nothing can be put in the form. Only the tests start what it needs, so anywhere
+like the OpenAI assistant. A stand-in answers, and nothing can be put in the form. The next request can go only after this page has
+checked the answer and told the sender that it arrived. Only the tests start what it needs, so anywhere
 else it says that the assistant is not available. See [ADR 0006](adr/0006-rehearsal-sender.md).
 
 **Live use is not approved.** The [smoke test](copilot-smoke-test.md) says what it would send and cost.

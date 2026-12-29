@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The only part that can reach a provider. It is told a step and a hash, and makes the request itself. See
 // docs/adr/0006-rehearsal-sender.md for what it is trusted with.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import http from "node:http";
 import { isDeepStrictEqual } from "node:util";
 import { decoded, has } from "../src/contract.js";
@@ -9,7 +9,7 @@ import { Failure } from "../src/failure.js";
 import { envelopeIn, requestFor } from "../src/openai.js";
 import { PLAN } from "../src/plan.js";
 import { until } from "../src/until.js";
-import { finish, reserve } from "./ledger.js";
+import { acknowledged, answered, reserve } from "./ledger.js";
 
 const LONGEST = 256;
 /** Milliseconds for one attempt. The gateway waits for 9 seconds, and should hear why before that. */
@@ -31,27 +31,55 @@ async function read(request) {
 
 /** @param transport sends one request, as in ../src/transport.js */
 export function createSender({ directory, key, transport, log, time = TIME, plan = PLAN }) {
-  const attempt = async (request, signal, entry) => {
-    if (request.method !== "POST" || request.url !== "/send") throw new Failure("not_found");
+  /** The answer that a page has not acknowledged yet: its approval, step and receipt. Only here, so a restart ends it. */
+  let waiting;
+
+  /** The approved request that a body with exactly these keys is about. */
+  const about = async (request, keys) => {
     if (request.headers["content-type"] !== "application/json") throw new Failure("invalid_request");
     const wanted = decoded(await read(request));
-    if (!has(wanted, ["step", "sha256"])) throw new Failure("invalid_request");
+    if (!has(wanted, keys)) throw new Failure("invalid_request");
     const approved = plan.find(({ step, sha256 }) => step === wanted.step && sha256 === wanted.sha256);
     if (!approved) throw new Failure("not_approved");
+    return { ...approved, receipt: wanted.receipt };
+  };
+
+  const send = async (request, signal, entry) => {
+    const { step, text, sha256, envelope } = await about(request, ["step", "sha256"]);
     if (!key) throw new Failure("not_configured");
-    const { step, text, sha256, envelope } = approved;
     const outgoing = requestFor(text, key);
     // These very bytes are what is sent below.
     if (createHash("sha256").update(outgoing.body).digest("hex") !== sha256) throw new Failure("not_approved");
     signal.throwIfAborted();
-    reserve(directory, step);
+    const approval = reserve(directory, step);
     Object.assign(entry, { sent: true, step });
     const found = await envelopeIn(await transport(outgoing, signal), text);
     if (!isDeepStrictEqual(found, envelope)) throw new Failure("invalid_reply");
     // Nobody waits any more, so nobody knows how it ended.
     signal.throwIfAborted();
-    finish(directory, step);
-    return found;
+    answered(directory, step, approval);
+    waiting = { approval, step, receipt: randomBytes(32).toString("hex") };
+    return { body: found, receipt: waiting.receipt };
+  };
+
+  /** Asks nobody. It only lets the next step go. */
+  const received = async (request, signal, entry) => {
+    const { step, receipt } = await about(request, ["step", "sha256", "receipt"]);
+    entry.acknowledges = step;
+    signal.throwIfAborted();
+    if (!waiting || waiting.step !== step || waiting.receipt !== receipt) throw new Failure("stale_receipt");
+    const { approval } = waiting;
+    waiting = undefined; // It counts once, even if the disk fails now.
+    acknowledged(directory, step, approval);
+    entry.outcome = "acknowledged";
+    return { body: { version: 1, acknowledged: step } };
+  };
+
+  const places = new Map([["/send", send], ["/received", received]]);
+  const attempt = async (request, signal, entry) => {
+    const work = places.get(request.url);
+    if (request.method !== "POST" || !work) throw new Failure("not_found");
+    return work(request, signal, entry);
   };
 
   const server = http.createServer({ maxHeaderSize: 4096, headersTimeout: 5000 }, async (request, response) => {
@@ -60,17 +88,20 @@ export function createSender({ directory, key, transport, log, time = TIME, plan
     const timer = setTimeout(() => { controller.abort(new Failure("timeout")); }, time);
     response.on("close", () => { controller.abort(new Failure("cancelled")); });
     const entry = { outcome: "answered", status: 200, sent: false };
-    let body;
+    let body, receipt;
     try {
-      body = await until(controller.signal, attempt(request, controller.signal, entry));
+      ({ body, receipt } = await until(controller.signal, attempt(request, controller.signal, entry)));
     } catch (error) {
       const { code, status, message, upstream } = error instanceof Failure ? error : new Failure("unavailable");
-      body = { error: { code, message, details: [] } };
+      // The code alone does not say it: a disk can fail before the request, and after it.
+      body = { error: { code, message, details: [] }, sent: entry.sent };
       Object.assign(entry, { outcome: code, status }, upstream && { upstream });
     }
     clearTimeout(timer);
     log({ ...entry, ms: Math.round(performance.now() - began) });
-    response.writeHead(entry.status, { "Content-Type": "application/json", ...(!request.complete && { Connection: "close" }) }).end(JSON.stringify(body));
+    response.writeHead(entry.status, {
+      "Content-Type": "application/json", ...(receipt && { "X-Copilot-Receipt": receipt }), ...(!request.complete && { Connection: "close" }),
+    }).end(JSON.stringify(body));
   });
   server.maxConnections = 32;
   return server;

@@ -20,6 +20,7 @@ const attempts = {
   "another hash": post({ ...good, sha256: "0".repeat(64) }), "the hash of step 2": post({ ...good, sha256: second.sha256 }),
   "step 2 first": post({ step: 2, sha256: second.sha256 }), "step 0": post({ ...good, step: 0 }), "step 4": post({ ...good, step: 4 }),
   "a step as text": post({ ...good, step: "1" }), "the provider's body": post({ model: "gpt-5.4-mini", input: first.text }),
+  "a made-up receipt": raw("POST /received HTTP/1.1", JSON.stringify({ ...good, receipt: "0".repeat(64) })), "a step in its place": raw("POST /received HTTP/1.1"),
   "nothing": post(""), "not JSON": post("{"), "too much": post(`${JSON.stringify(good)}${" ".repeat(300)}`),
   "two lengths": raw("POST /send HTTP/1.1", undefined, ["Transfer-Encoding: chunked"]),
 };

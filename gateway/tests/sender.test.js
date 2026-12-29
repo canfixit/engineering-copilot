@@ -34,10 +34,17 @@ async function start(t, answer = right, { directory, plan, time } = {}) {
   const send = ({ method = "POST", path = "/send", headers = {}, body = asked(1), signal } = {}) => new Promise((resolve, reject) => {
     http.request({ host: "127.0.0.1", port: server.address().port, method, path, agent: false, signal, headers: { "Content-Type": "application/json", ...headers } }, (response) => {
       let text = "";
-      response.setEncoding("utf8").on("data", (data) => { text += data; }).on("end", () => { resolve([response.statusCode, text && (JSON.parse(text).error?.code ?? JSON.parse(text))]); });
+      response.setEncoding("utf8").on("data", (data) => { text += data; }).on("end", () => { receipt = response.headers["x-copilot-receipt"]; resolve([response.statusCode, text && (JSON.parse(text).error?.code ?? JSON.parse(text))]); });
     }).on("error", reject).end(body);
   });
-  return { at, sent, logs, send, stop, step: (step) => send({ body: asked(step) }) };
+  /** Asks, and acknowledges a right answer as the page would. */
+  let receipt;
+  const step = async (n) => {
+    const answer = await send({ body: asked(n) });
+    if (answer[0] === 200) assert.deepEqual(await send({ path: "/received", body: asked(n, { receipt }) }), [200, { version: 1, acknowledged: n }]);
+    return answer;
+  };
+  return { at, sent, logs, send, stop, step };
 }
 
 test("three steps send exactly the three reviewed bodies, to one place, with its own headers", async (t) => {
@@ -67,6 +74,10 @@ test("it can be told a step and its hash, and nothing else", async (t) => {
     ["without a hash", 400, { body: '{"step":1}' }],
     ["another hash", 403, { body: asked(1, { sha256: "0".repeat(64) }) }], ["the hash of another step", 403, { body: asked(1, { sha256: APPROVED[1].sha256 }) }],
     ...["1", 1.5, 0, 4, null, [1]].map((step) => [`step ${JSON.stringify(step)}`, 403, { body: JSON.stringify({ step, sha256 }) }]),
+    // The place for a receipt sends nothing, whatever it is told.
+    ["a step at the other place", 400, { path: "/received" }], ["a receipt at this one", 400, { body: asked(1, { receipt: "0".repeat(64) }) }],
+    ["a made-up receipt", 409, { path: "/received", body: asked(1, { receipt: "0".repeat(64) }) }], ["one without a value", 409, { path: "/received", body: asked(1, { receipt: null }) }],
+    ["a receipt with words", 400, { path: "/received", body: asked(1, { receipt: "0".repeat(64), text: "x" }) }], ["reading it", 404, { path: "/received", method: "GET", body: "" }],
     ["step 2 first", 409, { body: asked(2) }], ["step 3 first", 409, { body: asked(3) }],
   ]) assert.equal((await sender.send(request))[0], expected, name);
   assert.equal(sender.sent.length, 0);
@@ -89,7 +100,7 @@ test("twenty requests at once send one", async (t) => {
   const all = await Promise.all(Array.from({ length: 20 }, () => sender.step(1)));
   assert.deepEqual([all.filter(([status]) => status === 200).length, all.filter(([, code]) => code === "stopped").length], [1, 19]);
   assert.equal(sender.sent.length, 1);
-  assert.equal((await sender.step(2))[0], 200, "the one that was sent did finish");
+  assert.equal((await sender.step(2))[0], 200, "the one that was sent was acknowledged");
 });
 
 test("whatever is not the expected answer is not asked again, and lets nothing follow", { timeout: 20_000 }, async (t) => {
