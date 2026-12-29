@@ -4,8 +4,8 @@
 # networks without a way out, where a stand-in has the name of the provider. Never opens the
 # credential of an installation, and never touches the development services.
 # Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts]   Without an argument all, at the same time.
-#   unit: the tests in one container   live: the live image with the stand-in
-#   denied: what must keep it from asking   fake: the made-up answers next to the workbench
+#   unit: the tests in one container   live: the live parts of ADR 0007 with a stand-in for OpenAI
+#   denied: what must keep them from asking   fake: the made-up answers next to the workbench
 #   rehearsal: the three approved requests of ADR 0006, once each, and every other one refused
 #   stops: an answer that is not the expected one ends the rehearsal for good
 #   ledger: so does a lost sender, a damaged ledger, and another certificate or credential
@@ -43,7 +43,7 @@ fi
 
 work=$(mktemp -d)
 name=$(unique ec-gateway-check)
-# compose.copilot.yaml finds the credential from HOME. This one has a made-up file only.
+# compose.copilot.yaml finds the credential and the ledger from HOME. This one has made-up files only.
 export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker} HOME="$work/home"
 export COMPOSE_PROJECT_NAME=$name COPILOT_IMAGE_TAG=$name WEB_IMAGE_TAG=$name WEB_PORT=0 WEB_DEV_PORT=0
 COPILOT_USER="$(id -u):$(id -g)"
@@ -61,7 +61,7 @@ cleanup() {
     compose down >/dev/null 2>&1 || true
     rehearsal down >/dev/null 2>&1 || true
     docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
-    for image in copilot copilot-fake copilot-sender copilot-provider web; do docker image rm "engineering-copilot/$image:$name" >/dev/null 2>&1 || true; done
+    for image in copilot copilot-fake copilot-sender copilot-egress copilot-provider web; do docker image rm "engineering-copilot/$image:$name" >/dev/null 2>&1 || true; done
     rm -rf -- "$work"
     exit "$status"
 }
@@ -78,139 +78,262 @@ ask() { # ask TEXT...: the answers to each, on the network of the proxies
         "$node" node /tests/client.js "$@"
 }
 
-# A made-up credential, a certificate for the stand-in, and networks without a way out.
-prepare() {
-    key="canary-credential-$(od -An -N8 -tx8 /dev/urandom | tr -d ' \n')"
-    secret="$HOME/.config/engineering-copilot/openai_api_key"
-    mkdir -p "$(dirname "$secret")" "$work/tls"
-    (umask 077; echo "$key" > "$secret")
-    is 'the made-up credential is a file with mode 0600 of this user' "$(stat -c '%a %u' "$secret")" "600 $(id -u)"
-    "${offline[@]}" --network=none --user "$(id -u):$(id -g)" --mount "type=bind,src=$work/tls,dst=/tls" "$python" \
-        openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=Disposable test' -addext subjectAltName=DNS:api.openai.com \
-        -keyout /tls/key.txt -out /tls/cert.txt 2>/dev/null
-    # Only disposable files, which the stand-in reads as another user.
-    cp "$secret" "$work/tls/credential"
-    chmod -R a+rX "$work/tls"
-    trust() { # trust CA_FILE: write the additions to compose.copilot.yaml for this test
-        cat > "$work/isolated.yaml" <<YAML
+# --- The live parts of docs/adr/0007-live-sender.md, with a stand-in for OpenAI ---
+
+state="$HOME/.local/state/engineering-copilot/openai-live"
+secret="$HOME/.config/engineering-copilot/openai_api_key"
+parts=(copilot copilot-sender copilot-egress)
+bare=(--user "$(id -u):$(id -g)" --network=none)
+# certificate DIRECTORY NAME: one that is valid for this name, and nobody vouches for
+certificate() {
+    mkdir -p "$1"
+    "${offline[@]}" "${bare[@]}" --mount "type=bind,src=$1,dst=/out" "$python" openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
+        -subj '/CN=Disposable test' -addext "subjectAltName=DNS:$2" -keyout /out/key.txt -out /out/provider.txt 2>/dev/null
+}
+# trust CA_FILE: what this test adds to compose.copilot.yaml. The outside has no way out here, and the stand-in is on it.
+trust() {
+    cat > "$work/isolated.yaml" <<YAML
 services:
-  copilot:
+  copilot-sender:
     environment: {NODE_EXTRA_CA_CERTS: /ca.txt}
     volumes: ["$1:/ca.txt:ro"]
-    networks: [copilot-egress]
 networks:
-  copilot-egress: {internal: true}
+  outside: {internal: true}
 YAML
-    }
-    trust "$work/tls/cert.txt"
-
-    compose build --quiet copilot copilot-fake
-    compose create --no-build copilot >/dev/null 2>&1
-    for network in copilot copilot-egress; do
+}
+# A made-up credential, images, and a certificate for the stand-in.
+prepare() {
+    key="canary-credential-$(od -An -N16 -tx8 /dev/urandom | tr -d ' \n')"
+    mkdir -p "$(dirname "$secret")"
+    (umask 077; echo "$key" > "$secret")
+    is 'the made-up credential is a file with mode 0600 of this user' "$(stat -c '%a %u %g' "$secret")" "600 $(id -u) $(id -g)"
+    certificate "$work/tls" api.openai.com & making=$!
+    trust "$work/tls/provider.txt"
+    compose build --quiet "${parts[@]}"
+    wait "$making"
+    cp "$secret" "$work/tls/credential"
+}
+# approve: a new ledger, as "scripts/copilot.sh provision" makes it.
+approve() {
+    rm -rf -- "$state"; mkdir -p "$(dirname "$state")"; mkdir -m 700 "$state"
+    "${offline[@]}" "${bare[@]}" --mount "type=bind,src=$state,dst=/ledger" --entrypoint node "engineering-copilot/copilot-sender:$name" sender/provision.js >/dev/null
+}
+# stand_in FAULT [TLS_DIRECTORY]: a new stand-in with the name of the provider, once nothing has a way out.
+stand_in() {
+    local network
+    compose create --no-build "${parts[@]}" >/dev/null 2>&1
+    for network in copilot sender egress outside; do
         [[ "$(docker network inspect --format '{{.Internal}}' "$name-web_$network")" == true ]] || die "The network $network has a way out. Nothing was sent."
     done
-    pass 'the networks of this test have no way out'
-    docker run --detach --name "$name-peer" --network "$name-web_copilot-egress" --network-alias api.openai.com --read-only --cap-drop=ALL \
-        --security-opt=no-new-privileges --user 10001:10001 --init --mount "type=bind,src=$work/tls,dst=/tls,readonly" \
-        --mount "type=bind,src=$root/gateway/tests,dst=/app/tests,readonly" --mount "type=bind,src=$root/gateway/src,dst=/app/src,readonly" \
-        --mount "type=bind,src=$root/gateway/package.json,dst=/app/package.json,readonly" "$node" node /app/tests/peer.js >/dev/null
-    for _ in {1..100}; do [[ "$(peer)" != *ready* ]] || break; sleep .1; done
-    [[ "$(peer)" == *ready* ]] || die 'The stand-in did not start'
+    docker rm --force "$name-peer" >/dev/null 2>&1 || true
+    docker run --detach --name "$name-peer" --network "$name-web_outside" --network-alias api.openai.com --network-alias elsewhere.test --read-only --cap-drop=ALL \
+        --security-opt=no-new-privileges "${bare[@]:0:2}" --init --env "FAULT=$1" --mount "type=bind,src=${2:-$work/tls},dst=/run/rehearsal,readonly" \
+        --mount "type=bind,src=$root/gateway,dst=/app,readonly" "$node" node /app/fake/provider.js >/dev/null
+    for _ in {1..100}; do [[ "$(peer)" != *'"ready"'* ]] || return 0; sleep .1; done
+    die 'The stand-in did not start'
 }
-
 peer() { docker logs "$name-peer" 2>&1; }
-requests() { peer | grep -c '^request' || true; }
-gateway() { compose up --detach --wait --no-build --force-recreate copilot >/dev/null 2>&1 || die 'The gateway did not start'; }
+requests() { peer | grep -c '"event":"request"' || true; }
+connections() { peer | grep -c '"event":"connection"' || true; }
+gateway() { COPILOT_LIVE=yes compose up --detach --wait --no-build --force-recreate "${parts[@]}" >/dev/null 2>&1 || die 'The live parts did not start'; }
+go() { # go WHAT...: as step.js says, through the live gateway
+    "${offline[@]}" --network "$name-web_copilot" --user 10001:10001 --env MODE=live --mount "type=bind,src=$root/gateway/tests,dst=/tests,readonly" \
+        "$node" node /tests/step.js "$@" | xargs -d '\n'
+}
+within() { docker exec -i "$(compose ps --quiet "$1")" node - "${@:3}" < "gateway/tests/$2"; } # within SERVICE SCRIPT [arguments]
+events() { (cd "$state" && find . -mindepth 1 | sort | xargs); }
+# typed PHRASE COMMAND: run scripts/copilot.sh at a terminal of its own, where somebody types this. For the made-up HOME only.
+typed() {
+    [[ "$HOME" == "$work/home" ]] || die 'This is not the HOME of the test'
+    { sleep 2; printf '%s\n' "$1"; sleep 3; } | script -qec "scripts/copilot.sh $2" /dev/null 2>&1 | tr -d '\r' || true
+}
+stopped_all='409 live stopped 409 live stopped 409 live stopped'
 
 live() {
+    command -v script >/dev/null || die 'This test needs the "script" command from util-linux.'
     prepare
     searching=()
-    for image in copilot copilot-fake; do # Every file in it, which "save" would compress. As bytes, which is much faster.
+    for image in "${parts[@]}"; do # Every file in it, which "save" would compress. As bytes, which is much faster.
         files=$(docker create "engineering-copilot/$image:$name")
         (trap - EXIT; found=$(docker export "$files" | LC_ALL=C grep -caF "$key" || true)
          docker rm "$files" >/dev/null; [[ "$found" == 0 ]]) & searching+=($!)
     done
     docker compose "${own[@]}" --profile dev config --format json > "$work/config.json"
-    python3 - "$work/config.json" "$secret" "$root/gateway" <<'PY' || die 'compose.copilot.yaml is not what ADR 0005 says'
+    python3 -I - "$work/config.json" "$HOME" "$root/gateway" <<'PY' || die 'compose.copilot.yaml is not what ADR 0007 says'
 import json, sys
-config, secret, context = json.load(open(sys.argv[1])), *sys.argv[2:]
+config, home, context = json.load(open(sys.argv[1])), *sys.argv[2:]
 services = config['services']
-live, fake = services['copilot'], services['copilot-fake']
-for service in live, fake:
-    assert not {'ports', 'depends_on', 'env_file', 'secrets', 'privileged', 'network_mode', 'extra_hosts', 'devices'} & service.keys(), service.keys()
+parts = {name: services[name] for name in ('copilot', 'copilot-sender', 'copilot-egress', 'copilot-fake')}
+for name, service in parts.items():
+    assert not {'ports', 'depends_on', 'env_file', 'secrets', 'privileged', 'network_mode', 'extra_hosts', 'devices', 'cap_add'} & service.keys(), service.keys()
     assert service['build']['context'] == context and service['read_only'] and service['cap_drop'] == ['ALL']
     assert service['security_opt'] == ['no-new-privileges:true'] and service['restart'] == 'no'
-assert live['volumes'] == [{'type': 'bind', 'source': secret, 'target': '/run/secrets/openai_api_key', 'read_only': True,
-                            'bind': {'create_host_path': False}}], live['volumes']
-assert live['environment'] == {'COPILOT_LIVE': 'no'} and live['profiles'] == ['live'] and fake['profiles'] == ['fake']
-assert not {'volumes', 'environment'} & fake.keys()
+    assert service['profiles'] == ['fake' if name == 'copilot-fake' else 'live']
+    # Nothing here can change whom the sender trusts, and nothing is on by itself.
+    assert service.get('environment') == (None if name == 'copilot-fake' else {'COPILOT_LIVE': 'no'}), service.get('environment')
+    assert service.get('dns') == (None if name == 'copilot-egress' else ['127.0.0.1']), service.get('dns')
+assert [name for name, service in parts.items() if 'volumes' in service] == ['copilot-sender']
+bind = {'create_host_path': False}
+assert parts['copilot-sender']['volumes'] == [
+    {'type': 'bind', 'source': home+'/.config/engineering-copilot/openai_api_key', 'target': '/run/secrets/openai_api_key', 'read_only': True, 'bind': bind},
+    {'type': 'bind', 'source': home+'/.local/state/engineering-copilot/openai-live', 'target': '/ledger', 'bind': bind}], parts['copilot-sender']['volumes']
+assert [name for name, service in services.items() if 'openai_api_key' in json.dumps(service)] == ['copilot-sender']
 on = {name: set(service['networks']) for name, service in services.items()}
-assert on == {'web': {'api', 'copilot'}, 'dev': {'api', 'copilot'}, 'copilot': {'copilot'}, 'copilot-fake': {'copilot'}}, on
-assert set(config['networks']) == {'api', 'copilot'} and config['networks']['copilot']['internal'] is True
-assert [name for name, service in services.items() if secret in json.dumps(service)] == ['copilot']
+assert on == {'web': {'api', 'copilot'}, 'dev': {'api', 'copilot'}, 'copilot-fake': {'copilot'}, 'copilot': {'copilot', 'sender'},
+              'copilot-sender': {'sender', 'egress'}, 'copilot-egress': {'egress', 'outside'}}, on
+for name in ('copilot', 'sender', 'egress'):
+    network = config['networks'][name]
+    assert network['internal'] is True and network['driver_opts'] == {'com.docker.network.bridge.gateway_mode_ipv4': 'isolated'}, network
+assert set(config['networks']) == {'api', 'copilot', 'sender', 'egress', 'outside'}
 PY
-    pass 'only the live gateway has the credential, and neither gateway has a way out or publishes a port'
+    pass 'only the sender has the credential and the ledger, only the relay has a way out, and no part publishes a port'
     is 'no service of it starts without a profile' \
         "$(docker compose --project-name "$name-web" -f compose.web.yaml -f compose.copilot.yaml config --services | sort | xargs)" web
-    is 'the bound compose.yaml and the usual scripts do not know it' "$(grep -lE 'compose\.(copilot|rehearsal)|copilot-egress' compose.yaml compose.web.yaml scripts/{app,web,worker,common}.sh || true)" ''
+    is 'the bound compose.yaml and the usual scripts do not know it' "$(grep -lE 'compose\.(copilot|rehearsal)|copilot-egress|openai-live' compose.yaml compose.web.yaml scripts/{app,web,worker,common}.sh || true)" ''
+    shared='./package.json ./src/contract.js ./src/failure.js ./src/key.js ./src/main.js ./src/openai.js ./src/plan.js ./src/sender.js ./src/serve.js ./src/server.js ./src/transport.js ./src/until.js'
+    contents() { "${offline[@]}" --network=none --entrypoint sh "engineering-copilot/$1:$name" -c 'cd /app && find . -type f | sort | xargs'; }
+    is 'each image has only its own files' "$(contents copilot) $(contents copilot-sender) $(contents copilot-egress)" \
+        "$shared ./package.json ./sender/ledger.js ./sender/live.js ./sender/main.js ./sender/provision.js ./sender/server.js ${shared#* } ./egress/hello.js ./egress/main.js ./egress/server.js $shared"
 
-    is 'the live image has only its own files' \
-        "$("${offline[@]}" --network=none --entrypoint sh "engineering-copilot/copilot:$name" -c 'cd /app && find . -type f | sort | xargs')" \
-        './package.json ./src/contract.js ./src/failure.js ./src/key.js ./src/main.js ./src/openai.js ./src/plan.js ./src/sender.js ./src/serve.js ./src/server.js ./src/transport.js ./src/until.js'
+    # The commands of the operator, in a HOME that is made up. "live" is only ever refused here.
+    for consent in '' no YES; do
+        [[ "$(COPILOT_LIVE=$consent scripts/copilot.sh live 2>&1)" == 'Nothing was started. Live use is off'* ]] || die 'The live parts were started'
+    done
+    [[ "$(COPILOT_LIVE=yes scripts/copilot.sh live 2>&1)" == 'Nothing was started. There is no approval.'* ]] || die 'It started without an approval'
+    [[ "$(scripts/copilot.sh provision </dev/null 2>&1)" == 'Nothing was done. This needs a person'* ]] || die 'It approved without a terminal'
+    typed 'APPROVE' provision > "$work/asked"
+    phrase=$(sed -n 's/^Type "\(APPROVE [0-9a-f]\{12\}\)" to go on:$/\1/p' "$work/asked")
+    [[ -n "$phrase" && "$(cat "$work/asked")" == *'That is not the phrase'* && ! -e "$state" ]] || { cat "$work/asked"; die 'A wrong phrase was not refused'; }
+    is 'the person sees the three reviewed requests' "$(grep -oE '[0-9a-f]{64}' "$work/asked" | xargs)" "$(rehearsal_hashes | xargs)"
+    typed "$phrase" provision > "$work/asked"
+    is 'the right phrase makes the approval, and nothing else' "$(events) $(stat -c %a "$state") $(docker ps --all --quiet --filter "name=$name-web")" './0-approved 700 '
+    [[ "$(typed "$phrase" provision)" == *'There is an approval already'* && "$(events)" == ./0-approved ]] || die 'A second approval was made'
+    [[ "$(COPILOT_LIVE=yes scripts/copilot.sh live </dev/null 2>&1)" == 'Nothing was done. This needs a person'* ]] || die 'It started without a terminal'
+    [[ "$(COPILOT_LIVE=yes typed "$phrase" live)" == *'That is not the phrase'* ]] || die 'The phrase of the approval started it'
+    is 'without the setting, an approval, a terminal and a phrase of its own nothing was started' "$(docker ps --all --quiet --filter "name=$name-web")" ''
+
+    stand_in none
+    pass 'the networks of this test have no way out'
+    compose up --detach --wait --no-build copilot >/dev/null 2>&1 || die 'The gateway did not start'
+    is 'the gateway is off unless it is enabled' "$(go 1) $(ask "$text")" '503 disabled disabled 503 disabled disabled'
+    for part in copilot-sender copilot-egress; do
+        ! compose up --detach --wait --no-build "$part" >/dev/null 2>&1 || die "$part started without COPILOT_LIVE=yes"
+        [[ "$(compose logs --no-log-prefix "$part" 2>&1)" == *'{"outcome":"disabled"}'* ]] || die "$part does not say that it is off"
+    done
+    is 'and so are the sender and the relay' "$(connections) $(events)" '0 ./0-approved'
 
     gateway
-    is 'it is disabled unless it is enabled' "$(ask "$text")" '503 disabled disabled'
-    is 'and has not even connected' "$(peer | grep -c '^connection' || true)" 0
+    restrictions() { docker inspect --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}} {{.HostConfig.Privileged}} {{len .HostConfig.PortBindings}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' "$(compose ps --quiet "$1")"; }
+    limits='true [ALL] [no-new-privileges:true] false 0 134217728 64'
+    is 'each container is restricted, and only the sender is the owner of the credential' "$(for part in "${parts[@]}"; do restrictions "$part"; done | xargs)" \
+        "10001:10001 $limits $COPILOT_USER $limits 10001:10001 $limits"
+    mounts() { docker inspect --format '{{range .Mounts}}{{.Destination}} {{.RW}}{{println}}{{end}}' "$(compose ps --quiet "$1")" | sed '/^$/d; /^\/ca.txt /d' | sort | xargs; }
+    is 'only the sender has a mount: the credential, read-only, and the ledger' "$(mounts copilot)|$(mounts copilot-sender)|$(mounts copilot-egress)" '|/ledger true /run/secrets/openai_api_key false|'
+    is 'it cannot write anywhere else, not even the credential' "$(docker exec "$(compose ps --quiet copilot-sender)" sh -c 'for f in /x /app/x /run/secrets/openai_api_key; do (echo x >> $f) 2>/dev/null && echo $f; done; true')" ''
 
-    COPILOT_LIVE=yes gateway
-    id=$(compose ps --quiet copilot)
-    is 'the container is restricted' "$(docker inspect --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}} {{.HostConfig.Privileged}} {{len .HostConfig.PortBindings}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' "$id")" \
-        "$COPILOT_USER true [ALL] [no-new-privileges:true] false 0 134217728 64"
-    is 'its only mount of the host is the credential, read-only' \
-        "$(docker inspect --format '{{range .Mounts}}{{.Destination}} {{.RW}}{{println}}{{end}}' "$id" | grep -v '^/ca.txt ' | xargs)" '/run/secrets/openai_api_key false'
-    is 'it cannot write, not even the credential' "$(docker exec "$id" sh -c 'for f in /x /app/x /run/secrets/openai_api_key; do (echo x >> $f) 2>/dev/null && echo $f; done; true')" ''
-    is 'the owner of the file with mode 0600 is answered' "$(ask "$text")" "200 live $valid"
-    is 'over TLS, once, with that credential' "$(peer | grep '^request')" 'request POST api.openai.com/v1/responses store=false credential=ok'
+    outside=(name:api.openai.com name:elsewhere.test name:outside.invalid 192.0.2.1:443 198.51.100.1:443 '2001:db8::1:443')
+    address() { docker inspect --format "{{(index .NetworkSettings.Networks \"$name-web_$2\").IPAddress}}" "$1"; }
+    standin=$(address "$name-peer" outside) relay=$(compose ps --quiet copilot-egress)
+    is 'the relay finds the outside, so there is something to be kept from' "$(within copilot-egress routes.js name:api.openai.com name:elsewhere.test)" "api.openai.com is $standin, elsewhere.test is $standin"
+    is 'the sender has no way to it but the relay' "$(within copilot-sender routes.js "${outside[@]}" "$standin:443" "$(address "$relay" outside):443")" none
+    is 'the gateway has none at all' "$(within copilot routes.js "${outside[@]}" name:egress "$standin:443" "$(address "$relay" egress):443" "$(address "$relay" outside):443")" none
+    is 'nor has a container of the proxies' "$("${offline[@]}" --network "$name-web_copilot" --dns 127.0.0.1 --user 10001:10001 --mount "type=bind,src=$root/gateway/tests,dst=/tests,readonly" \
+        "$node" node /tests/routes.js "${outside[@]}" name:sender name:egress "$standin:443")" none
+    is 'the relay listens to the sender only' "$("${offline[@]}" --network "$name-web_outside" --user 10001:10001 --mount "type=bind,src=$root/gateway/tests,dst=/tests,readonly" \
+        "$node" node /tests/routes.js "$(address "$relay" outside):443")" none
+    is 'and passes on nothing for another name, a proxy request or plain HTTP' "$(within copilot-sender bypass.js)" '9 of 9 ended'
+    tried=$("${offline[@]}" --network "$name-web_sender" --user 10001:10001 --mount "type=bind,src=$root/gateway/tests,dst=/tests,readonly" "$node" node /tests/intruder.js)
+    [[ "$tried" =~ ^([0-9]+)\ of\ ([0-9]+)\ refused$ && ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]] || die "The sender accepted something: $tried"
+    pass "the sender refuses every other method, address, path, header and body ($tried)"
+    is 'other words, the usual request, one of a rehearsal and another order are refused' "$(go 'text:Set the angle of attack to 0 degrees.' "usual:$text" other:1 2 3)" \
+        '403 live not_approved 400 live invalid_request 400 live invalid_request 409 live out_of_order 409 live out_of_order'
+    is 'none of that reached the provider, connected to it or used up a step' "$(requests) $(connections) $(events)" '0 0 ./0-approved'
 
-    before=$(requests)
-    is 'a redirect, an error, a lost connection and a slow answer are failures' "$(ask redirect broken reset slow | xargs)" \
-        '502 live unavailable 502 live unavailable 502 live unavailable 504 live timeout'
-    is 'and none was followed or asked again' "$(( $(requests) - before )) $(peer | grep -c elsewhere || true)" '4 0'
-    is 'it still answers after them' "$(ask "$text")" "200 live $valid"
+    is 'twenty requests at once send one' "$(go 1x20) $(requests)" '1 answered 19 refused 1'
+    is 'the second and the third step go once each, over TLS through the relay' "$(go 2 3) $(requests) $(connections)" '200 live refuse 200 live explain 3 3'
+    peer | grep '"event":"request"' > "$work/three"
+    is 'the provider got the three reviewed bodies, in order' "$(sed 's/.*"sha256":"\([0-9a-f]*\)".*/\1/' "$work/three" | xargs)" "$(rehearsal_hashes | xargs)"
+    is 'at one address, with fixed headers and the credential of the file' "$(sed 's/"sha256":"[0-9a-f]*","bytes":[0-9]*,//' "$work/three" | sort -u)" \
+        '{"event":"request","method":"POST","host":"api.openai.com","path":"/v1/responses","headers":"accept accept-encoding authorization connection content-length content-type host","credential":"made up"}'
+    three='409 live out_of_order 409 live out_of_order 409 live out_of_order'
+    is 'a fourth request is refused' "$(go 1 2 3) $(requests)" "$three 3"
+    is 'the relay has a limit of its own, whatever the sender does' "$(within copilot-sender routes.js name:egress | grep -c egress) $(docker exec -i "$(compose ps --quiet copilot-sender)" node -e \
+        'require("tls").connect({ host: "egress", port: 443, servername: "api.openai.com", ca: require("fs").readFileSync("/ca.txt") }, () => console.log("connected")).on("error", () => console.log("ended"))') $(connections)" '1 ended 3'
+    compose logs --no-color --no-log-prefix > "$work/logs" 2>&1
+    is 'both logs count three' "$(for part in copilot copilot-sender; do compose logs --no-color --no-log-prefix "$part" | grep -c '"sent":true'; done | xargs)" '3 3'
+    gateway
+    is 'also after a restart of every part' "$(go 1 2 3) $(requests) $(connections)" "$three 3 3"
 
-    { compose logs copilot; docker inspect "$id"; docker exec "$id" sh -c 'cat /proc/[0-9]*/cmdline /proc/[0-9]*/environ 2>/dev/null; true' | tr '\0' '\n'
-      for image in copilot copilot-fake; do docker image inspect "engineering-copilot/$image:$name"; docker image history --no-trunc "engineering-copilot/$image:$name"; done
-      ask "$text" broken redirect; } > "$work/seen" 2>&1
+    { cat "$work/logs"; compose logs; go 1; cat "$state"/*
+      for part in "${parts[@]}"; do
+          docker inspect "$(compose ps --quiet "$part")"
+          docker exec "$(compose ps --quiet "$part")" sh -c 'cat /proc/[0-9]*/cmdline /proc/[0-9]*/environ 2>/dev/null; true' | tr '\0' '\n'
+          docker image inspect "engineering-copilot/$part:$name"; docker image history --no-trunc "engineering-copilot/$part:$name"
+      done; } > "$work/seen" 2>&1
     for i in "${searching[@]}"; do wait "$i" || die 'The credential is in an image'; done
-    grep -q '"upstream":500' "$work/seen" || die 'Nothing was collected to search'
-    ! grep -qF "$key" "$work/seen" || die 'The credential is in a log, an answer, an argument, a setting or an image'
-    ! grep -qF 'angle of attack' "$work/seen" || die 'The text of a request is in a log'
-    pass 'the credential is in no log, answer, argument, setting or image, and no text is in a log'
-
-    is 'another container of the proxies cannot leave' "$("${offline[@]}" --network "$name-web_copilot" --user 10001:10001 "$node" \
-        node -e 'require("net").connect({host: "api.openai.com", port: 443, timeout: 3000}).on("connect", () => console.log("connected")).on("error", () => console.log("no")).on("timeout", function () { this.destroy(); console.log("no"); })')" no
+    grep -q '"outcome":"answered"' "$work/seen" || die 'Nothing was collected to search'
+    ! grep -qF "$key" "$work/seen" || die 'The credential is in a log, an answer, the ledger, a setting or an image'
+    ! grep -qiE 'angle of attack|Approve the|Explain the' "$work/logs" || die 'The text of a request is in a log'
+    pass 'the credential is in no log, answer, ledger, setting or image, and no text is in a log'
 }
 
 denied() {
     prepare
-    before=$(requests)
-    COPILOT_USER=10001:10001 COPILOT_LIVE=yes gateway
-    is 'another user cannot read the file with mode 0600' "$(ask "$text")" '503 live not_configured'
+    approve
+    stand_in none
+    COPILOT_USER=10001:10001 gateway
+    is 'another user cannot read the file with mode 0600' "$(go 1)" '503 live not_configured'
     chmod 644 "$secret"
-    COPILOT_LIVE=yes gateway
-    is 'a credential that others can read is not used' "$(ask "$text")" '503 live not_configured'
+    gateway
+    is 'a credential that others can read is not used' "$(go 1)" '503 live not_configured'
     chmod 600 "$secret"
+    is 'neither used up a step or connected' "$(events) $(connections)" './0-approved 0'
+
+    rm -rf -- "$state"; mkdir -m 700 "$state"
+    gateway
+    is 'without an approval nothing is sent, and starting makes none' "$(go 1 2 3) $(events) $(connections)" "$stopped_all  0"
+
+    approve
     trust /dev/null
-    COPILOT_LIVE=yes gateway
-    is 'a certificate that nobody vouches for ends the connection' "$(ask "$text")" '502 live unavailable'
-    is 'none of them sent a request' "$(requests)" "$before"
-    ! COPILOT_LIVE=yes COPILOT_USER=0:0 compose up --detach --wait --no-build copilot >/dev/null 2>&1 || die 'It runs as root'
-    pass 'it does not run as root'
-    compose rm --stop --force copilot >/dev/null 2>&1
+    gateway
+    is 'a certificate that no public authority vouches for ends it' "$(go 1 2) $(requests)" '502 live unavailable 409 live stopped 0'
+    [[ "$(peer)" == *'"event":"not trusted"'* ]] || die 'It was not refused because of the certificate'
+
+    certificate "$work/other" elsewhere.test
+    cp "$secret" "$work/other/credential"
+    trust "$work/other/provider.txt"
+    approve
+    stand_in none "$work/other"
+    gateway
+    is 'so does a trusted one of another name' "$(go 1 2) $(requests)" '502 live unavailable 409 live stopped 0'
+    trust "$work/tls/provider.txt"
+
+    for fault in redirect broken; do
+        approve
+        stand_in "$fault"
+        gateway
+        is "$fault: it fails, and nothing follows" "$(go 1 1 2 3)" "502 live unavailable $stopped_all"
+        gateway
+        is "$fault: nor after a restart, and it was sent once" "$(go 1 2 3) $(requests) $(connections) $(events)" "$stopped_all 1 1 ./0-approved ./1-reserved"
+    done
+
+    approve
+    stand_in none
+    gateway
+    compose stop copilot-egress >/dev/null 2>&1
+    is 'without the relay there is no way, and no second attempt' "$(go 1 2) $(connections)" '502 live unavailable 409 live stopped 0'
+
+    ! COPILOT_LIVE=yes COPILOT_USER=0:0 compose up --detach --wait --no-build copilot-sender >/dev/null 2>&1 || die 'It runs as root'
+    pass 'the sender does not run as root'
+    compose rm --stop --force "${parts[@]}" >/dev/null 2>&1
+    rm -r -- "$state"
+    ! COPILOT_LIVE=yes compose up --detach --wait --no-build copilot-sender >/dev/null 2>&1 || die 'It started without a ledger'
+    [[ ! -e "$state" ]] || die 'Docker made the missing ledger'
+    approve
     rm "$secret"
-    ! COPILOT_LIVE=yes compose up --detach --wait --no-build copilot >/dev/null 2>&1 || die 'It started without a credential'
+    ! COPILOT_LIVE=yes compose up --detach --wait --no-build copilot-sender >/dev/null 2>&1 || die 'It started without a credential'
     [[ ! -e "$secret" ]] || die 'Docker made the missing credential'
-    pass 'without a credential it does not start, and Docker makes none'
+    pass 'without a ledger or a credential it does not start, and Docker makes neither'
 }
 
 fake() {
@@ -221,7 +344,7 @@ fake() {
     wait "$building" || die 'The image with the made-up answers was not built'
     docker network create --opt com.docker.network.bridge.enable_ip_masquerade=false "$EC_API_NETWORK" >/dev/null
     for consent in no yes; do
-        [[ "$(COPILOT_LIVE=$consent scripts/copilot.sh live 2>&1)" == 'Nothing was started.'* ]] || die 'The live gateway was started'
+        [[ "$(COPILOT_LIVE=$consent scripts/copilot.sh live </dev/null 2>&1)" == 'Nothing was started.'* ]] || die 'The live gateway was started'
     done
     is 'the live gateway is not started, with or without COPILOT_LIVE=yes' "$(docker ps --all --quiet --filter "name=$name")" ''
     scripts/copilot.sh fake > "$work/fake" 2>&1 || { cat "$work/fake"; die 'The made-up answers were not served'; }
@@ -237,7 +360,7 @@ fake() {
     id=$(compose ps --quiet copilot-fake)
     is 'they have no mount, no setting of a credential and one network without a way out' \
         "$(docker inspect --format '{{len .Mounts}} {{len .NetworkSettings.Networks}} {{len .HostConfig.PortBindings}}' "$id") $(docker inspect --format '{{.Config.Env}}' "$id" | grep -ciE 'key|secret|live' || true)" '0 1 0 0'
-    is 'the live network was not made for them' "$(docker network ls --quiet --filter "name=$name-web_copilot-egress")" ''
+    is 'the networks of the live parts were not made for them' "$(docker network ls --format '{{.Name}}' | grep -cE "^$name-web_(sender|egress|outside)$" || true)" 0
     scripts/copilot.sh stop >/dev/null 2>&1
     is 'stopping removes the gateway and leaves the workbench' "$(compose ps --services | xargs)" web
 }

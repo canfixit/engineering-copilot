@@ -158,7 +158,7 @@ test("attempts are counted before they are sent, whatever becomes of them", asyn
 });
 
 test("without a provider it says so, and still refuses what is wrong", async (t) => {
-  for (const [mode, expected] of [["disabled", "disabled"], ["live", "not_configured"]]) {
+  for (const [mode, expected] of [["disabled", "disabled"], ["fake", "not_configured"]]) {
     const gateway = await start(t, undefined, { mode, ask: undefined });
     const got = await gateway.ask(TEXT);
     assert.deepEqual([got.status, code(got), got.headers["x-copilot-mode"]], [503, expected, mode]);

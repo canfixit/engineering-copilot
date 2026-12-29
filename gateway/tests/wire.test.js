@@ -11,7 +11,7 @@ test("one request goes out exactly as agreed, and the envelope comes back", asyn
   assert.deepEqual(JSON.parse(answer.text), envelope());
   assert.equal(answer.headers["content-type"], "application/json");
   assert.equal(answer.headers["cache-control"], "no-store");
-  assert.equal(answer.headers["x-copilot-mode"], "live");
+  assert.equal(answer.headers["x-copilot-mode"], "fake");
 
   assert.equal(gateway.sent.length, 1);
   const [{ url, method, headers, body, ...rest }] = gateway.sent;

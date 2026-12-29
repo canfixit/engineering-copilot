@@ -2,35 +2,76 @@
 # SPDX-License-Identifier: Apache-2.0
 # Run the opt-in gateway of the assistant next to the workbench. Usage: scripts/copilot.sh <command>
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-usage='Usage: scripts/copilot.sh build|fake|status|logs|stop
+usage='Usage: scripts/copilot.sh build|fake|provision|live|status|logs|stop
 
-  build   Build both gateway images. Needs the network.
-  fake    Serve the workbench with made-up answers. No credential, no way out.
-  status  Show the services
-  logs    Follow the log of the gateway
-  stop    Remove the gateway. scripts/web.sh up then takes the workbench off its network.'
+  build      Build the images. Needs the network.
+  fake       Serve the workbench with made-up answers. No credential, no way out.
+  provision  Make the approval of three live requests, once and at a terminal. Starts and sends nothing.
+  live       Serve the workbench with the way to OpenAI. Not approved for use. Needs COPILOT_LIVE=yes, the
+             approval and a typed phrase at a terminal. See docs/adr/0007-live-sender.md.
+  status     Show the services
+  logs       Follow the logs of the gateway and of the parts behind it
+  stop       Remove them. scripts/web.sh up then takes the workbench off their network.'
 cd "$root"
 [[ $# == 1 ]] || die "$usage"
 app=${COMPOSE_PROJECT_NAME:-engineering-copilot}
 EC_API_NETWORK="${app}_localhost" COPILOT_USER="$(id -u):$(id -g)"
 export EC_API_NETWORK COPILOT_USER
+sender="engineering-copilot/copilot-sender:${COPILOT_IMAGE_TAG:-dev}"
+ledger="$HOME/.local/state/engineering-copilot/openai-live"
+live=(copilot copilot-sender copilot-egress)
 compose() { docker compose --project-name "$app-web" -f compose.web.yaml -f compose.copilot.yaml --profile fake --profile live "$@"; }
-remove() { compose rm --stop --force copilot copilot-fake; }
-up() { # up SERVICE: the workbench with this one gateway
+remove() { compose rm --stop --force "${live[@]}" copilot-fake; }
+up() { # up SERVICE...: the workbench with these and no other part of a gateway
     docker network inspect "$EC_API_NETWORK" >/dev/null 2>&1 ||
         die "The network $EC_API_NETWORK does not exist. Run scripts/app.sh up first."
-    # Both have the same name on the network.
+    # Two of them have the same name on the network.
     remove >/dev/null 2>&1
-    compose up --detach --wait --no-build web "$1"
+    compose up --detach --wait --no-build web "$@" || { remove >/dev/null 2>&1; die 'It did not start, and its parts were removed.'; }
     echo "Workbench: http://$(compose port web 8080)"
+}
+offline() { docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --user "$COPILOT_USER" "$@"; }
+agree() { # agree VERB: a person at a terminal has to type a phrase that is bound to the requests in the image
+    local plan phrase typed
+    [[ -t 0 ]] || die 'Nothing was done. This needs a person at a terminal.'
+    docker image inspect "$sender" >/dev/null 2>&1 || die "Nothing was done. The image $sender is missing. Run scripts/copilot.sh build."
+    # shellcheck disable=SC2016  # For Node, not for this shell.
+    plan=$(offline --entrypoint node "$sender" --input-type=module --eval \
+        'import { PLAN } from "/app/src/plan.js"; for (const { step, sha256, text } of PLAN) console.log(`  ${step}  ${sha256}  ${text}`);')
+    phrase="$1 $(sha256sum <<< "$plan" | cut -c1-12)"
+    cat <<TEXT
+These requests can be sent to OpenAI, each once and in this order. They cost money and leave this computer:
+
+$plan
+
+Go on only if live use was approved, and if the OpenAI project enforces a hard limit. A budget or an alert
+alone stops nothing. See docs/adr/0007-live-sender.md#before-live-use.
+
+Type "$phrase" to go on:
+TEXT
+    read -r typed
+    [[ "$typed" == "$phrase" ]] || die 'Nothing was done. That is not the phrase.'
 }
 
 case "$1" in
-    build) compose build copilot copilot-fake;;
+    build) compose build "${live[@]}" copilot-fake;;
     fake) up copilot-fake; echo 'The answers of the assistant are SYNTHETIC.';;
-    live) die 'Nothing was started. The gateway has no way out, and live use is not approved. See docs/adr/0006-rehearsal-sender.md#before-live-use.';;
+    provision)
+        [[ ! -L "$ledger" ]] || die "Nothing was done. $ledger is a link."
+        [[ ! -e "$ledger" || -z "$(ls -A "$ledger")" ]] || die 'Nothing was done. There is an approval already, and only one is ever made here.'
+        agree APPROVE
+        mkdir -p "$(dirname "$ledger")"
+        [[ -d "$ledger" ]] || mkdir -m 700 "$ledger"
+        approval=$(offline --mount "type=bind,src=$ledger,dst=/ledger" --entrypoint node "$sender" sender/provision.js)
+        echo "Approval $approval was made in $ledger. Nothing was started or sent.";;
+    live)
+        [[ "${COPILOT_LIVE:-}" == yes ]] || die 'Nothing was started. Live use is off and not approved. See docs/adr/0007-live-sender.md#before-live-use.'
+        [[ -d "$ledger" && ! -L "$ledger" ]] || die 'Nothing was started. There is no approval. See scripts/copilot.sh provision.'
+        agree LIVE
+        export COPILOT_LIVE
+        up "${live[@]}"; echo 'The assistant is LIVE. Each confirmed request goes to OpenAI.';;
     status) compose ps;;
-    logs) compose logs --follow --tail 100 copilot copilot-fake;;
+    logs) compose logs --follow --tail 100 "${live[@]}" copilot-fake;;
     stop) remove;;
     *) die "$usage";;
 esac

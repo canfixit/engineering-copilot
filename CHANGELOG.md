@@ -22,6 +22,8 @@
   offline [assistant](docs/workbench.md#assistant). See [ADR 0005](docs/adr/0005-responses-gateway.md).
 - An offline rehearsal of three approved requests, with a separate sender, a ledger and a stand-in for OpenAI. The
   gateway has no way out any more. See [ADR 0006](docs/adr/0006-rehearsal-sender.md).
+- A live sender for those three requests, off by default and not approved for use. It alone has the credential, and
+  its only way out is a relay that leads to `api.openai.com:443`. See [ADR 0007](docs/adr/0007-live-sender.md).
 - The database schema, the execution workflow, the acceptance criteria and the published results
   are unchanged. `backend/app` is bound by execution plans, so plans made with v0.3.0 can no longer
   be launched. Request and authorise a new attempt.

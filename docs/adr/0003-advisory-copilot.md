@@ -4,6 +4,7 @@ Accepted for the M11 offline design, 28 December 2026. Implementation and
 acceptance tests are pending. [ADR 0005](0005-responses-gateway.md) replaces the
 limits on an endpoint, network and credential, only for its opt-in gateway.
 [ADR 0006](0006-rehearsal-sender.md) adds the independent control of the destination, for an offline rehearsal.
+[ADR 0007](0007-live-sender.md) adds a live sender, off and not approved, and says what of that control it cannot give.
 
 ## Decision and authority
 
