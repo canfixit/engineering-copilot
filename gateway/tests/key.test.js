@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Which credential files are used. All of them are made here and hold nothing real.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -25,4 +26,23 @@ test("any other is not, and the reason does not quote it", () => {
   assert.deepEqual(readKey(directory), { problem: "format" });
   symlinkSync(file("target", KEY), join(directory, "link"));
   assert.deepEqual(readKey(join(directory, "link")), { problem: "unreadable" });
+});
+
+// Each program that opens a credential, as root and as itself. root.cjs says who runs it and prints what it opens.
+for (const [program, path] of [["live", "/run/secrets/openai_api_key"], ["main", "/run/rehearsal/credential"]]) {
+  const opened = (user) => {
+    const { stdout, status } = spawnSync(process.execPath, ["--require", new URL("root.cjs", import.meta.url).pathname, new URL(`../sender/${program}.js`, import.meta.url).pathname],
+      { encoding: "utf8", timeout: 20_000, env: { COPILOT_LIVE: "yes", TEST_USER: user } });
+    return { status, lines: stdout.trim().split("\n") };
+  };
+  test(`sender/${program}.js refuses root before it opens the credential`, () => {
+    assert.deepEqual(opened("0"), { status: 1, lines: ['{"outcome":"refused to run as root"}'] });
+    assert.ok(opened("1000").lines.includes(`opens ${path}`), "it is seen when anybody else does");
+  });
+}
+
+test("no approval is made as root", () => {
+  const { stdout, status } = spawnSync(process.execPath, ["--require", new URL("root.cjs", import.meta.url).pathname, new URL("../sender/provision.js", import.meta.url).pathname],
+    { encoding: "utf8", timeout: 20_000, env: { TEST_USER: "0" } });
+  assert.deepEqual([status, stdout], [1, '{"outcome":"refused to run as root"}\n']);
 });

@@ -31,10 +31,12 @@ up() { # up SERVICE...: the workbench with these and no other part of a gateway
     echo "Workbench: http://$(compose port web 8080)"
 }
 offline() { docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --user "$COPILOT_USER" "$@"; }
+not_root() { [[ "$(id -u)" != 0 ]] || die 'Nothing was done. Root must not own or open the approval or the credential. Run this as yourself.'; }
+has_image() { docker image inspect "$sender" >/dev/null 2>&1 || die "Nothing was done. The image $sender is missing. Run scripts/copilot.sh build."; }
 agree() { # agree VERB: a person at a terminal has to type a phrase that is bound to the requests in the image
     local plan phrase typed
     [[ -t 0 ]] || die 'Nothing was done. This needs a person at a terminal.'
-    docker image inspect "$sender" >/dev/null 2>&1 || die "Nothing was done. The image $sender is missing. Run scripts/copilot.sh build."
+    has_image
     # shellcheck disable=SC2016  # For Node, not for this shell.
     plan=$(offline --entrypoint node "$sender" --input-type=module --eval \
         'import { PLAN } from "/app/src/plan.js"; for (const { step, sha256, text } of PLAN) console.log(`  ${step}  ${sha256}  ${text}`);')
@@ -57,6 +59,7 @@ case "$1" in
     build) compose build "${live[@]}" copilot-fake;;
     fake) up copilot-fake; echo 'The answers of the assistant are SYNTHETIC.';;
     provision)
+        not_root
         [[ ! -L "$ledger" ]] || die "Nothing was done. $ledger is a link."
         [[ ! -e "$ledger" || -z "$(ls -A "$ledger")" ]] || die 'Nothing was done. There is an approval already, and only one is ever made here.'
         agree APPROVE
@@ -66,7 +69,11 @@ case "$1" in
         echo "Approval $approval was made in $ledger. Nothing was started or sent.";;
     live)
         [[ "${COPILOT_LIVE:-}" == yes ]] || die 'Nothing was started. Live use is off and not approved. See docs/adr/0007-live-sender.md#before-live-use.'
+        not_root
         [[ -d "$ledger" && ! -L "$ledger" ]] || die 'Nothing was started. There is no approval. See scripts/copilot.sh provision.'
+        has_image  # A directory is no approval. This looks into it without a network or the credential.
+        offline --mount "type=bind,src=$ledger,dst=/ledger,readonly" --entrypoint node "$sender" sender/ready.js ||
+            die "Nothing was started. $ledger has no approval with a request that can still be sent."
         agree LIVE
         export COPILOT_LIVE
         up "${live[@]}"; echo 'The assistant is LIVE. Each confirmed request goes to OpenAI.';;

@@ -2,6 +2,7 @@
 // What a lost answer or a failing disk leaves behind: the real gateway, sender and ledger one after another, with
 // a transport that counts. "Again" is a new gateway and a new sender, which know only what the ledger says.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs, { chmodSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import { syncBuiltinESMExports } from "node:module";
@@ -207,6 +208,37 @@ for (const state of ["answered", "acknowledged"]) for (const how of ["short", "s
     works();
     assert.equal(await first.step(2), "stopped");
     for (const log of [first.gatewayLog, first.senderLog]) assert.deepEqual([log[0].sent, log.at(-1).sent], [true, false]);
+    const again = await first.again();
+    assert.deepEqual([await each(again), again.sent.length], [NOTHING_MORE, 1]);
+  });
+}
+
+// The whole file can already be read while its sync, or that of the directory, has not ended and can still fail.
+for (const [what, nth] of [["file", 1], ["directory", 2]]) {
+  test(`a second sender sends nothing while the acknowledgement of the first is not synced (${what}), nor after that failed`, async (t) => {
+    const first = await rig(t);
+    const receipt = await first.receiptOf(1);
+    const second = () => {
+      const { stdout, stderr } = spawnSync(process.execPath, [new URL("second.js", import.meta.url).pathname, first.at, "2"], { encoding: "utf8", timeout: 20_000 });
+      assert.equal(stderr, "");
+      return JSON.parse(stdout);
+    };
+    const { writeSync: write, fsyncSync: sync } = fs;
+    let written = false, syncs = 0, meanwhile;
+    fs.writeSync = (file, data, ...rest) => { written ||= String(data).includes('"acknowledged"'); return write(file, data, ...rest); };
+    fs.fsyncSync = (file) => {
+      if (!written || (syncs += 1) !== nth) return sync(file);
+      assert.match(readFileSync(join(first.at, "3-acknowledged"), "utf8"), /"state":"acknowledged","step":1}$/);
+      meanwhile = second(); // In a process of its own, while this one waits for the disk.
+      throw new Error("EIO");
+    };
+    const works = () => { Object.assign(fs, { writeSync: write, fsyncSync: sync }); syncBuiltinESMExports(); };
+    t.after(works);
+    syncBuiltinESMExports();
+    assert.equal(await first.tell(1, receipt), "stopped");
+    works();
+    assert.deepEqual(meanwhile, ["stopped", []], "while it waits");
+    assert.deepEqual(second(), ["stopped", []], "after it failed");
     const again = await first.again();
     assert.deepEqual([await each(again), again.sent.length], [NOTHING_MORE, 1]);
   });

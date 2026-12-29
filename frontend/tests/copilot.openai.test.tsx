@@ -205,7 +205,7 @@ test("each failure is said in fixed words, once, and the offline assistant still
   const { answers, requests } = await start();
   for (const [what, answer, expected] of [
     ["disabled", refusal(503, "disabled", "disabled"), /not enabled/],
-    ["without a credential", refusal(503, "not_configured", "live"), /not enabled/],
+    ["without a credential", refusal(503, "not_configured"), /not enabled/],
     ["another gateway, which takes only approved requests", refusal(400, "invalid_request", "live"), /another gateway.*was not sent on/],
     ["busy", refusal(429, "busy"), /another request/],
     ["spent", refusal(429, "budget_spent"), /as many requests as it may/],

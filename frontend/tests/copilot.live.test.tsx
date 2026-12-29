@@ -107,7 +107,6 @@ test("a failure says whether the request may have reached OpenAI, and that nothi
     ["stopped", refusal(409, "stopped"), /live check has stopped.*Nothing more can be sent/, true],
     ["order", refusal(409, "out_of_order"), /not the next request.*already sent/, false],
     ["not approved", refusal(403, "not_approved"), /not one of the approved requests/, false],
-    ["off", refusal(503, "disabled"), /not enabled/, false],
     ["no credential", refusal(503, "not_configured"), /not enabled/, false],
     ["busy", refusal(429, "busy"), /was not sent on/, false],
     ["another gateway", refusal(400, "invalid_request"), /another gateway.*was not sent on/, false],
@@ -119,6 +118,41 @@ test("a failure says whether the request may have reached OpenAI, and that nothi
     expect(UNCERTAIN.test(status()), what).toBe(uncertain);
     expect(document.body.textContent, what).not.toContain("canary-of-the-gateway");
     expect([sent().slice(before), find("Use in proposal")], what).toEqual([[SENT], undefined]);
+  }
+});
+
+// Written by hand from the table in gateway/README.md. Whatever is not in it proves nothing, and may have been sent.
+test.each<[string, number, string | null, string]>([
+  ["busy without a mode, with the status of another error", 502, null, "busy"],
+  ["busy without a mode", 429, null, "busy"], ["busy with another status", 502, "live", "busy"], ["busy in a rehearsal", 429, "rehearsal", "busy"],
+  ["busy of a gateway that is off", 429, "disabled", "busy"], ["busy in an unknown mode", 429, "live, live", "busy"],
+  ["spent with another status", 502, "live", "budget_spent"], ["off without a mode", 503, null, "disabled"],
+  ["off, says a live gateway", 503, "live", "disabled"], ["off with another status", 502, "disabled", "disabled"],
+  ["no credential without a mode", 503, null, "not_configured"], ["order without a mode", 409, null, "out_of_order"],
+  ["order with another status", 502, "live", "out_of_order"], ["not approved in a synthetic test", 403, "fake", "not_approved"],
+  ["another gateway without a mode", 400, null, "invalid_request"], ["another gateway with another status", 502, "rehearsal", "invalid_request"],
+  ["another gateway that is off", 400, "disabled", "invalid_request"],
+])("an error that contradicts itself does not say that nothing was sent: %s", async (_, code, mode, name) => {
+  await start(new Response(JSON.stringify({ error: { code: name, message: "canary-of-the-gateway", details: [] } }), {
+    status: code, headers: { "Content-Type": "application/json", ...(mode && { "X-Copilot-Mode": mode }) },
+  }));
+  send(FIVE.text);
+  await says(/not available.*may have reached OpenAI.*can cost money.*Do not send it again/);
+  expect(status()).not.toMatch(/not sent on|not enabled|not sent again/);
+  expect(document.body.textContent).not.toContain("canary-of-the-gateway");
+  expect(sent()).toEqual([SENT]);
+});
+
+test("a gateway that is off or of another kind refuses with a mode of its own, and then it is certain", async () => {
+  const answers = await start();
+  for (const [code, mode, name, expected] of [
+    [503, "disabled", "disabled", /not enabled/], [400, "rehearsal", "invalid_request", /another gateway.*was not sent on/],
+    [400, "fake", "invalid_request", /another gateway.*was not sent on/],
+  ] as const) {
+    answers[POST] = gateway({ error: { code: name, message: "", details: [] } }, code, mode);
+    send(FIVE.text);
+    await says(expected);
+    expect(status(), mode).not.toMatch(/may have reached OpenAI/);
   }
 });
 

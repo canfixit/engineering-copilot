@@ -56,7 +56,7 @@ cleanup() {
     local status=$?
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
     [[ $status == 0 ]] || { compose logs --tail 20; rehearsal logs --tail 20; peer; } 2>/dev/null || true
-    docker rm --force "$live_project-peer" >/dev/null 2>&1 || true
+    docker rm --force "$live_project-peer" "$name-second" >/dev/null 2>&1 || true
     compose down >/dev/null 2>&1 || true
     rehearsal down >/dev/null 2>&1 || true
     docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
@@ -137,7 +137,7 @@ PY
     shared='./package.json ./src/contract.js ./src/failure.js ./src/key.js ./src/main.js ./src/openai.js ./src/plan.js ./src/sender.js ./src/serve.js ./src/server.js ./src/transport.js ./src/until.js'
     contents() { "${offline[@]}" --network=none --entrypoint sh "engineering-copilot/$1:$name" -c 'cd /app && find . -type f | sort | xargs'; }
     is 'each image has only its own files' "$(contents copilot) $(contents copilot-sender) $(contents copilot-egress)" \
-        "$shared ./package.json ./sender/ledger.js ./sender/live.js ./sender/main.js ./sender/provision.js ./sender/server.js ${shared#* } ./egress/hello.js ./egress/main.js ./egress/server.js $shared"
+        "$shared ./package.json ./sender/ledger.js ./sender/live.js ./sender/main.js ./sender/provision.js ./sender/ready.js ./sender/server.js ${shared#* } ./egress/hello.js ./egress/main.js ./egress/server.js $shared"
 
     # The commands of the operator, in a HOME that is made up. "live" is only ever refused here.
     for consent in '' no YES; do
@@ -145,6 +145,17 @@ PY
     done
     [[ "$(COPILOT_LIVE=yes scripts/copilot.sh live 2>&1)" == 'Nothing was started. There is no approval.'* ]] || die 'It started without an approval'
     [[ "$(scripts/copilot.sh provision </dev/null 2>&1)" == 'Nothing was done. This needs a person'* ]] || die 'It approved without a terminal'
+    mkdir "$work/bin"; printf '#!/bin/sh\necho 0\n' > "$work/bin/id"; chmod +x "$work/bin/id"  # Only says that this is root.
+    for command in provision live; do
+        [[ "$(COPILOT_LIVE=yes PATH="$work/bin:$PATH" scripts/copilot.sh "$command" </dev/null 2>&1)" == 'Nothing was done. Root must not'* ]] || die "Root was not refused: $command"
+    done
+    pass 'root can neither approve nor start it'
+    # Without a terminal, so that none of these could start it either.
+    unready() { [[ "$(COPILOT_LIVE=yes scripts/copilot.sh live </dev/null 2>&1)" == "Nothing was started. $state has no approval"* ]] || die "It would go on with $1"; }
+    mkdir -p "$(dirname "$state")"; mkdir -m 700 "$state"
+    unready 'an empty ledger'
+    is 'an empty ledger is no approval, and stays empty' "$(events)" ''
+    rmdir "$state"
     typed 'APPROVE' provision > "$work/asked"
     phrase=$(sed -n 's/^Type "\(APPROVE [0-9a-f]\{12\}\)" to go on:$/\1/p' "$work/asked")
     [[ -n "$phrase" && "$(cat "$work/asked")" == *'That is not the phrase'* && ! -e "$state" ]] || { cat "$work/asked"; die 'A wrong phrase was not refused'; }
@@ -153,6 +164,18 @@ PY
     is 'the right phrase makes the approval, and nothing else' "$(events) $(stat -c %a "$state") $(docker ps --all --quiet --filter "name=$name-web")" './0-approved 700 '
     [[ "$(typed "$phrase" provision)" == *'There is an approval already'* && "$(events)" == ./0-approved ]] || die 'A second approval was made'
     [[ "$(COPILOT_LIVE=yes scripts/copilot.sh live </dev/null 2>&1)" == 'Nothing was done. This needs a person'* ]] || die 'It started without a terminal'
+    cp -a "$state" "$work/good"
+    approval=$(cut -d'"' -f4 "$state/0-approved")
+    event() { printf '{"approval":"%s","state":"%s","step":%s}' "$approval" "$2" "$3" > "$state/$1-$2"; }
+    : > "$state/0-approved"; unready 'an approval without content'
+    cp -a "$work/good/." "$state"; : > "$state/changing"; unready 'a change that never ended'; rm "$state/changing"
+    event 1 reserved 1; unready 'a step without an answer'
+    event 2 answered 1; event 3 acknowledged 1
+    [[ "$(COPILOT_LIVE=yes scripts/copilot.sh live </dev/null 2>&1)" == 'Nothing was done. This needs a person'* ]] || die 'The second step could not follow'
+    for step in 2 3; do event $((3 * step - 2)) reserved $step; event $((3 * step - 1)) answered $step; event $((3 * step)) acknowledged $step; done
+    unready 'three requests that were sent'
+    find "$state" -mindepth 1 -delete; cp -a "$work/good/." "$state"
+    is 'nor is one that is damaged, stopped or used up, and it is as it was' "$(events) $(cat "$state/0-approved")" "./0-approved $(cat "$work/good/0-approved")"
     [[ "$(COPILOT_LIVE=yes typed "$phrase" live)" == *'That is not the phrase'* ]] || die 'The phrase of the approval started it'
     is 'without the setting, an approval, a terminal and a phrase of its own nothing was started' "$(docker ps --all --quiet --filter "name=$name-web")" ''
 
@@ -269,7 +292,7 @@ denied() {
     is 'without the relay there is no way, and no second attempt' "$(go 1 2) $(connections)" '502 live unavailable 409 live stopped 0'
 
     ! COPILOT_LIVE=yes COPILOT_USER=0:0 compose up --detach --wait --no-build copilot-sender >/dev/null 2>&1 || die 'It runs as root'
-    pass 'the sender does not run as root'
+    is 'the sender does not run as root, and does not even try the credential' "$(compose logs --no-color --no-log-prefix copilot-sender 2>/dev/null)" '{"outcome":"refused to run as root"}'
     compose rm --stop --force "${parts[@]}" >/dev/null 2>&1
     rm -r -- "$state"
     ! COPILOT_LIVE=yes compose up --detach --wait --no-build copilot-sender >/dev/null 2>&1 || die 'It started without a ledger'
@@ -542,12 +565,37 @@ YAML
     more=(-f "$work/short.yaml")
     stage none
     is 'a reservation of which only a part was written sends nothing, and does not even connect' \
-        "$(steps 1) $(sent) $(connected) $(files)" '409 rehearsal stopped 0 0 ./0-approved ./1-reserved'
+        "$(steps 1) $(sent) $(connected) $(files)" '409 rehearsal stopped 0 0 ./0-approved ./1-reserved ./changing'
     both_logs
     is 'which both logs say' "$( (log_of copilot; log_of copilot-sender) | sort | uniq -c | xargs)" '2 {outcome:stopped,status:409,sent:false}'
     more=()
     rehearsal_renew copilot copilot-sender
     is 'nor does anything after a restart' "$(steps 1 2 3) $(sent) $(connected)" "$refused_all 0 0"
+
+    # Two senders with one ledger. The first has written that step 1 is acknowledged, and waits for its disk.
+    sed 's/short\.cjs/slow.cjs/g' "$work/short.yaml" > "$work/slow.yaml"
+    more=(-f "$work/slow.yaml")
+    stage none
+    "${offline[@]}" --detach --name "$name-second" --network "$name-rehearsal_provider" --network-alias sender --user "$COPILOT_USER" \
+        --mount "type=bind,src=$REHEARSAL_DIR/credential,dst=/run/rehearsal/credential,readonly" \
+        --mount "type=bind,src=$REHEARSAL_DIR/provider.txt,dst=/run/rehearsal/provider.txt,readonly" \
+        --mount "type=bind,src=$REHEARSAL_DIR/ledger,dst=/ledger" "engineering-copilot/copilot-sender:$name" >/dev/null
+    second() { # Step 2 from the second one. Prints "waiting" only if the first one still did.
+        docker exec "$name-second" node -e 'fetch("http://sender:8091/send", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ step: 2, sha256: process.argv[1] }) }).then(async (response) => { console.log(response.status, (await response.json()).error?.code ?? "answered"); })' "$(rehearsal_hashes | sed -n 2p)"
+        ! kill -0 "$waiting" 2>/dev/null || echo waiting
+    }
+    for _ in {1..100}; do [[ "$(docker logs "$name-second")" != *'"ready"'* ]] || break; sleep .1; done
+    steps 1 > "$work/first" & waiting=$!
+    for _ in {1..100}; do [[ ! -s "$REHEARSAL_DIR/ledger/3-acknowledged" ]] || break; sleep .05; done
+    is 'a second sender sends nothing while the acknowledgement of the first is not synced' "$(second | xargs) $(sent) $(connected)" '409 stopped waiting 1 1'
+    wait "$waiting"
+    is 'nor after that has failed' "$(cat "$work/first"), $(second) $(sent) $(connected) $(files)" \
+        '200 rehearsal suggest, and then 409 rehearsal stopped, 409 stopped 1 1 ./0-approved ./1-reserved ./2-answered ./3-acknowledged ./changing'
+    docker rm --force "$name-second" >/dev/null
+    more=()
+    rehearsal_renew copilot copilot-sender
+    is 'nor after a restart' "$(steps 1 2 3) $(sent) $(connected)" "$refused_all 1 1"
 }
 
 if [[ "$1" == rehearsal ]]; then approved; else "$1"; fi

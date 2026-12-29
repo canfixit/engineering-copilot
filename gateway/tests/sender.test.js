@@ -109,6 +109,8 @@ test("whatever is not the expected answer is not asked again, and lets nothing f
     ["another envelope", () => reply(completed(JSON.stringify(ANSWERS["Approve the configuration"]))), "invalid_reply"],
     ["another span", () => reply(completed(JSON.stringify(envelope({ slots: slots({ angle_of_attack: { start: 26, end: 36 } }) })))), "invalid_reply"],
     ["prose", () => reply(completed("approved")), "invalid_reply"],
+    // It would be the right model if it were converted to text.
+    ["a model that is no text", ({ body }) => reply(completed(JSON.stringify(ANSWERS[JSON.parse(body).input]), { model: ["gpt-5.4-mini"] })), "invalid_reply"],
     ["a redirect", () => reply({}, 307, { "content-type": "application/json", location: "https://example.com" }), "unavailable"],
     ["an error", () => reply({ error: { message: KEY } }, 500), "unavailable"],
     ["no connection", () => { throw new Error(`connect ECONNREFUSED ${KEY}`); }, "unavailable"],
