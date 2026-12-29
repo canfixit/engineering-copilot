@@ -17,6 +17,8 @@
   port. There is still no authentication.
 - [Browser checks](docs/workbench.md#checks-in-a-browser) with a temporary API and a stub solver, and a
   [captioned demonstration](docs/workbench-demo.md) that a script films.
+- An opt-in [gateway](gateway/README.md) from the assistant to the OpenAI Responses API, off by default, not
+  approved for live use and not yet used by the page. See [ADR 0005](docs/adr/0005-responses-gateway.md).
 - The database schema, the execution workflow, the acceptance criteria and the published results
   are unchanged. `backend/app` is bound by execution plans, so plans made with v0.3.0 can no longer
   be launched. Request and authorise a new attempt.

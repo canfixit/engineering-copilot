@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+# The opt-in gateway of docs/adr/0005-responses-gateway.md, on top of compose.web.yaml.
+# Use scripts/copilot.sh. No other script reads this file, and both services have a
+# profile, so neither starts by itself.
+
+x-gateway: &gateway
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  mem_limit: 128m
+  memswap_limit: 128m
+  cpus: 0.5
+  pids_limit: 64
+  ulimits: {core: 0}
+  logging: {driver: json-file, options: {max-size: 1m, max-file: "2"}}
+  healthcheck:
+    # Only whether it listens. There is no second route.
+    test: ["CMD", "node", "-e", "require('net').connect(8090, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+    interval: 10s
+    timeout: 3s
+    retries: 6
+    start_period: 20s
+    start_interval: 500ms
+  # A restart would also restart the count of attempts.
+  restart: "no"
+
+services:
+  # Asks the real provider, but only if COPILOT_LIVE is "yes". The credential is a file of the
+  # person who starts it, so the container runs as that person to read a file with mode 0600.
+  copilot:
+    <<: *gateway
+    profiles: [live]
+    image: engineering-copilot/copilot:${COPILOT_IMAGE_TAG:-dev}
+    build: {context: ./gateway, target: runtime}
+    user: ${COPILOT_USER:?Use scripts/copilot.sh}
+    environment:
+      COPILOT_LIVE: ${COPILOT_LIVE:-no}
+    volumes:
+      - type: bind
+        source: ${HOME:?}/.config/engineering-copilot/openai_api_key
+        target: /run/secrets/openai_api_key
+        read_only: true
+        # Docker would make a missing file, as a directory of root.
+        bind: {create_host_path: false}
+    networks: [copilot, copilot-egress]
+
+  # Made-up answers, for browser checks. It has no credential and no way out.
+  copilot-fake:
+    <<: *gateway
+    profiles: [fake]
+    image: engineering-copilot/copilot-fake:${COPILOT_IMAGE_TAG:-dev}
+    build: {context: ./gateway, target: fake}
+    networks:
+      copilot: {aliases: [copilot]}
+
+  # Added to what compose.web.yaml says, so that the proxies reach "copilot".
+  web:
+    networks: [copilot]
+  dev:
+    networks: [copilot]
+
+networks:
+  # Only the proxies and the gateway. The API and PostgreSQL are not on it.
+  copilot:
+    internal: true
+  # Only the live gateway, for its requests to the provider.
+  copilot-egress: {}

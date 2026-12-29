@@ -59,7 +59,8 @@ class RepositoryCheckerTests(unittest.TestCase):
         self.assertEqual(self.found(files={'a.md': b'[x](gone.md)'}), ['Broken link in a.md: gone.md'])
         self.assertEqual(self.found(files={'a.md': b'[x](README.md#none)'}),
                          ['Broken anchor in a.md: README.md#none'])
-        self.assertEqual(self.found(files={'src/a.py': b''}), ['Missing SPDX header: src/a.py'])
+        for path in ('src/a.py', 'gateway/src/a.js'):
+            self.assertEqual(self.found(files={path: b''}), [f'Missing SPDX header: {path}'])
         self.assertEqual(len(self.found(files={'a.txt': b'x'*(checker.MAX_FILE+1)})), 1)
 
 
