@@ -6,11 +6,15 @@ import { GATEWAY, type Mode, type Outcome, type Provider, STEPS, Unavailable } f
 import body from "./outgoing.json";
 
 type Cause = Extract<Outcome, { kind: "unavailable" }>["cause"];
-/** The codes of gateway/README.md that a person can do something about. Its words are not shown. */
-const CAUSES = new Map<unknown, Cause>([
-  ["timeout", "timeout"], ["incomplete", "invalid"], ["invalid_reply", "invalid"], ["refused", "refused"],
-  ["busy", "busy"], ["budget_spent", "spent"], ["disabled", "disabled"], ["not_configured", "disabled"], ["invalid_request", "another"],
-  ["not_approved", "unapproved"], ["out_of_order", "order"], ["stopped", "stopped"],
+/**
+ * The errors of gateway/README.md that a person can do something about, each with its status. Its words are not shown.
+ * They come from the gateway that was asked, or for the two at the end from those that are named.
+ */
+const ERRORS = new Map<unknown, [status: number, cause: Cause, modes?: readonly string[]]>([
+  ["timeout", [504, "timeout"]], ["incomplete", [502, "invalid"]], ["invalid_reply", [502, "invalid"]], ["refused", [502, "refused"]],
+  ["busy", [429, "busy"]], ["budget_spent", [429, "spent"]], ["not_configured", [503, "disabled"]],
+  ["not_approved", [403, "unapproved"]], ["out_of_order", [409, "order"]], ["stopped", [409, "stopped"]],
+  ["disabled", [503, "disabled", ["disabled"]]], ["invalid_request", [400, "another", ["live", "fake", "rehearsal"]]],
 ]);
 
 // The mode stays "cors", the default, for the reason that is given in client.ts.
@@ -27,7 +31,8 @@ const through = (
   outbound,
   interpret: async ({ text }, signal, heard, owed) => {
     const response = await post(outbound(text), signal);
-    const right = response.headers.get("X-Copilot-Mode") === only;
+    const mode = response.headers.get("X-Copilot-Mode") ?? "";
+    const right = mode === only;
     if (right) heard?.(only);
     if (response.ok) {
       if (response.status !== 200 || !right) throw new Unavailable("invalid");
@@ -39,7 +44,9 @@ const through = (
       return response.text();
     }
     const { error } = await response.json() as { error?: { code?: unknown } };
-    throw new Unavailable(CAUSES.get(error?.code) ?? "offline");
+    // Some of them say that nothing was sent. Only an error that is right in every part can prove that.
+    const [status, cause, modes = [only]] = ERRORS.get(error?.code) ?? [0, "offline" as const];
+    throw new Unavailable(response.status === status && modes.includes(mode) ? cause : "offline");
   },
 });
 

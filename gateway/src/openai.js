@@ -101,7 +101,8 @@ function answerIn(response) {
   if (response.error || response.status === "failed") throw new Failure("unavailable");
   if (response.status === "incomplete" || response.incomplete_details) throw new Failure("incomplete");
   const { model, status, output } = response;
-  if (status !== "completed" || !/^gpt-5\.4-mini(?:-\d{4}-\d\d-\d\d)?$/.test(model) || !Array.isArray(output) || output.length !== 1) throw invalid;
+  // A pattern would convert a list to text first.
+  if (status !== "completed" || typeof model !== "string" || !/^gpt-5\.4-mini(?:-\d{4}-\d\d-\d\d)?$/.test(model) || !Array.isArray(output) || output.length !== 1) throw invalid;
   const [message] = output;
   if (message?.type !== "message" || message.role !== "assistant" || message.status !== "completed" ||
     (message.phase ?? "final_answer") !== "final_answer" || !Array.isArray(message.content)) throw invalid;

@@ -43,6 +43,9 @@ Give the body to `ask` as text. It must still refuse what the request does not s
 | 503 | `disabled`, `not_configured` | `COPILOT_LIVE` is not `yes`, or there is no usable credential |
 | 504 | `timeout` | 9 seconds have passed |
 
+The page believes a code only with this status and with the mode of the gateway that it asked. `disabled` has to come with the mode
+`disabled`, and `invalid_request` can come from any gateway that is on. Everything else counts as a request that may have been sent.
+
 Node itself answers a malformed request, such as one without a `Host`, with an empty 400. Nothing is
 tried again. Closing the connection cancels the attempt, which can still be charged. Each reply has
 `Cache-Control: no-store` and `X-Copilot-Mode: live`, `fake`, `rehearsal` or `disabled`. Show `fake` and `rehearsal` as synthetic.
@@ -117,6 +120,8 @@ The ledger is a directory with a file for each event, which the sender makes and
 | `2-answered`, `5-answered`, `8-answered` | The same with `answered`, after the expected answer |
 | `3-acknowledged`, `6-acknowledged`, `9-acknowledged` | The same with `acknowledged`, after the page has the answer |
 
+While a sender adds an event there is also the empty file `changing`, and any other sender refuses. It stays if that failed.
+
 A step without its `acknowledged`, a file that was only partly written, or any other file is `stopped` for good. No command changes that.
 `compose.rehearsal.yaml` is for the tests only, with a made-up credential and `fake/provider.js` in the place of OpenAI.
 
@@ -138,7 +143,8 @@ Without `COPILOT_LIVE=yes` each request is `disabled`, with that mode.
 | `copilot-sender` | `sender/live.js`, as the person who started it | The credential, read-only, and the ledger |
 | `copilot-egress` | `egress/main.js` | The way to `api.openai.com:443`, for a client that names it in TLS |
 
-`scripts/copilot.sh provision` and `live` are the only commands for it, and both need a person at a terminal.
+`scripts/copilot.sh provision` and `live` are the only commands for it, and both need a person at a terminal,
+who is not root. `live` first runs `sender/ready.js` on the ledger, offline and without the credential, and starts nothing unless a request can still go.
 
 A test never uses them to start it. It takes `compose.copilot.yaml` with a `HOME`, project and image tag of its own, an empty file in `COMPOSE_ENV_FILES`,
 and another file that makes the network `outside` internal and gives the sender the certificate of a stand-in, `fake/provider.js`. See

@@ -86,6 +86,7 @@ test("whatever is damaged, missing, unknown or of another approval stops it", ()
     "another approval": (at) => { writeFileSync(join(at, "3-acknowledged"), readFileSync(join(at, "3-acknowledged"), "utf8").replace(/"[0-9a-f-]{36}"/, '"0b0f9a53-6a0e-4c51-9d8e-2f6c1d7ab901"')); },
     "the file of another version": (at) => { writeFileSync(join(at, "2-done"), ""); },
     "an unknown file": (at) => { writeFileSync(join(at, "notes"), ""); },
+    "a change that never ended": (at) => { writeFileSync(join(at, "changing"), ""); },
     "a later step only": (at) => { writeFileSync(join(at, "7-reserved"), "{}"); },
     "a directory": (at) => { rmSync(join(at, "3-acknowledged")); mkdirSync(join(at, "3-acknowledged")); },
     "a link": (at) => { rmSync(join(at, "3-acknowledged")); symlinkSync("2-answered", join(at, "3-acknowledged")); },

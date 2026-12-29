@@ -48,6 +48,9 @@ requests, in their order, once each. It sees the receipts, so it could acknowled
    then `reserved`, `answered` and `acknowledged` for each step. They hold the approval ID and the state, and nothing else. The
    files that exist have to be the exact beginning of that sequence. A step that is not `acknowledged` lets no other one go.
    An event counts only if every byte of it was written and synced. If not, its file is emptied, which damages the ledger.
+   Whoever adds one first makes the file `changing` with `O_EXCL`, before reading the ledger, and removes it after the last sync.
+   While it is there, every other sender refuses, because what it can read may not be on the disk yet. After a failure or a
+   lost process it stays, and the ledger has stopped. (Added after the review of M16.)
 4. **Everything unclear stops it.** A missing, damaged or unknown file, a second sender, a restart before the acknowledgement, a
    timeout, a cancelled request, an error, an unexpected answer and a lost one all leave the ledger without the next event, and
    it then refuses every step. There is no command to try again, reset or continue.

@@ -28,8 +28,8 @@ page ──▶ nginx or Vite ──▶ gateway ──{step, sha256}──▶ sen
 ## Decision
 
 1. **The sender alone has the credential.** It is `~/.config/engineering-copilot/openai_api_key`, mounted read-only while the
-   sender runs. The sender runs as the user and group of the person who starts it, never as root, and refuses a file that others
-   can read. The gateway of [ADR 0005](0005-responses-gateway.md) no longer has it, nor code to ask a provider itself.
+   sender runs. The sender runs as the user and group of the person who starts it, and refuses a file that others can read. It
+   refuses root before it opens anything, and so do `provision` and `live`. The gateway of [ADR 0005](0005-responses-gateway.md) no longer has it, nor code to ask a provider itself.
 2. **The destination is held outside the sender.** `gateway/egress/` connects to `api.openai.com:443`, a constant, and cannot be
    told another. It reads the first message of TLS, which is not encrypted, and passes on nothing unless that names exactly
    `api.openai.com`, once, without an encrypted name beside it. This matters because many sites can share an address. HTTP, `CONNECT` and
@@ -42,7 +42,8 @@ page ──▶ nginx or Vite ──▶ gateway ──{step, sha256}──▶ sen
 5. **The ledger is `~/.local/state/engineering-copilot/openai-live/`**, with the files and rules of ADR 0006. A person makes it once with
    `scripts/copilot.sh provision`. Starting never makes one, and no command empties, repairs or replaces it.
 6. **Off by default.** All three parts have the profile `live`. The gateway answers `disabled`, and the other two end, unless
-   `COPILOT_LIVE` is exactly `yes`. `scripts/copilot.sh live` also wants the approval, a terminal and a typed phrase. The phrases of
+   `COPILOT_LIVE` is exactly `yes`. `scripts/copilot.sh live` also wants the approval, a terminal and a typed phrase. Before it asks for
+   the phrase, a container without a network or the credential reads the ledger. An empty, damaged, stopped or used up one starts nothing. The phrases of
    `provision` and `live` differ, and both change with the requests in the image. Do not automate them.
 7. **A live request says so.** The page has to send `"mode":"live"` next to the step. Without it the live gateway refuses, so a request that a
    person confirmed as a rehearsal is never sent to OpenAI. The answers have `X-Copilot-Mode: live`.
@@ -65,6 +66,7 @@ Added with M16.2 on the same day. The panel has four assistants, and starts with
 - For an approved request the page shows its own `POST` and the complete body for the provider, whose SHA-256 is the approved one. The
   confirmation is for one sending of that. For the live one it also names the credential, the network address, the cost and how long OpenAI can keep it.
 - After a failure of a live request it says whether that may have reached OpenAI. It says so unless the answer proves the opposite.
+  An error proves it only if its code, status and mode belong together as in the [table](../../gateway/README.md#interface).
 - The answer to an approved request can be read and not put in the form. Nothing in the panel approves, saves, checks, queues or runs anything.
 
 The proxies need no other rule. `mode` is a key in the same `POST`.
