@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# The opt-in gateway of docs/adr/0005-responses-gateway.md, on top of compose.web.yaml.
-# Use scripts/copilot.sh. No other script reads this file, and both services have a
-# profile, so neither starts by itself. Neither has a way out: docs/adr/0006-rehearsal-sender.md took away
-# that of the live one, which stays unused until its credential and its destination are decided.
+# The opt-in gateway of docs/adr/0005-responses-gateway.md, on top of compose.web.yaml. Use scripts/copilot.sh. No
+# other script of an installation reads this file. Every service has a profile, so none starts by itself.
+#
+# "fake" makes its answers up. "live" is docs/adr/0007-live-sender.md: three parts, all off unless COPILOT_LIVE is
+# "yes", and not approved for use. Execution plans do not bind this file.
 
-x-gateway: &gateway
+x-part: &part
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
@@ -16,45 +17,75 @@ x-gateway: &gateway
   pids_limit: 64
   ulimits: {core: 0}
   logging: {driver: json-file, options: {max-size: 1m, max-file: "2"}}
-  healthcheck:
-    # Only whether it listens. There is no second route.
-    test: ["CMD", "node", "-e", "require('net').connect(8090, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
-    interval: 10s
-    timeout: 3s
-    retries: 6
-    start_period: 20s
-    start_interval: 500ms
-  # A restart would also restart the count of attempts.
+  # A restart would hide that something went wrong, and restart the limits that are not in the ledger.
   restart: "no"
 
 services:
-  # Would ask the real provider if COPILOT_LIVE were "yes" and it had a way there. The credential is a file of the
-  # person who starts it, so the container runs as that person to read a file with mode 0600.
+  # Takes only the three approved requests, and passes on their step and hash. No credential, ledger or way out.
   copilot:
-    <<: *gateway
+    <<: *part
     profiles: [live]
     image: engineering-copilot/copilot:${COPILOT_IMAGE_TAG:-dev}
     build: {context: ./gateway, target: runtime}
+    environment: &off {COPILOT_LIVE: "${COPILOT_LIVE:-no}"}
+    networks: [copilot, sender]
+    healthcheck: &listens
+      # Only whether it listens. There is no second route.
+      test: ["CMD", "node", "-e", "require('net').connect(8090, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+      start_interval: 500ms
+
+  # Builds and sends them. The credential is a file with mode 0600 of the person who starts this, so it runs as that
+  # person. The ledger is made once by "scripts/copilot.sh provision", and is all that it can write.
+  copilot-sender:
+    <<: *part
+    profiles: [live]
+    image: engineering-copilot/copilot-sender:${COPILOT_IMAGE_TAG:-dev}
+    build: {context: ./gateway, target: sender}
+    entrypoint: [node, --disable-sigusr1, sender/live.js]
     user: ${COPILOT_USER:?Use scripts/copilot.sh}
-    environment:
-      COPILOT_LIVE: ${COPILOT_LIVE:-no}
+    environment: *off
     volumes:
-      - type: bind
-        source: ${HOME:?}/.config/engineering-copilot/openai_api_key
-        target: /run/secrets/openai_api_key
-        read_only: true
-        # Docker would make a missing file, as a directory of root.
-        bind: {create_host_path: false}
-    networks: [copilot]
+      # Docker would make what is missing, as a directory of root.
+      - {type: bind, source: "${HOME:?}/.config/engineering-copilot/openai_api_key", target: /run/secrets/openai_api_key, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${HOME:?}/.local/state/engineering-copilot/openai-live", target: /ledger, bind: {create_host_path: false}}
+    networks:
+      # It listens on the address of this name, which the other network does not have.
+      sender: {aliases: [sender]}
+      egress: {}
+    healthcheck:
+      <<: *listens
+      test: ["CMD", "node", "-e", "require('net').connect(8091, 'sender').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"]
+
+  # The only part with a way out. It passes on encrypted bytes to api.openai.com:443, and to nowhere else. It has
+  # nothing of anybody: no credential, no ledger and no mount.
+  copilot-egress:
+    <<: *part
+    profiles: [live]
+    image: engineering-copilot/copilot-egress:${COPILOT_IMAGE_TAG:-dev}
+    build: {context: ./gateway, target: egress}
+    environment: *off
+    dns: []  # The only one that looks up a name of the outside.
+    networks:
+      egress: {aliases: [egress]}
+      outside: {}
+    healthcheck:
+      <<: *listens
+      # Looks at the list of listening ports, because it would count a connection. 01BB is 443.
+      test: ["CMD", "sh", "-c", "grep -q ':01BB 0*:0000 0A' /proc/net/tcp /proc/net/tcp6"]
 
   # Made-up answers, for browser checks. It has no credential and no way out.
   copilot-fake:
-    <<: *gateway
+    <<: *part
     profiles: [fake]
     image: engineering-copilot/copilot-fake:${COPILOT_IMAGE_TAG:-dev}
     build: {context: ./gateway, target: fake}
     networks:
       copilot: {aliases: [copilot]}
+    healthcheck: *listens
 
   # Added to what compose.web.yaml says, so that the proxies reach "copilot".
   web:
@@ -63,7 +94,11 @@ services:
     networks: [copilot]
 
 networks:
-  # Only the proxies and the gateway. The API and PostgreSQL are not on it, and this computer has no address on it.
-  copilot:
+  # Without a way out or an address of this computer. The API and PostgreSQL are on none of them.
+  copilot: &closed
     internal: true
     driver_opts: {com.docker.network.bridge.gateway_mode_ipv4: isolated}
+  sender: *closed
+  egress: *closed
+  # Docker cannot limit where this leads. Only copilot-egress is on it, and does that.
+  outside: {}

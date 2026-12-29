@@ -42,14 +42,15 @@ async function read(request) {
 }
 
 /**
- * @param mode what the answers are: "live", "fake", "rehearsal" or "disabled". The page can show it. In a
- *   rehearsal only the approved requests of plan.js are taken.
- * @param ask gives the envelope for a text, or is nothing if there is no provider to ask. In a rehearsal it gives
- *   the envelope for a step with its receipt
- * @param tell only in a rehearsal: passes on that the page has an answer
+ * @param mode what the answers are: "live", "fake", "rehearsal" or "disabled". The page can show it. If it is "live"
+ *   or "rehearsal", only the approved requests of plan.js are taken.
+ * @param ask gives the envelope for a text, or is nothing if there is no provider to ask. For an approved request it
+ *   gives the envelope with its receipt
+ * @param tell only for approved requests: passes on that the page has an answer
  * @param log gets one entry for each request, which has no words of the request or the answer
  */
 export function createGateway({ mode, ask, tell, log, time = LIMITS.time, attempts = LIMITS.attempts }) {
+  const approved = mode === "live" || mode === "rehearsal";
   let busy = false;
   let left = attempts;
   let lost = false;
@@ -58,7 +59,8 @@ export function createGateway({ mode, ask, tell, log, time = LIMITS.time, attemp
     const refused = refusal(request);
     if (refused) throw new Failure(refused);
     const body = await read(request);
-    const receipt = mode === "rehearsal" ? receiptIn(body) : undefined;
+    if (mode === "disabled") throw new Failure("disabled");
+    const receipt = approved ? receiptIn(body) : undefined;
     if (receipt) {
       entry.acknowledges = receipt.step;
       if (lost || !tell) throw new Failure("stopped");
@@ -68,10 +70,10 @@ export function createGateway({ mode, ask, tell, log, time = LIMITS.time, attemp
       return { body: said };
     }
     if (receipt === null) throw new Failure("not_approved");
-    const wanted = mode === "rehearsal" ? approvedIn(body) : textOf(body);
+    const wanted = approved ? approvedIn(body, mode === "live") : textOf(body);
     if (wanted === undefined) throw new Failure("invalid_request");
     if (wanted === null) throw new Failure("not_approved");
-    if (!ask) throw new Failure(mode === "disabled" ? "disabled" : "not_configured");
+    if (!ask) throw new Failure("not_configured");
     if (lost) throw new Failure("stopped");
     if (busy) throw new Failure("busy");
     if (left <= 0) throw new Failure("budget_spent");
@@ -81,7 +83,7 @@ export function createGateway({ mode, ask, tell, log, time = LIMITS.time, attemp
     left -= 1;
     try {
       const found = await until(signal, ask(wanted, signal));
-      return mode === "rehearsal" ? { body: found.envelope, receipt: found.receipt } : { body: found };
+      return approved ? { body: found.envelope, receipt: found.receipt } : { body: found };
     } finally {
       busy = false;
     }
@@ -93,8 +95,8 @@ export function createGateway({ mode, ask, tell, log, time = LIMITS.time, attemp
     const timer = setTimeout(() => { controller.abort(new Failure("timeout")); }, time);
     const entry = { outcome: "answered", status: 200, sent: false };
     response.on("close", () => {
-      // In a rehearsal the next request needs a person who has seen this answer.
-      if (mode === "rehearsal" && entry.sent && !response.writableFinished) lost = true;
+      // The next approved request needs a person who has seen this answer.
+      if (approved && entry.sent && !response.writableFinished) lost = true;
       controller.abort(new Failure("cancelled"));
     });
     let body, receipt;

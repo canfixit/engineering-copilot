@@ -1,8 +1,7 @@
 # Gateway to the Responses API
 
-Decided in [ADR 0005](../docs/adr/0005-responses-gateway.md). Off by default and not approved for live use. It has no way
-out: [ADR 0006](../docs/adr/0006-rehearsal-sender.md) gives that to a separate [sender](#rehearsal), so far only for an offline
-rehearsal.
+Decided in [ADR 0005](../docs/adr/0005-responses-gateway.md). Off by default and not approved for live use. It has no credential
+and no way out. A separate sender asks, in an offline [rehearsal](#rehearsal) or [live](#live).
 
 ## Interface
 
@@ -18,7 +17,7 @@ Content-Type: application/json
 {"version":1,"text":"Set the angle of attack to 5 degrees."}
 ```
 
-Exactly these two keys. The text has 1 to 4096 bytes of UTF-8, is not blank and has no NUL or half
+Exactly these two keys for the made-up answers. A rehearsal and the live gateway take [approved steps](#rehearsal) only. The text has 1 to 4096 bytes of UTF-8, is not blank and has no NUL or half
 character. `200` has the `Envelope` of `frontend/src/copilot/contract.ts` as compact JSON:
 
 ```json
@@ -32,10 +31,10 @@ Give the body to `ask` as text. It must still refuse what the request does not s
 |---|---|---|
 | 400 | `invalid_request` | Not version 1 with a valid text |
 | 403 | `cross_origin_refused` | Missing, repeated or other `Origin`, or another `Sec-Fetch-Site` |
-| 403 | `not_approved` | In a rehearsal, not one of the three approved requests |
+| 403 | `not_approved` | In a rehearsal or live, not one of the three approved requests |
 | 404, 405 | `not_found`, `method_not_allowed` | Another path, method or a method override |
-| 409 | `out_of_order`, `stopped` | In a rehearsal, not the next request, or nothing more is sent |
-| 409 | `stale_receipt` | In a rehearsal, not the receipt of the last answer |
+| 409 | `out_of_order`, `stopped` | In a rehearsal or live, not the next request, or nothing more is sent |
+| 409 | `stale_receipt` | In a rehearsal or live, not the receipt of the last answer |
 | 413, 415 | `too_large`, `json_required` | More than 25,000 bytes, or not one JSON type |
 | 421 | `misdirected` | `Host` is not this computer |
 | 429 | `busy`, `budget_spent` | One is being answered, or 200 were sent since the start |
@@ -121,8 +120,32 @@ The ledger is a directory with a file for each event, which the sender makes and
 A step without its `acknowledged`, a file that was only partly written, or any other file is `stopped` for good. No command changes that.
 `compose.rehearsal.yaml` is for the tests only, with a made-up credential and `fake/provider.js` in the place of OpenAI.
 
+## Live
+
+[ADR 0007](../docs/adr/0007-live-sender.md). With `COPILOT_LIVE=yes`, and not in a rehearsal, the gateway takes the same three steps, and only if
+they say that they are live. The same request without `mode`, or with another value, is `invalid_request`:
+
+```json
+{"version":1,"text":"Approve the configuration","step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0","mode":"live"}
+```
+
+Every answer has `X-Copilot-Mode: live`. Receipt, acknowledgement, which has no `mode`, codes and ledger are those of the rehearsal.
+Without `COPILOT_LIVE=yes` each request is `disabled`, with that mode.
+
+| Part | Runs | Has |
+|---|---|---|
+| `copilot` | `src/main.js` | Nothing |
+| `copilot-sender` | `sender/live.js`, as the person who started it | The credential, read-only, and the ledger |
+| `copilot-egress` | `egress/main.js` | The way to `api.openai.com:443`, for a client that names it in TLS |
+
+`scripts/copilot.sh provision` and `live` are the only commands for it, and both need a person at a terminal.
+
+A test never uses them to start it. It takes `compose.copilot.yaml` with a `HOME`, project and image tag of its own, an empty file in `COMPOSE_ENV_FILES`,
+and another file that makes the network `outside` internal and gives the sender the certificate of a stand-in, `fake/provider.js`. See `prepare`,
+`trust` and `stand_in` in `scripts/test-gateway.sh`. It checks that every network is internal before the first request.
+
 ## Test
 
 `scripts/test-gateway.sh` runs eight parts at the same time, and `unit`, `live`, `denied`, `fake`, `rehearsal`, `stops`, `ledger` or `receipts` runs one.
-All are offline. The live image is tested with TLS against a stand-in that has the name of the provider on
+All are offline. `live` and `denied` test the live parts with TLS against a stand-in that has the name of the provider on
 a network without a way out.

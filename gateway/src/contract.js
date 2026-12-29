@@ -61,17 +61,21 @@ export function textOf(body) {
     !text.includes("\0") && text.isWellFormed() ? text : undefined;
 }
 
-/** The approved request of a rehearsal, null if this is not one, or undefined if it does not even look like it. */
-export function approvedIn(body) {
+/**
+ * The approved request, null if this is not one, or undefined if it does not even look like it. A live one has to
+ * say so, because the page of a rehearsal tells a person that nothing is sent to OpenAI.
+ */
+export function approvedIn(body, live = false) {
   const request = decoded(body);
-  if (!has(request, ["version", "text", "step", "sha256"]) || request.version !== 1) return undefined;
+  if (!has(request, ["version", "text", "step", "sha256", ...(live ? ["mode"] : [])]) || request.version !== 1) return undefined;
+  if (live && request.mode !== "live") return undefined;
   return PLAN.find(({ step, text, sha256 }) => step === request.step && text === request.text && sha256 === request.sha256) ?? null;
 }
 
 /** Whether this has the form of a receipt, which the sender makes for one answer. */
 export const isReceipt = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 
-/** What the page acknowledges in a rehearsal, null if it is no approved step, or undefined if this is no acknowledgement. */
+/** What the page acknowledges, null if it is no approved step, or undefined if this is no acknowledgement. */
 export function receiptIn(body) {
   const request = decoded(body);
   if (!has(request, ["version", "step", "sha256", "receipt"]) || request.version !== 1 || !isReceipt(request.receipt)) return undefined;

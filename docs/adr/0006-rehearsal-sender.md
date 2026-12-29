@@ -2,6 +2,7 @@
 
 Status: accepted for an **offline rehearsal** only, 29 December 2026. No live use is approved, and nothing here can
 reach OpenAI. Corrected on the same day after the review of M15: [receipts](#receipts) and what `sent` means.
+[ADR 0007](0007-live-sender.md) decides what is open [below](#before-live-use), for a live sender that is off and not approved.
 
 ## Context
 

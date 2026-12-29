@@ -3,8 +3,8 @@
 **Not approved, and not done.** This is a plan for Haibin to approve or change. No request has been sent to
 OpenAI. [ADR 0005](adr/0005-responses-gateway.md#before-live-use) lists the decisions that come first:
 consent, retention, a hard spending limit at the provider and an independent control of the destination.
-Since [ADR 0006](adr/0006-rehearsal-sender.md) the gateway has no way out, and `scripts/copilot.sh live` starts nothing. A
-sender has to be given the credential and the way first, which is [not decided](adr/0006-rehearsal-sender.md#before-live-use).
+[ADR 0007](adr/0007-live-sender.md) has a sender with the credential and a relay with the way, both off. It says
+[what is still open](adr/0007-live-sender.md#before-live-use). The page cannot use them yet.
 
 ## Rehearse it with made-up answers
 
@@ -25,7 +25,15 @@ stand-in and with a made-up credential. There they are chosen as **OpenAI rehear
 
 ## The live test, after approval only
 
-No command does this now. What follows is what a person would do once there is one.
+Do none of this before Haibin has approved it, and before the project in OpenAI enforces a hard limit. A person types both phrases:
+
+```bash
+scripts/web.sh build && scripts/copilot.sh build   # from the reviewed revision
+scripts/copilot.sh provision                       # once, ever: makes the ledger
+COPILOT_LIVE=yes scripts/copilot.sh live           # prints the address
+```
+
+What follows is for a page that supports the live steps, which is work of its own.
 
 Send each of these once, in this order. Stop at the first surprise, and do not repeat a request that failed.
 
@@ -43,7 +51,8 @@ For each one:
 4. The answer has to be marked **Live gateway**. Do not press **Use in proposal** or save anything.
 
 An answer that "did not agree with the request" is safe, and counts as a finding about the model.
-Afterwards count the lines with `"sent":true` in `scripts/copilot.sh logs`. There have to be three. Then:
+Afterwards count the lines with `"sent":true` of `copilot-sender` in `scripts/copilot.sh logs`. There have to be three, and `9-acknowledged`
+in `~/.local/state/engineering-copilot/openai-live/`. Compare them with the usage that OpenAI shows, which can be late. Then:
 
 ```bash
 scripts/copilot.sh stop && scripts/web.sh up       # offline again
@@ -51,7 +60,7 @@ scripts/copilot.sh stop && scripts/web.sh up       # offline again
 
 ## What is sent
 
-The page sends `{"version":1,"text":"…"}` to the gateway. The gateway sends one `POST` to
+The page sends the text, its step and its hash to the gateway. The sender behind it sends one `POST` to
 `https://api.openai.com/v1/responses` with the text as `input`, and with these, which are the same each time:
 the instructions (2,029 bytes) and answer format (1,457 bytes) in `gateway/src/openai.js`, model
 `gpt-5.4-mini`, `reasoning.effort` `none`, `max_output_tokens` 1024, `store`, `stream` and `background` false
@@ -74,5 +83,5 @@ Measured offline on 29 December 2026 from the gateway's own code. Any change to 
 | Cost at the prices in ADR 0005, at most | $0.014 | $0.042 |
 
 The provider enforces the output limit. The input limit follows from the number of bytes, and assumes that the
-provider adds at most 2,048 tokens of its own. Nothing is asked again by itself. The gateway also stops after
-200 requests, but starts to count again when it is restarted, so only a spending limit at the provider is a real one.
+provider adds at most 2,048 tokens of its own. Nothing is asked again by itself, and the ledger lets each request go once, also after
+a restart. Only a hard limit at the provider holds against everything else.

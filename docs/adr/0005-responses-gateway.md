@@ -3,6 +3,7 @@
 Status: accepted for implementation, 29 December 2026. **Off by default, and not approved for live
 use.** No live request has been made. The page and its proxies can use it since the same day.
 [ADR 0006](0006-rehearsal-sender.md) takes away the gateway's way out, and rehearses with a separate sender.
+[ADR 0007](0007-live-sender.md) gives the credential to that sender, and replaces what is said here about the live gateway.
 
 ## Context
 

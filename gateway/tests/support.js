@@ -35,7 +35,7 @@ export async function start(t, answer = reply(completed(JSON.stringify(envelope(
     sent.push(request);
     return typeof answer === "function" ? answer(request, signal) : answer;
   };
-  const server = createGateway({ mode: "live", ask: provider(transport, KEY), log: (entry) => logs.push(entry), ...options });
+  const server = createGateway({ mode: "fake", ask: provider(transport, KEY), log: (entry) => logs.push(entry), ...options });
   await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
   t.after(() => { server.closeAllConnections(); server.close(); });
   const { port } = server.address();
