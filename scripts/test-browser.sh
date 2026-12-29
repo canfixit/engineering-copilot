@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Check the workbench in a real browser, built from this tree. The real solver is never started,
 # and the workbench on port 8080 is not touched.
-# Usage: scripts/test-browser.sh [isolated | outcomes | live]
+# Usage: scripts/test-browser.sh [assistant | isolated | outcomes | live]
 #        scripts/test-browser.sh demo DIRECTORY
 #
 #   (none)    Recorded API answers, served without an API: archived, executed, failed, synthetic,
 #             incompatible and missing evidence, in Inspect and Compare. Set EXECUTED_EVIDENCE to
 #             an evidence/executions directory to read the original files of the two runs of the
 #             v0.3.0 acceptance. They are mounted read-only.
+#   assistant The OpenAI assistant, through nginx and through the development server, with the
+#             gateway that makes its answers up, and then without any gateway. Recorded API answers.
+#             No credential, no model and no way out.
 #   isolated  A temporary API and database with the archived results, through nginx and through the
 #             development server: the same views, then Review & Execute from a new project to a
 #             queued attempt. Meshing is real. No approval is typed and nothing is launched.
@@ -23,8 +26,8 @@
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 mode=${1:-recorded}
-[[ $# -le 1 && "$mode" =~ ^(recorded|isolated|outcomes|live)$ || $# == 2 && $mode == demo ]] ||
-    die 'Usage: scripts/test-browser.sh [isolated | outcomes | live | demo DIRECTORY]'
+[[ $# -le 1 && "$mode" =~ ^(recorded|assistant|isolated|outcomes|live)$ || $# == 2 && $mode == demo ]] ||
+    die 'Usage: scripts/test-browser.sh [assistant | isolated | outcomes | live | demo DIRECTORY]'
 if [[ $mode == demo ]]; then
     films=$(existing_dir "$2")
     ! git -C "$films" rev-parse --git-dir >/dev/null 2>&1 || die 'Choose a directory outside any Git repository.'
@@ -46,18 +49,31 @@ if [[ -n "$temporary" || $mode == outcomes ]]; then
     export API_IMAGE_TAG=$project COMPOSE_PROJECT_NAME="$project-api" COMPOSE_ENV_FILES="$work/env" API_PORT=0
     EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost"
 fi
-web() { docker compose --project-name "$project" -f compose.web.yaml --profile dev "$@"; }
+files=(-f compose.web.yaml --profile dev)
+if [[ $mode == assistant ]]; then
+    files=(-f compose.web.yaml -f compose.copilot.yaml --profile dev --profile fake)
+    # compose.copilot.yaml names a credential in HOME for the live gateway, which is never started
+    # here. This HOME has none.
+    export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker} HOME="$work" COPILOT_IMAGE_TAG=$project
+    COPILOT_USER="$(id -u):$(id -g)"
+    export COPILOT_USER
+fi
+web() { docker compose --project-name "$project" "${files[@]}" "$@"; }
+stacks=("$project")
+[[ $mode != assistant ]] || stacks=("$project-web" "$project-dev")  # Both proxies at the same time.
 worker_test=
 answering=
 cleanup() {
-    local status=$?
+    local status=$? stack
     trap - EXIT
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
     # Without this it would wait for notes forever after a check that failed.
     [[ -z "$answering" ]] || kill "$answering" 2>/dev/null || true
     # The containers, the images' tags, the networks and the database were created by this run.
-    docker rm --force "$project-chromium" >/dev/null 2>&1 || true
-    web down >/dev/null 2>&1 || true
+    for stack in "${stacks[@]}"; do
+        docker rm --force "$stack-chromium" >/dev/null 2>&1 || true
+        docker compose --project-name "$stack" "${files[@]}" down >/dev/null 2>&1 || true
+    done
     if [[ -n "$worker_test" ]]; then
         # It cleans up after itself, but could not remove a network that the workbench was still on.
         kill "$worker_test" 2>/dev/null || true
@@ -69,7 +85,7 @@ cleanup() {
         remove_executions || true  # Asks the database, so before that is gone.
         docker compose --profile worker down --volumes >/dev/null 2>&1 || true
     fi
-    for image in web web-dev api stub-worker; do docker image rm "engineering-copilot/$image:$project" >/dev/null 2>&1 || true; done
+    for image in web web-dev api stub-worker copilot-fake; do docker image rm "engineering-copilot/$image:$project" >/dev/null 2>&1 || true; done
     [[ "$EC_API_NETWORK" != "$project" ]] || docker network rm "$project" >/dev/null 2>&1 || true
     rm -rf -- "$work"
     exit "$status"
@@ -78,7 +94,7 @@ trap cleanup EXIT
 claim "$project"
 
 case $mode in
-    recorded) docker network create --internal "$project" >/dev/null;;
+    recorded|assistant) docker network create --internal "$project" >/dev/null;;
     outcomes) touch "$COMPOSE_ENV_FILES";;  # Read by Compose for the workbench, which has no settings.
     live) docker network inspect "$EC_API_NETWORK" >/dev/null 2>&1 || die 'The API is not running. Run scripts/app.sh up first.';;
     isolated|demo)
@@ -95,7 +111,9 @@ case $mode in
         scripts/app.sh up >/dev/null 2>&1 || die 'The temporary API did not start'
         scripts/app.sh import-baseline >/dev/null;;
 esac
-web build web dev >/dev/null 2>&1 || die 'The workbench images were not built'
+services=(web dev)
+[[ $mode != assistant ]] || services+=(copilot-fake)
+web build "${services[@]}" >/dev/null 2>&1 || die 'The workbench images were not built'
 docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \
     "engineering-copilot/web-dev:$WEB_IMAGE_TAG" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
 out=$(new_dir evidence/browser)
@@ -118,7 +136,7 @@ check() {
         --mount "type=bind,src=$root/results/baseline,dst=/baseline,readonly" \
         --mount "type=bind,src=$work/axe.min.js,dst=/axe/axe.min.js,readonly" "${executed[@]}" \
         --mount "type=bind,src=$out/$2,dst=/out" \
-        "$browser" node "/app/tests/browser/$1.ts" "$mode" "http://127.0.0.1:$3" /out "${@:4}" | tee "$out/$2/$1.txt"
+        "$browser" node "/app/tests/browser/$1.ts" "${mode/assistant/recorded}" "http://127.0.0.1:$3" /out "${@:4}" | tee -a "$out/$2/$1.txt"
 }
 
 # What a person would do at the terminal while the page waits: the check leaves a note with the ID
@@ -156,6 +174,34 @@ nothing_launched() {
 
 case $mode in
     recorded) check acceptance web 8080;;
+    assistant)
+        # through SERVICE PORT: one proxy, with a gateway of its own that has answered nobody else.
+        through() {
+            project=$project-$1
+            gateway() { web logs --no-color --no-log-prefix copilot-fake; }
+            web up --detach --wait copilot-fake >/dev/null 2>&1 || die 'The made-up answers were not served'
+            check assistant "$1" "$2"
+            gateway > "$out/$1/gateway.txt"
+            [[ $(grep -c '"sent":true' "$out/$1/gateway.txt") == "$(cat "$out/$1/sent.txt")" ]] || die 'The gateway asked more or less often than the page'
+            echo 'ok     the gateway asked once for each request of the page'
+            [[ $(grep -c '"outcome":"cancelled"' "$out/$1/gateway.txt") == 1 ]] || die 'The gateway did not learn that the page gave up'
+            echo 'ok     giving up in the page ends the request in the gateway'
+            web logs copilot-fake "$1" > "$work/$1.log"
+            grep -q '"outcome":"answered"' "$work/$1.log" || die 'There is no log to search'
+            ! grep -iE 'degrees|fake (slow|forged)|Explain|instructions|credential' "$work/$1.log" || die 'Words of a request are in a log'
+            echo 'ok     no word of a request is in a log'
+            web rm --stop --force copilot-fake >/dev/null 2>&1
+            check assistant "$1" "$2" without
+        }
+        running=() broken=()
+        (trap - EXIT; through web 8080) > "$work/web.txt" 2>&1 & running+=($!)
+        (trap - EXIT; through dev 5173) > "$work/dev.txt" 2>&1 & running+=($!)
+        for name in web dev; do
+            wait "${running[0]}" || broken+=("$name")
+            running=("${running[@]:1}")
+            cat "$work/$name.txt"
+        done
+        [[ ${#broken[@]} == 0 ]] || die "FAILED: ${broken[*]}";;
     live) check acceptance web 8080; check acceptance dev 5173;;
     isolated)
         for service in 'web 8080 keyboard' 'dev 5173 pointer'; do

@@ -10,6 +10,10 @@ const WRITES = new RegExp(
   "^/api/v1/(?:projects|cases|proposals|executions" +
     `|proposals/${ID}/(?:validate|approve|reject)|executions/${ID}/(?:authorise|reject|queue|cancel))$`,
 );
+// The one request to the opt-in gateway of docs/adr/0005-responses-gateway.md, which has every rule of a
+// write, and the most bytes that it can have.
+const ASK = "/copilot/v1/interpret";
+const LONGEST = 25_000;
 
 const OVERRIDES = ["x-http-method-override", "x-http-method", "x-method-override"];
 
@@ -29,10 +33,12 @@ function refusal({ method, url = "", headersDistinct: headers }: IncomingMessage
   if (method === "GET" || method === "HEAD") {
     // The proxy resolves ".." before it passes a path on, so check the path it will send.
     const { pathname } = new URL(url, "http://localhost");
+    if (pathname.startsWith("/copilot/")) return 405;
     return /^\/(api\/v1\/|health\/ready$)/.test(pathname) ? undefined : 404;
   }
   // The URL is compared as it was sent, so no other spelling of a path is accepted.
-  const write = WRITES.test(url);
+  const ask = url === ASK;
+  const write = ask || WRITES.test(url);
   if (method !== "POST" || !(write || url === "/api/v1/comparisons")) return 405;
   // A write has to come from this page. A comparison, which the API calculates and does not
   // store, may also come from a program, which sends no origin.
@@ -43,7 +49,12 @@ function refusal({ method, url = "", headersDistinct: headers }: IncomingMessage
   if (from && !(from.length === 1 && from[0] === "same-origin")) return 403;
   // A form of another site can send every other type without asking first.
   const json = type?.length === 1 && /^application\/json(?:[ \t]*;[ \t]*charset=utf-8)?$/i.test(type[0] ?? "");
-  return write && !json ? 415 : undefined;
+  if (write && !json) return 415;
+  if (!ask) return undefined;
+  // The size is known before anything of it is passed on.
+  const [length] = headers["content-length"] ?? [];
+  if (length === undefined) return 411;
+  return Number(length) > LONGEST ? 413 : undefined;
 }
 
 // Host names are not case-sensitive, but Vite's own check refuses "LocalHost" before the proxy sees it.
@@ -72,12 +83,23 @@ const api: ProxyOptions = {
   },
 };
 
+const gateway: ProxyOptions = {
+  target: "http://copilot:8090",
+  proxyTimeout: 12_000, // The gateway gives up after 9 seconds, and the page after 10.
+  bypass(request, response) {
+    const status = refusal(request);
+    if (status === undefined) return undefined; // With the host name the browser used, for the gateway to check again.
+    response?.writeHead(status).end();
+    return false;
+  },
+};
+
 export default defineConfig({
   plugins: [react(), anyCaseOfLocalhost],
   cacheDir: "/tmp/vite", // Everything else in the container is read-only.
   server: {
     cors: false, // Vite would let pages on every other local port read the answers.
-    proxy: { "/api/v1/": api, "/health/ready": api },
+    proxy: { "/api/v1/": api, "/health/ready": api, "/copilot/": gateway },
   },
   // Inlined assets would need a weaker content security policy.
   build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
