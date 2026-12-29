@@ -66,7 +66,8 @@ Added with M16.2 on the same day. The panel has four assistants, and starts with
 - For an approved request the page shows its own `POST` and the complete body for the provider, whose SHA-256 is the approved one. The
   confirmation is for one sending of that. For the live one it also names the credential, the network address, the cost and how long OpenAI can keep it.
 - After a failure of a live request it says whether that may have reached OpenAI. It says so unless the answer proves the opposite.
-  An error proves it only if its code, status and mode belong together as in the [table](../../gateway/README.md#interface).
+  An error proves it only if its code, status and mode belong together as in the [table](../../gateway/README.md#interface),
+  and if no key is in it twice.
 - The answer to an approved request can be read and not put in the form. Nothing in the panel approves, saves, checks, queues or runs anything.
 
 The proxies need no other rule. `mode` is a key in the same `POST`.

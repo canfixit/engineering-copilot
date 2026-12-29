@@ -47,6 +47,21 @@ export class Unavailable extends Error {
   constructor(why: Cause) { super(why); this.why = why; }
 }
 
+/** `JSON.parse` keeps the last of two equal keys and says nothing. */
+export function repeatsKey(json: string): boolean {
+  const open: Set<unknown>[] = [];
+  for (const [token, key] of json.matchAll(/("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|[{}]/g)) {
+    if (token === "{") open.push(new Set());
+    else if (token === "}") open.pop();
+    else if (key !== undefined) {
+      const [name, names] = [JSON.parse(key) as unknown, open.at(-1)];
+      if (names?.has(name)) return true;
+      names?.add(name);
+    }
+  }
+  return false;
+}
+
 /** Bytes of UTF-8, and milliseconds for one attempt. */
 export const LIMITS = { input: 4096, output: 8192, time: 10_000 };
 /** What the gateway and its sender do with a request. A test of the gateway compares this with its own. */

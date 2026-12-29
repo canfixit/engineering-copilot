@@ -143,6 +143,21 @@ test.each<[string, number, string | null, string]>([
   expect(sent()).toEqual([SENT]);
 });
 
+// Each is the body as it arrives, because no object can have two equal keys. `JSON.parse` keeps the last one, which says that nothing was sent.
+test.each<[string, number, string]>([
+  ["stopped, and then the order", 409, String.raw`{"error":{"code":"stopped","code":"out_of_order","message":"","details":[]}}`],
+  ["with the first key escaped", 409, String.raw`{"error":{"\u0063ode":"stopped","code":"out_of_order","message":"","details":[]}}`],
+  ["with the second key escaped, after other keys", 409, String.raw`{"error":{"code":"stopped","message":"\"code\":{","details":[{}],"c\u006fde" : "out_of_order"}}`],
+  ["two errors", 429, String.raw`{"error":{"code":"timeout","message":"","details":[]},"error":{"code":"busy","message":"","details":[]}}`],
+  ["two errors, with one key escaped", 503, String.raw`{"\u0065rror":{"code":"unavailable","message":"","details":[]},"error":{"code":"not_configured","message":"","details":[]}}`],
+])("an error that says two things does not say that nothing was sent: %s", async (_, code, body) => {
+  await start(new Response(body, { status: code, headers: { "Content-Type": "application/json", "X-Copilot-Mode": "live" } }));
+  send(FIVE.text);
+  await says(/not available.*may have reached OpenAI.*can cost money.*Do not send it again/);
+  expect(status()).not.toMatch(/not sent on|not enabled|not sent again|already sent/);
+  expect(sent()).toEqual([SENT]);
+});
+
 test("a gateway that is off or of another kind refuses with a mode of its own, and then it is certain", async () => {
   const answers = await start();
   for (const [code, mode, name, expected] of [
