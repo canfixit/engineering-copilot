@@ -2,6 +2,7 @@
 
 Status: accepted for implementation, 29 December 2026. **Off by default, and not approved for live
 use.** No live request has been made. The page and its proxies can use it since the same day.
+[ADR 0006](0006-rehearsal-sender.md) takes away the gateway's way out, and rehearses with a separate sender.
 
 ## Context
 
@@ -83,8 +84,8 @@ duration, never a text, a header or a word of the provider.
 
 ## Isolation
 
-- Two networks of its own. The proxies reach it on `copilot`, which has no way out. `copilot-egress` has
-  only the live gateway. It is not on the network of the API or PostgreSQL, and publishes no port.
+- One network of its own, `copilot`, where the proxies reach it. It has no way out, and since ADR 0006 there is no other.
+  The gateway is not on the network of the API or PostgreSQL, and publishes no port.
 - Not root, read-only, no capabilities, limited memory, CPU and processes. No Docker socket,
   repository, evidence or database. The image is built from `gateway/` alone and has no packages.
 - `scripts/copilot.sh fake` serves made-up answers through the same code, without a credential or a way
