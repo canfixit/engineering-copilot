@@ -1,4 +1,17 @@
-# Local programme · M11–M13
+# Local programme · M14 and M15
+
+29 Dec 2026 · [M15 independent review](M15-review.md) **Offline rehearsal accepted**
+on Ordewell integration `5cb92f1`, identical to tested tree `2114da1`.
+Both findings resolved in the single correction round. Live use, merge
+and release remain on hold.
+
+[M14 independent review](M14-review.md) covers the separate
+Ordewell integration at `736a3819`. Offline rehearsal only. Live verification
+and release remain blocked. [M15 handoff](../m15-rehearsal.md) addressed
+outbound controls and the three-request limit using synthetic data.
+No integration merge, spend or execution approved here.
+
+## Previous review · M11–M13
 
 Codex · 28 Dec 2026 UTC · Reviewed `4bd36be` (tree `7705588`) against
 `70667f5`. [Evidence and all 21 requirements](v1-release-readiness.md).
