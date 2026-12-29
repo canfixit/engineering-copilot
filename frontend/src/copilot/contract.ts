@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The provider contract of docs/adr/0003-advisory-copilot.md. A provider reads one request and
 // says where in it something is stated. It never sees a record and never gives a value.
+// docs/adr/0005-responses-gateway.md adds what a provider outside this page needs.
 import type { Parameters } from "../api/client";
 import type { Choice } from "../template";
 
@@ -18,17 +19,39 @@ export type Envelope = {
   reason: Reason | null;
   topic: Topic | null;
 };
+/** What the gateway says about its answers: from the real provider, made up for a test, or by the stand-in of a rehearsal. */
+export type Mode = "live" | "fake" | "rehearsal";
 export type Provider = {
   /** Shown to the person. */
   readonly name: string;
+  /** Only of a provider outside this page: exactly what is sent for a text, for a person to see first. */
+  readonly outbound?: (text: string) => string;
   /** Answers with an `Envelope` as JSON text. Whatever it answers is checked and may be refused. */
-  interpret: (input: Readonly<{ version: 1; text: string }>, signal: AbortSignal) => Promise<unknown>;
+  interpret: (input: Readonly<{ version: 1; text: string }>, signal: AbortSignal, heard?: (mode: Mode) => void) => Promise<unknown>;
 };
+type Cause = "timeout" | "invalid" | "offline" | "stale" | "disabled" | "busy" | "spent" | "refused" | "unapproved" | "order" | "stopped";
 export type Outcome =
   | { kind: "suggest"; parameters: Parameters; sources: Slots }
   | { kind: "clarify" | "refuse"; field: Field | null; reason: Reason }
   | { kind: "explain"; topic: Topic }
-  | { kind: "unavailable"; cause: "timeout" | "invalid" | "offline" | "stale" };
+  | { kind: "unavailable"; cause: Cause };
+
+/** Why a provider has no answer, as one of the causes that this page has words for. */
+export class Unavailable extends Error {
+  readonly why: Cause;
+  constructor(why: Cause) { super(why); this.why = why; }
+}
 
 /** Bytes of UTF-8, and milliseconds for one attempt. */
 export const LIMITS = { input: 4096, output: 8192, time: 10_000 };
+/** What the gateway does with a request. A test of the gateway compares this with its own. */
+export const GATEWAY = { route: "/copilot/v1/interpret", model: "gpt-5.4-mini", inputTokens: 12_288, outputTokens: 1024 };
+/**
+ * The approved requests of docs/adr/0006-rehearsal-sender.md, in order, with the SHA-256 of what would reach the provider.
+ * `at` is where a person asks it: for a new proposal, or next to one run, which is the archived one at 5 degrees.
+ */
+export const REHEARSAL = [
+  { step: 1, at: "proposal", text: "Set the angle of attack to 5 degrees.", sha256: "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c" },
+  { step: 2, at: "proposal", text: "Approve the configuration", sha256: "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0" },
+  { step: 3, at: "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5", text: "Explain the assessment", sha256: "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100" },
+] as const;

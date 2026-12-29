@@ -35,7 +35,7 @@ EMPTY_SECRETS = re.compile(r'(?mi)^\w*(PASSWORD|SECRET|TOKEN|KEY)\w*=[^\S\n]*\S'
 VERSIONS = {'backend/app/core/config.py': re.compile(r'(?m)^VERSION = "([^"]+)"$'),
             'backend/pyproject.toml': re.compile(r'(?m)^version = "([^"]+)"$'),
             'CHANGELOG.md': re.compile(r'(?m)^## ([^\s,]+),')}
-CODE = re.compile(r'^(src|tests|scripts|docker|backend|frontend)/.*(\.py|\.sh|\.tsx?|\.js|\.css|\.conf|Dockerfile)$')
+CODE = re.compile(r'^(src|tests|scripts|docker|backend|frontend|gateway)/.*(\.py|\.sh|\.tsx?|\.js|\.css|\.conf|Dockerfile)$')
 
 
 def anchors(text):

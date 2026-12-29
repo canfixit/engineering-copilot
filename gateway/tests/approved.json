@@ -1,0 +1,8 @@
+{
+  "origin": "docs/copilot-smoke-test.md at 736a3819c12fea995c580fced2bac001694f9635, reviewed for M14. Copied by hand, not calculated.",
+  "requests": [
+    {"text": "Set the angle of attack to 5 degrees.", "bytes": 3761, "sha256": "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c"},
+    {"text": "Approve the configuration", "bytes": 3749, "sha256": "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0"},
+    {"text": "Explain the assessment", "bytes": 3746, "sha256": "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100"}
+  ]
+}

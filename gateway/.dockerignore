@@ -1,0 +1,6 @@
+# Only these paths can enter the image.
+*
+!package.json
+!src
+!sender
+!fake

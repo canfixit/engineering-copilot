@@ -4,7 +4,7 @@
 import type { Parameters } from "../api/client";
 import { isSha256, same } from "../shape";
 import { type Choice, chosenIn, identityOf, parametersOf, type Refused, type Understood } from "../template";
-import { LIMITS, type Outcome, type Provider } from "./contract";
+import { LIMITS, type Mode, type Outcome, type Provider, Unavailable } from "./contract";
 import { decimal, quantity, read, UNITS } from "./grammar";
 
 /** What a suggestion can be made for. `pin` is equal only while the case, the template and every choice are. */
@@ -98,8 +98,13 @@ function outcomeOf(text: string, reply: unknown, offer: Offer | null): Outcome {
     ? { kind: "suggest", parameters, sources: slots } : { kind: "unavailable", cause: "invalid" };
 }
 
-/** One attempt. Without an offer only questions about records count. Never rejects, never tries again, and never says why a provider failed. */
-export function ask(provider: Provider | null, text: string, offer: Offer | null, signal: AbortSignal): Promise<Outcome> {
+/**
+ * One attempt. Without an offer only questions about records count. Never rejects, never tries again, and never repeats
+ * what a provider says about a failure. `heard` learns what kind of answer it is, unless the attempt was given up.
+ */
+export function ask(
+  provider: Provider | null, text: string, offer: Offer | null, signal: AbortSignal, heard: (mode: Mode) => void = () => {},
+): Promise<Outcome> {
   if (requestProblem(text) !== undefined) return Promise.resolve({ kind: "refuse", field: null, reason: "unsupported" });
   if (!provider) return Promise.resolve({ kind: "unavailable", cause: "offline" });
   return new Promise((resolve) => {
@@ -116,8 +121,10 @@ export function ask(provider: Provider | null, text: string, offer: Offer | null
     signal.addEventListener("abort", cancel);
     // Only the words of the request go to a provider.
     void Promise.resolve()
-      .then(() => provider.interpret(Object.freeze({ version: 1, text }), controller.signal))
+      .then(() => provider.interpret(Object.freeze({ version: 1, text }), controller.signal, (mode) => {
+        if (!controller.signal.aborted) heard(mode);
+      }))
       .then((reply) => { end(outcomeOf(text, reply, offer)); })
-      .catch(() => { end({ kind: "unavailable", cause: "offline" }); });
+      .catch((error: unknown) => { end({ kind: "unavailable", cause: error instanceof Unavailable ? error.why : "offline" }); });
   });
 }

@@ -2,16 +2,20 @@
 # SPDX-License-Identifier: Apache-2.0
 # Check the workbench in a real browser, built from this tree. The real solver is never started,
 # and the workbench on port 8080 is not touched.
-# Usage: scripts/test-browser.sh [isolated | outcomes | live]
+# Usage: scripts/test-browser.sh [assistant | isolated | outcomes | live]
 #        scripts/test-browser.sh demo DIRECTORY
 #
 #   (none)    Recorded API answers, served without an API: archived, executed, failed, synthetic,
 #             incompatible and missing evidence, in Inspect and Compare. Set EXECUTED_EVIDENCE to
 #             an evidence/executions directory to read the original files of the two runs of the
 #             v0.3.0 acceptance. They are mounted read-only.
+#   assistant The OpenAI assistant, through nginx and through the development server, with the
+#             gateway that makes its answers up, and then without any gateway. Recorded API answers.
+#             No credential, no model and no way out.
 #   isolated  A temporary API and database with the archived results, through nginx and through the
 #             development server: the same views, then Review & Execute from a new project to a
-#             queued attempt. Meshing is real. No approval is typed and nothing is launched.
+#             queued attempt. Meshing is real. No approval is typed and nothing is launched. Then the
+#             offline rehearsal of the OpenAI assistant, with a sender and a stand-in for the provider.
 #   outcomes  Watches scripts/test-worker.sh, which runs unchanged, with its stub and its own
 #             database: attempts that run, end, fail, are refused or are interrupted.
 #   live      Reads the API that scripts/app.sh started, and so its database. For the person whose
@@ -22,9 +26,10 @@
 # Writes observations and screenshots to a new directory, evidence/browser-*.
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/rehearsal.sh"
 mode=${1:-recorded}
-[[ $# -le 1 && "$mode" =~ ^(recorded|isolated|outcomes|live)$ || $# == 2 && $mode == demo ]] ||
-    die 'Usage: scripts/test-browser.sh [isolated | outcomes | live | demo DIRECTORY]'
+[[ $# -le 1 && "$mode" =~ ^(recorded|assistant|isolated|outcomes|live)$ || $# == 2 && $mode == demo ]] ||
+    die 'Usage: scripts/test-browser.sh [assistant | isolated | outcomes | live | demo DIRECTORY]'
 if [[ $mode == demo ]]; then
     films=$(existing_dir "$2")
     ! git -C "$films" rev-parse --git-dir >/dev/null 2>&1 || die 'Choose a directory outside any Git repository.'
@@ -46,30 +51,56 @@ if [[ -n "$temporary" || $mode == outcomes ]]; then
     export API_IMAGE_TAG=$project COMPOSE_PROJECT_NAME="$project-api" COMPOSE_ENV_FILES="$work/env" API_PORT=0
     EC_API_NETWORK="${COMPOSE_PROJECT_NAME}_localhost"
 fi
-web() { docker compose --project-name "$project" -f compose.web.yaml --profile dev "$@"; }
+files=(-f compose.web.yaml --profile dev)
+if [[ $mode == assistant ]]; then
+    files=(-f compose.web.yaml -f compose.copilot.yaml --profile dev --profile fake)
+    # compose.copilot.yaml names a credential in HOME for the live gateway, which is never started
+    # here. This HOME has none, and Compose is not to read the settings of an installation.
+    export COMPOSE_ENV_FILES="$work/env"; touch "$COMPOSE_ENV_FILES"
+    export DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker} HOME="$work" COPILOT_IMAGE_TAG=$project
+    COPILOT_USER="$(id -u):$(id -g)"
+    export COPILOT_USER
+fi
+if [[ $mode == isolated ]]; then
+    COPILOT_USER="$(id -u):$(id -g)"
+    export COPILOT_USER COPILOT_IMAGE_TAG=$project REHEARSAL_DIR="$work/none" REHEARSAL_FAULT=none
+fi
+web() { docker compose --project-name "$project" "${files[@]}" "$@"; }
+# The workbench of the rehearsal is another one, next to the same temporary API.
+rehearsal() { docker compose --project-name "$own-rehearsal" -f compose.web.yaml -f compose.rehearsal.yaml --profile dev "$@"; }
+own=$project
+stacks=("$project")
+[[ $mode != assistant ]] || stacks=("$project-web" "$project-dev")  # Both proxies at the same time.
 worker_test=
 answering=
 cleanup() {
-    local status=$?
+    local status=$? stack
     trap - EXIT
     [[ -n "$claimed" ]] || { rm -rf -- "$work"; exit "$status"; }
     # Without this it would wait for notes forever after a check that failed.
     [[ -z "$answering" ]] || kill "$answering" 2>/dev/null || true
     # The containers, the images' tags, the networks and the database were created by this run.
-    docker rm --force "$project-chromium" >/dev/null 2>&1 || true
-    web down >/dev/null 2>&1 || true
+    for stack in "${stacks[@]}"; do
+        docker rm --force "$stack-chromium" >/dev/null 2>&1 || true
+        docker compose --project-name "$stack" "${files[@]}" down >/dev/null 2>&1 || true
+    done
     if [[ -n "$worker_test" ]]; then
         # It cleans up after itself, but could not remove a network that the workbench was still on.
         kill "$worker_test" 2>/dev/null || true
         wait "$worker_test" 2>/dev/null || true
         docker network rm "$EC_API_NETWORK" >/dev/null 2>&1 || true
     fi
+    if [[ $mode == isolated ]]; then
+        [[ $status == 0 ]] || rehearsal logs --tail 20 || true
+        docker rm --force "$own-rehearsal-chromium" >/dev/null 2>&1 || true
+        rehearsal down >/dev/null 2>&1 || true
+    fi
     if [[ -n "$temporary" ]]; then
         [[ $status == 0 ]] || docker compose logs --tail 20 api || true
         remove_executions || true  # Asks the database, so before that is gone.
         docker compose --profile worker down --volumes >/dev/null 2>&1 || true
     fi
-    for image in web web-dev api stub-worker; do docker image rm "engineering-copilot/$image:$project" >/dev/null 2>&1 || true; done
+    for image in web web-dev api stub-worker copilot-fake copilot copilot-sender copilot-provider; do docker image rm "engineering-copilot/$image:$project" >/dev/null 2>&1 || true; done
     [[ "$EC_API_NETWORK" != "$project" ]] || docker network rm "$project" >/dev/null 2>&1 || true
     rm -rf -- "$work"
     exit "$status"
@@ -78,7 +109,7 @@ trap cleanup EXIT
 claim "$project"
 
 case $mode in
-    recorded) docker network create --internal "$project" >/dev/null;;
+    recorded|assistant) docker network create --internal "$project" >/dev/null;;
     outcomes) touch "$COMPOSE_ENV_FILES";;  # Read by Compose for the workbench, which has no settings.
     live) docker network inspect "$EC_API_NETWORK" >/dev/null 2>&1 || die 'The API is not running. Run scripts/app.sh up first.';;
     isolated|demo)
@@ -95,7 +126,10 @@ case $mode in
         scripts/app.sh up >/dev/null 2>&1 || die 'The temporary API did not start'
         scripts/app.sh import-baseline >/dev/null;;
 esac
-web build web dev >/dev/null 2>&1 || die 'The workbench images were not built'
+services=(web dev)
+[[ $mode != assistant ]] || services+=(copilot-fake)
+web build "${services[@]}" >/dev/null 2>&1 || die 'The workbench images were not built'
+[[ $mode != isolated ]] || rehearsal build "${rehearsal_parts[@]}" >/dev/null 2>&1 || die 'The images of the rehearsal were not built'
 docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \
     "engineering-copilot/web-dev:$WEB_IMAGE_TAG" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
 out=$(new_dir evidence/browser)
@@ -118,7 +152,7 @@ check() {
         --mount "type=bind,src=$root/results/baseline,dst=/baseline,readonly" \
         --mount "type=bind,src=$work/axe.min.js,dst=/axe/axe.min.js,readonly" "${executed[@]}" \
         --mount "type=bind,src=$out/$2,dst=/out" \
-        "$browser" node "/app/tests/browser/$1.ts" "$mode" "http://127.0.0.1:$3" /out "${@:4}" | tee "$out/$2/$1.txt"
+        "$browser" node "/app/tests/browser/$1.ts" "${mode/assistant/recorded}" "http://127.0.0.1:$3" /out "${@:4}" | tee -a "$out/$2/$1.txt"
 }
 
 # What a person would do at the terminal while the page waits: the check leaves a note with the ID
@@ -154,8 +188,87 @@ nothing_launched() {
     echo 'ok     nothing was claimed for launch, and no run directory exists'
 }
 
+# The three approved requests of docs/adr/0006-rehearsal-sender.md, from a page through one proxy, next to
+# the temporary API. Counts what the stand-in for the provider got, which the page cannot know.
+rehearse() ( # rehearse SERVICE PORT HOW
+    trap - EXIT
+    project=$own-rehearsal files=(-f compose.web.yaml -f compose.rehearsal.yaml --profile dev)
+    post() { curl --silent --show-error --fail --max-time 20 -X POST "http://$(docker compose port api 8000)/api/v1/$1" -H 'Content-Type: application/json' -d "$2" |
+        python3 -I -c 'import json, sys; print(json.load(sys.stdin)["id"])'; }
+    template=$(curl --silent --fail --max-time 20 "http://$(docker compose port api 8000)/api/v1/templates?limit=1" |
+        python3 -I -c 'import json, sys; print(json.load(sys.stdin)["items"][0]["id"])')
+    in_project=$(post projects "{\"name\":\"Synthetic rehearsal, $1\"}")
+    in_case=$(post cases "{\"project_id\":\"$in_project\",\"template_id\":\"$template\",\"name\":\"Synthetic rehearsal, $1\"}")
+    records=$(scripts/db.sh fingerprint)
+    files_before=$(find evidence results -type f -not -path 'evidence/browser-*' -print0 | sort -z | xargs -0 sha256sum | sha256sum)
+    stage() { # stage NAME FAULT: a new approval, and new containers
+        export REHEARSAL_DIR="$work/$own-$service-$1" REHEARSAL_FAULT=$2
+        rehearsal_files "$REHEARSAL_DIR"
+        rehearsal_provision "$REHEARSAL_DIR" >/dev/null
+        rehearsal_renew "${rehearsal_parts[@]}"
+        sleep 6  # nginx remembers the address of a gateway for 5 seconds.
+    }
+    got() { # got LABEL HASHES: what the stand-in has got, and that nobody even connected more often
+        local found; found=$(provider_log | sed -n 's/.*"event":"request".*"sha256":"\([0-9a-f]*\)".*/\1/p' | xargs)
+        [[ "$found" == "$2" && $(connected) == "$(wc -w <<< "$2")" ]] || die "FAILED $service, $1: the stand-in got '$found', in $(connected) connections"
+        echo "ok     $service: $1"
+    }
+    service=$1
+    reviewed=$(rehearsal_hashes | xargs)
+    stage steps none
+    check rehearsal "$1" "$2" "$3" nothing "$in_project" "$in_case"
+    got 'offline, a preview, an edit after the confirmation and giving up reached the stand-in 0 times' ''
+    check rehearsal "$1" "$2" "$3" steps "$in_project" "$in_case"
+    got 'three steps, each clicked more than once, reached it 3 times, with the reviewed bodies in order' "$reviewed"
+    rehearsal_renew copilot copilot-sender
+    sleep 6
+    check rehearsal "$1" "$2" "$3" again "$in_project" "$in_case"
+    got 'nothing more did after a restart' "$reviewed"
+    stage timeout silent
+    check rehearsal "$1" "$2" "$3" timeout "$in_project" "$in_case"
+    got 'a request that was never answered reached it once, and no other one followed' "${reviewed%% *}"
+    [[ "$(scripts/db.sh fingerprint)" == "$records" ]] || die 'FAILED: the rehearsal changed a record'
+    echo "ok     $service: every table of the database is as it was before the rehearsal"
+    [[ "$(find evidence results -type f -not -path 'evidence/browser-*' -print0 | sort -z | xargs -0 sha256sum | sha256sum)" == "$files_before" ]] || die 'FAILED: the rehearsal changed a file'
+    echo "ok     $service: every file of the evidence and the results is as it was before the rehearsal"
+    web logs --no-color > "$out/$1/rehearsal-services.txt" 2>&1
+    cat "$work/$own-$service-"*/credential > "$work/canaries"
+    ! grep -rqFf "$work/canaries" "$out" || die 'FAILED: a made-up credential is in what this check wrote'
+    ! grep -qE 'angle of attack|Approve the|Explain the' "$out/$1/rehearsal-services.txt" || die 'FAILED: the words of a request are in a log'
+    echo "ok     $service: no made-up credential is in a page, log or screenshot, and no words of a request are in a log"
+    web rm --stop --force "$1" >/dev/null 2>&1
+)
+
 case $mode in
     recorded) check acceptance web 8080;;
+    assistant)
+        # through SERVICE PORT: one proxy, with a gateway of its own that has answered nobody else.
+        through() {
+            project=$project-$1
+            gateway() { web logs --no-color --no-log-prefix copilot-fake; }
+            web up --detach --wait copilot-fake >/dev/null 2>&1 || die 'The made-up answers were not served'
+            check assistant "$1" "$2"
+            gateway > "$out/$1/gateway.txt"
+            [[ $(grep -c '"sent":true' "$out/$1/gateway.txt") == "$(cat "$out/$1/sent.txt")" ]] || die 'The gateway asked more or less often than the page'
+            echo 'ok     the gateway asked once for each request of the page'
+            [[ $(grep -c '"outcome":"cancelled"' "$out/$1/gateway.txt") == 1 ]] || die 'The gateway did not learn that the page gave up'
+            echo 'ok     giving up in the page ends the request in the gateway'
+            web logs copilot-fake "$1" > "$work/$1.log"
+            grep -q '"outcome":"answered"' "$work/$1.log" || die 'There is no log to search'
+            ! grep -iE 'degrees|fake (slow|forged)|Explain|instructions|credential' "$work/$1.log" || die 'Words of a request are in a log'
+            echo 'ok     no word of a request is in a log'
+            web rm --stop --force copilot-fake >/dev/null 2>&1
+            check assistant "$1" "$2" without
+        }
+        running=() broken=()
+        (trap - EXIT; through web 8080) > "$work/web.txt" 2>&1 & running+=($!)
+        (trap - EXIT; through dev 5173) > "$work/dev.txt" 2>&1 & running+=($!)
+        for name in web dev; do
+            wait "${running[0]}" || broken+=("$name")
+            running=("${running[@]:1}")
+            cat "$work/$name.txt"
+        done
+        [[ ${#broken[@]} == 0 ]] || die "FAILED: ${broken[*]}";;
     live) check acceptance web 8080; check acceptance dev 5173;;
     isolated)
         for service in 'web 8080 keyboard' 'dev 5173 pointer'; do
@@ -168,6 +281,7 @@ case $mode in
             check decisions "$name" "$port" "$how"
             kill "$answering" 2>/dev/null || true
             nothing_launched
+            rehearse "$name" "$port" "$how"
         done;;
     demo)
         terminal "$out/web" & answering=$!

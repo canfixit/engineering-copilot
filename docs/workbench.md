@@ -219,6 +219,33 @@ authorisation and typed approval. Only one can be unfinished for a configuration
 A completed attempt means that the solver ended and its evidence matches the plan. Convergence is stated
 separately, and nothing here is physical validation.
 
+### Assistant
+
+An optional panel, closed until you open it. **Request assistant** is above the form for a new proposal. It reads
+what you write and can put values that you state exactly into the form. **Evidence assistant** is next to a run and to a
+pair. It answers a question such as "Explain the assessment" with values that the page has already read, each
+with its place, or says why there are none. Neither can save, check, approve, queue or run anything, or change
+what the API withholds. The rules are in [ADR 0003](adr/0003-advisory-copilot.md) and
+[ADR 0005](adr/0005-responses-gateway.md).
+
+| | Offline assistant | OpenAI assistant |
+|---|---|---|
+| Chosen | Always at first, and again after closing | By you, each time |
+| Reads with | A fixed grammar in the page | `gpt-5.4-mini`, through a [gateway](../gateway/README.md) that somebody has to start |
+| Leaves the page | Nothing | Your words, after you have seen exactly what is sent, confirmed it and pressed **Send to OpenAI** |
+| Records, results, IDs, the form | Stay in the page | Stay in the page |
+
+An answer from OpenAI counts only if it is exactly what the page's own grammar reads in the same words. So it can
+be refused, but it cannot add a value, a permission or a result. If it fails, the page says why in
+fixed words. It never tries again or changes the assistant by itself. **Synthetic answer** marks an answer that the
+test gateway made up.
+
+**OpenAI rehearsal** is a third choice. It takes three approved requests, in one order and once each, and shows what it sends
+like the OpenAI assistant. A stand-in answers, and nothing can be put in the form. Only the tests start what it needs, so anywhere
+else it says that the assistant is not available. See [ADR 0006](adr/0006-rehearsal-sender.md).
+
+**Live use is not approved.** The [smoke test](copilot-smoke-test.md) says what it would send and cost.
+
 ### Missing data
 
 Nothing stands in for data that is missing. The workbench says `Not recorded` for a value that
@@ -354,7 +381,8 @@ screenshots go to a new directory in `evidence/`, which Git ignores.
 | Command | API and data | What it covers |
 |---|---|---|
 | `scripts/test-browser.sh` | None. Recorded answers | Inspect and Compare with archived, executed, failed, synthetic, incompatible and missing evidence. About 1 minute |
-| `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. About 5 minutes |
+| `scripts/test-browser.sh assistant` | None. Recorded answers, and the gateway with made-up answers | The OpenAI assistant through both proxies: preview, confirmation, each kind of answer and failure, cancelling, a withheld comparison, and no gateway at all. No credential. About 1 minute |
+| `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. Then the [rehearsal](adr/0006-rehearsal-sender.md) of the OpenAI assistant through each, with a stand-in that counts. About 8 minutes |
 | `scripts/test-browser.sh outcomes` | Those of `scripts/test-worker.sh`, which it starts unchanged | The attempts of that test as a person sees them: running, completed, not converged, failed, interrupted, refused and recovered. About 6 to 11 minutes |
 | `scripts/test-browser.sh demo DIRECTORY` | Temporary API and database with the archived results, and a stub solver | Films the [demonstration](workbench-demo.md) and writes it to an existing directory outside any Git repository. About 10 minutes |
 | `scripts/test-browser.sh live` | The API that is running, and so your own records | Reading and comparing only. Any other request is stopped in the browser |
@@ -391,6 +419,7 @@ scripts/test-frontend.sh                 # API types, type checking, lint, tests
 scripts/test-frontend.sh workbench -t synthetic   # selected tests
 scripts/test-web.sh                      # the containers, with a temporary API
 scripts/test-browser.sh                  # Inspect and Compare, in a real browser
+scripts/test-browser.sh assistant        # the OpenAI assistant, with made-up answers
 scripts/test-workflow.sh                 # Review & Execute, in a real browser, with a stub solver
 scripts/test-browser.sh isolated         # the whole workbench, with a temporary API
 scripts/test-browser.sh demo DIRECTORY   # film the demonstration

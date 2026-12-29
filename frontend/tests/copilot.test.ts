@@ -107,14 +107,17 @@ test("without a template nothing is suggested, and a question about records is o
 
 test("the assistant's modules import nothing that could act, and use nothing of the browser that could", () => {
   const sources = import.meta.glob<string>("../src/copilot/*.ts", { query: "?raw", import: "default", eager: true });
-  expect(Object.keys(sources)).toHaveLength(5);
+  expect(Object.keys(sources)).toHaveLength(6);
   for (const [file, source] of Object.entries(sources)) {
     const imports = [...source.matchAll(/^import (type )?.*from "(.+)";$/gm)].filter(([, type]) => !type).map(([, , from]) => from);
     const allowed = file.endsWith("validate.ts") ? ["../shape", "../template", "./contract", "./grammar"]
       : file.endsWith("offline.ts") ? ["./grammar"]
+      : file.endsWith("openai.ts") ? ["./contract"]
       : file.endsWith("facts.ts") ? ["../format", "../shape"] : [];
     expect(imports, file).toEqual(allowed);
-    const code = source.replaceAll(/\/\*\*?[^]*?\*\/|\/\/.*$|final window|criteria\.window|\bwindow: isCount\b|\blocation is not\b/gim, "");
+    const code = source.replaceAll(/\/\*\*?[^]*?\*\/|\/\/.*$|final window|criteria\.window|\bwindow: isCount\b|\blocation is not\b/gim, "")
+      // The one request that ADR 0005 allows, to one constant address.
+      .replace(file.endsWith("openai.ts") ? "await fetch(GATEWAY.route, {" : "\0", "");
     expect(code.match(/\bimport\b/g)?.length ?? 0, file).toBe([...source.matchAll(/^import .* from ".+";$/gm)].length);
     expect(code, file).not.toMatch(
       /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|window|document|globalThis|self|localStorage|sessionStorage|indexedDB|caches|navigator|location|history|console|eval|Function|Worker|postMessage|crypto)\b/);

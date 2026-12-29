@@ -1,7 +1,9 @@
 # ADR 0003 — Optional local advisory Copilot
 
 Accepted for the M11 offline design, 28 December 2026. Implementation and
-acceptance tests are pending.
+acceptance tests are pending. [ADR 0005](0005-responses-gateway.md) replaces the
+limits on an endpoint, network and credential, only for its opt-in gateway.
+[ADR 0006](0006-rehearsal-sender.md) adds the independent control of the destination, for an offline rehearsal.
 
 ## Decision and authority
 

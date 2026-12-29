@@ -14,7 +14,8 @@ x-web: &web
 
 services:
   # The built interface. nginx serves the files and passes on to the API what
-  # docs/adr/0002-workbench-workflow.md lists: reads, comparisons and the local decisions.
+  # docs/adr/0002-workbench-workflow.md lists: reads, comparisons and the local decisions. The one
+  # request to the assistant's gateway fails here, because nothing in this file starts a gateway.
   web:
     <<: *web
     image: engineering-copilot/web:${WEB_IMAGE_TAG:-dev}

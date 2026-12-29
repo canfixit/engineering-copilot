@@ -1,0 +1,6 @@
+{
+  "name": "engineering-copilot-gateway",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0"
+}
