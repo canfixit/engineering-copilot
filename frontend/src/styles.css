@@ -258,6 +258,10 @@ figcaption button { margin-left: auto; }
 .assistant { max-width: 1000px; margin: 8px 0 12px; padding: 7px 12px; border: 1px dashed #7b8ea1; border-radius: 4px; }
 .assistant[open] { padding-bottom: 12px; }
 .assistant > :not(summary) { margin-top: 8px; }
+.modes { display: flex; flex-wrap: wrap; gap: 4px 18px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.modes legend { padding: 0; font-weight: 600; }
+.modes label { display: flex; align-items: center; gap: 7px; }
+.assistant section > * + * { margin-top: 8px; }
 .assistant q { white-space: pre-wrap; } /* A quantity is not broken inside a word. The table scrolls instead. */
 .assistant .primary:not(:disabled) { background: #fff; color: var(--teal); }
 

@@ -44,19 +44,19 @@ claim "$COMPOSE_PROJECT_NAME"
 pass() { echo "ok     $*"; }
 is() { [[ "$2" == "$3" ]] || die "$1: expected $3, found $2"; pass "$1"; }
 
-# --- Both proxies, with a stand-in for the API ---
+# --- Both proxies, with a stand-in for the API and for the gateway of the assistant ---
 
 # Answers everything, so only the proxy can refuse, and writes one line per request.
 # shellcheck disable=SC2016
-recorder='require("node:http").createServer((request, response) => {
+recorder='for (const [port, to] of [[8000, ""], [8090, "gateway "]]) require("node:http").createServer((request, response) => {
   let body = "";
   request.on("data", (data) => { body += data; }).on("end", () => {
     const { host, origin, "content-type": type, "idempotency-key": key, "x-check": check = "-" } = request.headers;
     const sent = request.method === "POST" ? ` origin=${origin} type=${type} key=${key}` : "";
-    console.log(`[${check}] ${request.method} ${request.url} host=${host}${sent} body=${body}`);
+    console.log(`[${check}] ${to}${request.method} ${request.url} host=${host}${sent} body=${body}`);
     response.setHeader("Content-Type", "application/json").end("{}");
   });
-}).listen(8000)'
+}).listen(port)'
 
 # send METHOD TARGET [curl arguments]: send TARGET exactly as written, print the status.
 send() {
@@ -135,6 +135,9 @@ writes=(
     "/api/v1/executions/$E/cancel {}"
 )
 
+# The one request of docs/adr/0005-responses-gateway.md. It goes to the gateway, with every rule of a write.
+ask=/copilot/v1/interpret
+
 check_proxy() { # check_proxy NAME ADDRESS
     proxy=$1 address=$2 sent=0
     local batch=() labels=() wanted=()
@@ -164,6 +167,23 @@ check_proxy() { # check_proxy NAME ADDRESS
             POST "$target" "${same[@]}" -H "Idempotency-Key: $key" -d "$body"
     done
     [[ $bad != 0 ]] || pass "$proxy: passes on the ${#writes[@]} workflow writes, with the original host name and origin"
+
+    # A request to the assistant's gateway, which repeats the checks and so gets what was sent.
+    local question='{"version":1,"text":"Set the angle of attack to 5 degrees."}'
+    passes_on "$ask" "gateway POST $ask host=$address origin=http://$address type=application/json key=undefined body=$question" \
+        POST "$ask" "${same[@]}" -H 'Sec-Fetch-Site: same-origin' -d "$question"
+    printf '%25000s' ' ' > "$work/longest-$1"
+    printf '%25001s' ' ' > "$work/longer-$1"
+    passes_on 'the longest body' "gateway POST $ask host=$address origin=http://$address type=application/json key=undefined body=$(cat "$work/longest-$1")" \
+        POST "$ask" "${same[@]}" --data-binary "@$work/longest-$1"
+    refuses 413 POST "$ask" "${same[@]}" --data-binary "@$work/longer-$1"
+    refuses 411 POST "$ask" "${same[@]}" -H 'Transfer-Encoding: chunked' -d "$question"
+    refuses 411 POST "$ask" "${same[@]}"
+    for target in "$ask" "$ask?x=1" /copilot/v1/x/../interpret /copilot/; do
+        refuses '404|405' GET "$target"
+        refuses '404|405' HEAD "$target"
+    done
+    nothing_received 'the gateway gets one exact request of at most 25,000 bytes, and is never read from'
 
     # Validate and queue have no fields. {} is their documented body and has to stay supported.
     # A proxy does not judge a payload, so it passes on any other for the API to refuse.
@@ -218,10 +238,12 @@ check_proxy() { # check_proxy NAME ADDRESS
         refuses '421|403|400' GET /api/v1/runs -H "Host: $host"
         refuses '421|403|400' POST /api/v1/projects -H "Host: $host" -H "Origin: http://$host" -H 'Content-Type: application/json' -d '{}'
     done
-    for host in example.com example.localhost 192.0.2.1 '[::1]'; do
-        refuses '421|403' POST /api/v1/projects -H "Host: $host" -H "Origin: http://$host" -H 'Content-Type: application/json' -d '{}'
+    for host in example.com example.localhost 192.0.2.1 '[::1]' copilot copilot:8090; do
+        for target in /api/v1/projects "$ask"; do
+            refuses '421|403' POST "$target" -H "Host: $host" -H "Origin: http://$host" -H 'Content-Type: application/json' -d '{}'
+        done
     done
-    for line in 'POST /api/v1/projects HTTP/1.1' "POST $compare HTTP/1.1" 'GET /api/v1/runs HTTP/1.1'; do
+    for line in 'POST /api/v1/projects HTTP/1.1' "POST $compare HTTP/1.1" "POST $ask HTTP/1.1" 'GET /api/v1/runs HTTP/1.1'; do
         for host in "$address" example.com; do
             refuses_raw '421|403|400' "$line, two hosts" "$line" "Host: $address" "Host: $host" "Origin: http://$address" 'Content-Type: application/json'
         done
@@ -235,7 +257,7 @@ check_proxy() { # check_proxy NAME ADDRESS
 
     # From here on, only what is named is wrong: the origin and the type are those of the page.
     json=("${same[@]}" -d '{}')
-    for row in "${writes[@]}" "$compare {}"; do
+    for row in "${writes[@]}" "$compare {}" "$ask {}"; do
         target=${row%% *}
         for method in PUT PATCH DELETE OPTIONS PROPFIND post; do refuses '405|400' "$method" "$target" "${json[@]}"; done
         for name in X-HTTP-Method-Override X-HTTP-Method X-Method-Override; do
@@ -263,7 +285,7 @@ check_proxy() { # check_proxy NAME ADDRESS
 
     # Another page of this computer, another site, and what is not an origin of any page.
     local port=${address#*:}
-    for row in "${writes[@]}"; do
+    for row in "${writes[@]}" "$ask {}"; do
         target=${row%% *}
         refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}'
         refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Sec-Fetch-Site: same-origin'
@@ -274,7 +296,7 @@ check_proxy() { # check_proxy NAME ADDRESS
         # Without a body and a type, as a form or a script of another site can send it.
         refuses 403 POST "$target" -H 'Origin: http://example.com'
     done
-    for target in /api/v1/projects "$compare"; do
+    for target in /api/v1/projects "$compare" "$ask"; do
         for origin in null http://127.0.0.1 http://127.0.0.1:80 "https://$address" "http://$address/" "http://$address/x" "http://$address//x" "http://$address?" \
             "http://$address#" "http://x@$address" "http://$address@example.com" "http://$address.example.com" "http://example.com:$port" \
             "http://127.0.0.1:0$port" "http://127.0.0.1:" "http://$address:80" "$address" "//$address" "HTTP://$address" file:// \
@@ -298,7 +320,7 @@ check_proxy() { # check_proxy NAME ADDRESS
         refuses 403 POST "$target" "${json[@]}" -H 'Sec-Fetch-Site: same-origin' -H 'Sec-Fetch-Site: same-origin'
     done
     # An empty origin is not a missing one, which a program may have for a comparison.
-    for target in /api/v1/projects "$compare"; do
+    for target in /api/v1/projects "$compare" "$ask"; do
         refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Origin;'
         refuses 403 POST "$target" -H 'Content-Type: application/json' -d '{}' -H 'Origin;' -H 'Origin;'
         refuses 403 POST "$target" "${json[@]}" -H 'Origin;'
@@ -308,7 +330,7 @@ check_proxy() { # check_proxy NAME ADDRESS
     refuses 403 POST /api/v1/projects "${json[@]}" -H 'Origin: http://localhost' -H 'Host: localhost:8080'
     nothing_received 'a write needs the origin of the page, and a comparison no other one'
 
-    for row in "${writes[@]}"; do
+    for row in "${writes[@]}" "$ask {}"; do
         target=${row%% *}
         refuses 415 POST "$target" -H "Origin: http://$address"
         refuses 415 POST "$target" -H "Origin: http://$address" -H 'Content-Type:' -d '{}'
@@ -316,15 +338,17 @@ check_proxy() { # check_proxy NAME ADDRESS
             refuses 415 POST "$target" -H "Origin: http://$address" -H "Content-Type: $type" -d '{}'
         done
     done
-    for type in application/jsonx application/json-patch+json application/ld+json text/json '*/*' 'application/json;' 'application/json; charset=latin1' \
-        'application/json; charset=utf-8; charset=utf-8' 'application/json; charset=utf-8x' 'application/json; x=1' 'application/json, text/plain' \
-        'application/json,application/json' 'text/plain; application/json' 'text/plain, application/json'; do
-        refuses 415 POST /api/v1/projects -H "Origin: http://$address" -H "Content-Type: $type" -d '{}'
+    for target in /api/v1/projects "$ask"; do
+        for type in application/jsonx application/json-patch+json application/ld+json text/json '*/*' 'application/json;' 'application/json; charset=latin1' \
+            'application/json; charset=utf-8; charset=utf-8' 'application/json; charset=utf-8x' 'application/json; x=1' 'application/json, text/plain' \
+            'application/json,application/json' 'text/plain; application/json' 'text/plain, application/json'; do
+            refuses 415 POST "$target" -H "Origin: http://$address" -H "Content-Type: $type" -d '{}'
+        done
+        refuses 415 POST "$target" -H "Origin: http://$address" -H 'Content-Type;' -d '{}'
+        refuses 415 POST "$target" "${json[@]}" -H 'Content-Type: application/json'
+        refuses 415 POST "$target" "${json[@]}" -H 'Content-Type: text/plain'
+        refuses 415 POST "$target" -H 'Content-Type: text/plain' "${json[@]}"
     done
-    refuses 415 POST /api/v1/projects -H "Origin: http://$address" -H 'Content-Type;' -d '{}'
-    refuses 415 POST /api/v1/projects "${json[@]}" -H 'Content-Type: application/json'
-    refuses 415 POST /api/v1/projects "${json[@]}" -H 'Content-Type: text/plain'
-    refuses 415 POST /api/v1/projects -H 'Content-Type: text/plain' "${json[@]}"
     nothing_received 'a write needs JSON'
 
     # Anything but the literal path, even if a server would resolve it to the same endpoint.
@@ -354,7 +378,16 @@ check_proxy() { # check_proxy NAME ADDRESS
             refuses '400|404|405|421' POST "$target" "${json[@]}"
         done
     done
-    nothing_received 'a write is accepted on its exact path only'
+    for target in "$ask/" "$ask//" "$ask?" "$ask?x=1" "$ask#" "$ask#x" "$ask/." "$ask/x" "$ask/x/.." "$ask.json" "$ask;x" "$ask%20" "$ask%00" "$ask%0a" \
+        "$ask%2f" "$ask%3f" "$ask%23" "$ask\\" "${ask}x" "${ask%t}" "/$ask" /copilot//v1/interpret /copilot/v1//interpret /copilot/./v1/interpret \
+        /copilot/v1/./interpret /x/../copilot/v1/interpret /copilot/v1/x/../interpret /copilot/v1/%2e%2e/v1/interpret /%63opilot/v1/interpret \
+        /copilot%2fv1/interpret /copilot/v1%2finterpret /copilot/v1/%69nterpret /copilot/v1/%2569nterpret '/copilot\v1/interpret' \
+        /Copilot/v1/interpret /copilot/V1/interpret "${ask^^}" /copilot/v2/interpret /copilot/interpret /interpret /api/v1/interpret \
+        /api/v1/copilot/v1/interpret /api/v1/../../copilot/v1/interpret /copilot/v1/responses /v1/responses \
+        "http://$address$ask" "http://localhost$ask" "http://copilot:8090$ask" "http:$ask" "${ask#/}"; do
+        refuses '400|404|405|421' POST "$target" "${json[@]}"
+    done
+    nothing_received 'a write and a request to the gateway are accepted on their exact path only'
 }
 
 # The archived 5 degree run, whose ID is the same in every installation.
@@ -363,7 +396,7 @@ run=a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5
 start_proxy() { # start_proxy NETWORK SERVICE PORT NAME: one proxy with its own stand-in, and its checks
     lab=$1 bad=0
     docker network create --opt com.docker.network.bridge.enable_ip_masquerade=false "$lab" >/dev/null
-    docker run --detach --name "$lab-api" --network "$lab" --network-alias api --read-only --cap-drop=ALL \
+    docker run --detach --name "$lab-api" --network "$lab" --network-alias api --network-alias copilot --read-only --cap-drop=ALL \
         --security-opt=no-new-privileges --user 10001:10001 --init \
         "engineering-copilot/web-dev:$WEB_IMAGE_TAG" node -e "$recorder" >/dev/null
     lab up --detach --wait "$2" >/dev/null 2>&1 || die "$4 did not start"
@@ -512,6 +545,17 @@ for proxy in "$address" "$dev"; do
 done
 unchanged 'an unauthorised execution stays as it was'
 pass 'an unexpected payload is refused by the API, directly and through both proxies'
+
+# Nobody has started a gateway here. The rest of the workbench does not need one.
+for proxy in "$address" "$dev"; do
+    answer=$(get -X POST -H "Origin: http://$proxy" -H 'Content-Type: application/json' -d '{"version":1,"text":"5 degrees"}' \
+        --write-out ' %{http_code}' "http://$proxy$ask")
+    [[ "$answer" == *' 50'[024] ]] || die "The assistant without its gateway: $answer"
+    [[ "$proxy" != "$address" ]] || is 'nginx says that there is no gateway' "$answer" \
+        '{"error":{"code":"gateway_unreachable","message":"The gateway of the assistant did not answer.","details":[]}} 502'
+    is 'without a gateway everything else still works' "$(status "http://$proxy/") $(status "http://$proxy/api/v1/runs")" '200 200'
+done
+unchanged 'and nothing was recorded'
 
 container=$(web ps --quiet web)
 is 'unprivileged, read-only, no capabilities' \

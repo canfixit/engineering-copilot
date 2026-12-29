@@ -118,7 +118,7 @@ export function later() {
 }
 
 export type Write = { path: string; key: string | null; body: string; init: RequestInit };
-/** Every POST that would change a record, since the last `serve`. */
+/** Every POST but a comparison, since the last `serve`: the writes, and requests to the assistant's gateway. */
 export const writes: Write[] = [];
 
 /**

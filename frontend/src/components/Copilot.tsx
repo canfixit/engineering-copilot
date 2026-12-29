@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // The optional assistant of docs/adr/0003-advisory-copilot.md. Next to the form for a new proposal it
 // reads one written request and can put what that states into the form. Next to records it reads one
-// question and quotes them. It sends, saves, checks and decides nothing, and nothing it was told
-// outlives a change of the page.
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+// question and quotes them. It saves, checks and decides nothing, and nothing it was told outlives a
+// change of the page. Only the OpenAI assistant of docs/adr/0005-responses-gateway.md sends anything:
+// the words of one request, after a person has seen and confirmed exactly those.
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 
 import type { Case } from "../api/client";
-import type { Field as Name, Outcome, Provider } from "../copilot/contract";
+import { type Field as Name, GATEWAY, type Mode, type Outcome, type Provider } from "../copilot/contract";
 import { type Projection, templateViews, type Views } from "../copilot/facts";
 import { offline } from "../copilot/offline";
+import { openai } from "../copilot/openai";
 import { ask, type Offer, offerOf, requestProblem, transferOf } from "../copilot/validate";
 import { useMoves } from "../selection";
 import { type Choice, type Understood, written } from "../template";
@@ -17,11 +19,13 @@ import { Explained } from "./Explained";
 import { CheckField, TextField } from "./forms";
 import { Badge, Empty, Hash, LOCAL, Table, type Tone } from "./ui";
 
-/** Null if there is none. The form does not need it. */
+/** The offline one. Null if there is none. The form does not need it. */
 export const ProviderContext = createContext<Provider | null>(offline);
 
 type Suggestion = Extract<Outcome, { kind: "suggest" }>;
-type Answer = Outcome | { kind: "idle" } | { kind: "reading" } | { kind: "used" };
+type Answer = Outcome | { kind: "idle" } | { kind: "preview" } | { kind: "reading" } | { kind: "cancelled" } | { kind: "used" };
+/** Which assistant reads the request. Offline until a person chooses the other one, and again after closing. */
+type Which = "offline" | "openai";
 /** Positions in the choices of the template, as the form holds them. */
 type Values = Partial<Record<string, string>>;
 type Shared = {
@@ -52,17 +56,22 @@ function Panel({ name, pin, of }: { name: string; pin: string; of: Use | string 
   const moves = useMoves();
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
+  const [which, setWhich] = useState<Which>("offline");
   const context = `${version} ${moves} ${pin}`;
   return (
     <details
       className="assistant" aria-label={name} open={open}
-      onToggle={(event) => { setOpen(event.currentTarget.open); setAsked(null); }}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+        setAsked(null);
+        if (!event.currentTarget.open) setWhich("offline");
+      }}
     >
-      <summary>{name} (optional) · <strong>Offline · advisory</strong></summary>
+      <summary>{name} (optional) · <strong>{which === "openai" ? "OpenAI" : "Offline"} · advisory</strong></summary>
       {open && (typeof of === "string" ? <Empty>{of}</Empty> : (
         // Another context starts with nothing of the last: no words, no answer, and nothing on its way.
         <Request
-          key={context} of={of} discarded={asked !== null && asked !== context}
+          key={context} of={of} which={which} onWhich={setWhich} discarded={asked !== null && asked !== context}
           onAsked={(waiting) => { setAsked(waiting ? context : null); }}
         />
       ))}
@@ -70,37 +79,56 @@ function Panel({ name, pin, of }: { name: string; pin: string; of: Use | string 
   );
 }
 
-function Request({ of, discarded, onAsked }: {
+function Request({ of, which, onWhich, discarded, onAsked }: {
   of: Use;
+  which: Which;
+  onWhich: (which: Which) => void;
   /** Whether an answer was given up because of what changed since. */
   discarded: boolean;
   onAsked: (waiting: boolean) => void;
 }) {
-  const provider = useContext(ProviderContext);
+  const local = useContext(ProviderContext);
+  const provider = which === "openai" ? openai : local;
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const [answer, setAnswer] = useState<Answer>({ kind: "idle" });
+  /** What the gateway said about the answer. */
+  const [mode, setMode] = useState<Mode | null>(null);
   const running = useRef<AbortController>(null);
   const status = useRef<HTMLDivElement>(null);
+  const name = useId();
   useEffect(() => () => { running.current?.abort(); }, []);
 
-  const change = (next: string) => {
+  /** Gives up whatever is on its way or shown. */
+  const stop = (next: Answer) => {
     running.current?.abort();
     running.current = null;
+    setAnswer(next);
+    setMode(null);
+    onAsked(false);
+  };
+  const change = (next: string) => {
+    stop({ kind: "idle" });
     setText(next);
     setTried(false);
-    setAnswer({ kind: "idle" });
-    onAsked(false);
+  };
+  const show = () => {
+    setTried(true);
+    stop({ kind: requestProblem(text) === undefined ? "preview" : "idle" });
   };
   const interpret = () => {
     setTried(true);
-    if (requestProblem(text) !== undefined) return;
+    // One at a time, however fast somebody clicks.
+    if (requestProblem(text) !== undefined || running.current) return;
     const controller = new AbortController();
     running.current = controller;
     setAnswer({ kind: "reading" });
+    setMode(null);
     onAsked(true);
-    void ask(provider, text, of.offer, controller.signal).then((outcome) => {
-      if (running.current === controller) setAnswer(outcome);
+    void ask(provider, text, of.offer, controller.signal, setMode).then((outcome) => {
+      if (running.current !== controller) return;
+      running.current = null;
+      setAnswer(outcome);
     });
   };
   const use = ({ offer, form }: Extract<Use, { form: Shared }>, suggestion: Suggestion) => {
@@ -121,21 +149,48 @@ function Request({ of, discarded, onAsked }: {
           : "Ask about what this page has read from the API. You get recorded values with their place, or why there are none. " +
             "Nothing is calculated, guessed or predicted."}
       </p>
-      <p className="hint">
+      <fieldset className="modes">
+        <legend>Which assistant</legend>
+        {(["offline", "openai"] as const).map((one) => (
+          <label key={one}>
+            <input
+              type="radio" name={name} checked={which === one}
+              onChange={() => { stop({ kind: "idle" }); onWhich(one); }}
+            />
+            {one === "openai" ? "OpenAI assistant" : "Offline assistant"}
+          </label>
+        ))}
+      </fieldset>
+      {provider?.outbound ? <p className="hint">
+        Provider: {provider.name}. What you write here stays in the memory of this page until you send it. Then your words, and
+        nothing else of yours, leave this computer for a paid service. Write only public or synthetic text, and nothing personal,
+        confidential or secret. No record, result, ID or choice in the form is sent. An answer counts only if it agrees exactly with
+        what this page reads in your words itself. {LOCAL}.
+      </p> : <p className="hint">
         Provider: {provider?.name ?? "none is available"}. What you write here stays in the memory of this page until
         something changes or you close this. It is not sent or stored. {of.offer
           ? "A draft that you save later records the choices of the form and your original request there, and nothing from here."
           : `${LOCAL}.`}
-      </p>
+      </p>}
       <TextField
         label="Request for the assistant" lines={2} hint={`Such as: ${of.offer ? "5 degrees at 30 m/s" : of.example}`}
         of={{ value: text, problem: tried ? requestProblem(text) : undefined, change }}
       />
       <div className="actions">
-        <button type="button" className="secondary" disabled={answer.kind === "reading"} onClick={interpret}>Read the request</button>
+        {provider?.outbound
+          ? <button type="button" className="secondary" disabled={answer.kind === "reading"} onClick={show}>Show what would be sent</button>
+          : <button type="button" className="secondary" disabled={answer.kind === "reading"} onClick={interpret}>Read the request</button>}
+        {provider?.outbound && answer.kind === "reading" && (
+          <button type="button" className="secondary" onClick={() => { stop({ kind: "cancelled" }); status.current?.focus(); }}>Cancel</button>
+        )}
         <button type="button" className="secondary" onClick={() => { change(""); }}>Clear</button>
       </div>
-      <div role="status" ref={status} tabIndex={-1}><Said of={shown} use={of} explained={explained} /></div>
+      <div role="status" ref={status} tabIndex={-1}>
+        <Said of={shown} use={of} explained={explained} remote={provider?.outbound !== undefined} />
+        {mode && <Heard mode={mode} />}
+      </div>
+      {answer.kind === "preview" && provider?.outbound &&
+        <Outbound body={provider.outbound(text)} onSend={() => { interpret(); status.current?.focus(); }} />}
       {answer.kind === "explain" && explained && <Explained topic={answer.topic} of={explained} />}
       {of.offer && answer.kind === "suggest" &&
         <Preview {...of.form} of={answer} offer={of.offer} text={text} onUse={() => { use(of, answer); }} />}
@@ -146,13 +201,53 @@ function Request({ of, discarded, onAsked }: {
 const ANYTHING = "Nothing was put in the form, which works without the assistant.";
 const FAILED: Record<Extract<Outcome, { kind: "unavailable" }>["cause"], string> = {
   timeout: "The assistant did not answer in time.",
-  invalid: "The answer did not agree with the request, so it was discarded.",
+  invalid: "The answer was not valid or did not agree with the request, so it was discarded.",
   offline: "The assistant is not available.",
   stale: "The page changed since the request was read, so the answer was discarded. Write it again if you still need it.",
+  disabled: "The OpenAI assistant is not enabled on this computer.",
+  busy: "The gateway is answering another request, so this one was not sent on.",
+  spent: "The gateway has sent as many requests as it may until somebody starts it again.",
+  refused: "The model refused to answer.",
 };
 
+function Heard({ mode }: { mode: Mode }) {
+  return mode === "fake"
+    ? <p><Badge tone="warn">Synthetic answer</Badge> Made up by the test gateway. No model was asked, and nothing was sent to OpenAI.</p>
+    : <p><Badge tone="info">Live gateway</Badge> It is set to ask OpenAI, model {GATEWAY.model}. Every sentence here is written by this page, and none by the model.</p>;
+}
+
+/** Everything that would leave the page, before it does. The confirmation is for one sending of exactly this. */
+function Outbound({ body, onSend }: { body: string; onSend: () => void }) {
+  const [confirmed, setConfirmed] = useState("");
+  const [tried, setTried] = useState(false);
+  const agreed = confirmed === body;
+  const count = (tokens: number) => tokens.toLocaleString("en");
+  return (
+    <section aria-label="What would be sent">
+      <p>This page would send exactly this to its gateway, <code>POST {GATEWAY.route}</code>:</p>
+      <pre className="verbatim">{body}</pre>
+      <p>
+        The gateway sends the text in it to OpenAI, model {GATEWAY.model}, once. It adds only instructions, an answer format and settings,
+        which are the same for every request, and limits it to {count(GATEWAY.inputTokens)} input and {count(GATEWAY.outputTokens)} output tokens.
+        It asks OpenAI not to store it. OpenAI can still keep it for a time to detect abuse. A request that fails or is cancelled can cost money too.
+      </p>
+      <CheckField
+        value={body} of={{ value: confirmed, problem: tried && !agreed ? "Confirm this first, or send nothing." : undefined, change: setConfirmed }}
+      >
+        This text is public or synthetic, and may be sent to OpenAI once.
+      </CheckField>
+      <button type="button" className="primary" onClick={() => { if (agreed) onSend(); else setTried(true); }}>Send to OpenAI</button>
+    </section>
+  );
+}
+
 /** Every sentence is fixed here. A provider can only select one of them. */
-function said(of: Exclude<Answer, { kind: "idle" } | { kind: "reading" }>, use: Use, explained: Projection | undefined): [Tone, string, string] {
+function said(
+  of: Exclude<Answer, { kind: "idle" } | { kind: "reading" }>, use: Use, explained: Projection | undefined, remote: boolean,
+): [Tone, string, string] {
+  if (of.kind === "preview") return ["info", "Not sent", "Read below what would be sent. Then send it, or change it."];
+  if (of.kind === "cancelled")
+    return ["info", "Cancelled", "The answer will not be used. What was already sent cannot be taken back, and can still be charged."];
   if (explained?.state === "available") return ["info", "From the records", "Every value is quoted from the API's answers, with its place."];
   if (explained?.state === "withheld")
     return ["warn", "Withheld", "The API does not compare these runs. No value is given. Its reasons are below by kind, and complete under Comparison."];
@@ -161,7 +256,9 @@ function said(of: Exclude<Answer, { kind: "idle" } | { kind: "reading" }>, use: 
   if (of.kind === "suggest") return ["warn", "Unvalidated suggestion", "Compare it with the form. Nothing has changed yet."];
   if (of.kind === "used")
     return ["info", "Put in the form", "The choices are in the form below. Nothing was saved or checked. Look at them, then save the draft yourself."];
-  if (of.kind === "unavailable") return ["bad", "Unavailable", `${FAILED[of.cause]} ${rest}`];
+  if (of.kind === "unavailable") return ["bad", "Unavailable", [
+    FAILED[of.cause], rest, remote && of.cause !== "stale" && "The offline assistant reads the same words without sending them.",
+  ].filter(Boolean).join(" ")];
   if (of.kind === "explain" || !use.offer)
     return ["warn", "Not read", "Only one question about these records can be read at a time, in few words. Such questions are: Explain the run, " +
       "the assessment, the evidence or the comparison. The assistant cannot save, check, approve, queue or run anything, and follows no instructions."];
@@ -185,10 +282,10 @@ function said(of: Exclude<Answer, { kind: "idle" } | { kind: "reading" }>, use: 
   return [tone, title, [texts[of.reason], offered, ANYTHING].filter(Boolean).join(" ")];
 }
 
-function Said({ of, use, explained }: { of: Answer; use: Use; explained: Projection | undefined }) {
+function Said({ of, use, explained, remote }: { of: Answer; use: Use; explained: Projection | undefined; remote: boolean }) {
   if (of.kind === "idle") return null;
-  if (of.kind === "reading") return <p className="loading">Reading the request…</p>;
-  const [tone, title, text] = said(of, use, explained);
+  if (of.kind === "reading") return <p className="loading">{remote ? "Waiting for the gateway…" : "Reading the request…"}</p>;
+  const [tone, title, text] = said(of, use, explained, remote);
   return <p><Badge tone={tone}>{title}</Badge> {text}</p>;
 }
 

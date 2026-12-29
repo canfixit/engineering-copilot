@@ -1,7 +1,7 @@
 # ADR 0005: Opt-in gateway to the Responses API
 
 Status: accepted for implementation, 29 December 2026. **Off by default, and not approved for live
-use.** No live request has been made. The page and its proxies do not use it yet.
+use.** No live request has been made. The page and its proxies can use it since the same day.
 
 ## Context
 
@@ -46,6 +46,16 @@ stores nothing, but it can cost money and send text away. So it has every rule o
 nginx and Vite need identical rules, and the gateway checks them again. The proxies must not retry,
 store or log a body, and need `copilot:8090` only when a request comes, so that the workbench works
 without it. There is no GET.
+
+### The page
+
+- The offline provider is chosen whenever the assistant is opened. A person chooses the other one there.
+- For each request the page shows the exact body, what the gateway adds, the model and the token limits. It is sent
+  only after a confirmation that the text is public or synthetic, and a separate click. Both count once.
+- The page adds `disabled`, `busy`, `spent` and `refused` to the causes of `unavailable` in ADR 0003, each with
+  fixed words. It does not show a word of the gateway or the model.
+- `X-Copilot-Mode` decides whether an answer is marked synthetic. A `200` without `live` or `fake` is refused.
+- Both proxies also refuse a body without a `Content-Length` (411) or with more than 25,000 bytes (413).
 
 ## The request
 
