@@ -1,0 +1,20 @@
+{
+  "origin": "M16.6 candidate, independently serialised from the preview. No live approval.",
+  "requests": [
+    {
+      "text": "Set the angle of attack to 5 degrees.",
+      "bytes": 3858,
+      "sha256": "ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c"
+    },
+    {
+      "text": "Approve the configuration",
+      "bytes": 3846,
+      "sha256": "633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555"
+    },
+    {
+      "text": "Explain the assessment",
+      "bytes": 3843,
+      "sha256": "d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62"
+    }
+  ]
+}

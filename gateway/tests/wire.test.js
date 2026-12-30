@@ -31,7 +31,7 @@ test("one request goes out exactly as agreed, and the envelope comes back", asyn
   assert.ok(instructions.length > 0 && !instructions.includes(TEXT));
   assert.deepEqual(Object.keys(text), ["format"]);
   const { schema, ...format } = text.format;
-  assert.deepEqual(format, { type: "json_schema", name: "copilot_envelope_v1", strict: true });
+  assert.deepEqual(format, { type: "json_schema", name: "copilot_quotes_v2", strict: true });
   const nullable = (values) => ({ type: ["string", "null"], enum: [...values, null] });
   const fieldsOfForm = ["angle_of_attack", "freestream_velocity", "density", "kinematic_viscosity", "chord", "span", "mesh"];
   const closed = (properties) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
@@ -39,11 +39,11 @@ test("one request goes out exactly as agreed, and the envelope comes back", asyn
     ...closed({
       version: { type: "integer", enum: [1] },
       intent: { type: "string", enum: ["suggest", "clarify", "refuse", "explain"] },
-      slots: closed(Object.fromEntries(fieldsOfForm.map((name) => [name, { anyOf: [{ $ref: "#/$defs/span" }, { type: "null" }] }]))),
+      slots: closed(Object.fromEntries(fieldsOfForm.map((name) => [name, { anyOf: [{ $ref: "#/$defs/fragment" }, { type: "null" }] }]))),
       field: nullable(fieldsOfForm),
       reason: nullable(["missing", "unit", "ambiguous", "unsupported", "unsafe"]),
       topic: nullable(["template", "run", "assessment", "evidence", "comparison"]),
     }),
-    $defs: { span: closed({ start: { type: "integer" }, end: { type: "integer" } }) },
+    $defs: { fragment: closed({ quote: { type: "string" } }) },
   });
 });

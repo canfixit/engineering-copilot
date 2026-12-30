@@ -16,6 +16,12 @@ export const envelope = (of = {}) => ({
 });
 export const slots = (of = {}) => ({ ...SLOTS, ...of });
 
+// Synthetic provider extraction, derived from the expected internal answer.
+export function wire(value = envelope(), text = TEXT) {
+  return { ...value, slots: Object.fromEntries(Object.entries(value.slots).map(([name, span]) =>
+    [name, span && { quote: text.slice(span.start, span.end) }])) };
+}
+
 /** A completed response in the shape of the API reference, with the fields that echo the request. */
 export const completed = (text, of = {}) => ({
   id: "resp_test", object: "response", created_at: 1, status: "completed", error: null, incomplete_details: null,
@@ -29,7 +35,7 @@ export const reply = (body, status = 200, headers = { "content-type": "applicati
 });
 
 /** `answer` is a reply, or a function of the request and the signal. */
-export async function start(t, answer = reply(completed(JSON.stringify(envelope()))), options = {}) {
+export async function start(t, answer = reply(completed(JSON.stringify(wire()))), options = {}) {
   const sent = [], logs = [];
   const transport = async (request, signal) => {
     sent.push(request);

@@ -5,6 +5,7 @@ FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05
 WORKDIR /app
 COPY package.json ./
 COPY src ./src
+COPY --from=grammar grammar.ts /frontend/src/copilot/grammar.ts
 USER 10001:10001
 EXPOSE 8090
 # Without the option, a signal would open Node's debugger.

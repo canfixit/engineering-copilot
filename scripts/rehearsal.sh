@@ -40,10 +40,10 @@ rehearsal_renew() {
 provider_log() { rehearsal logs --no-color --no-log-prefix copilot-provider 2>/dev/null || true; }
 connected() { provider_log | grep -c '"event":"connection"' || true; }
 
-# rehearsal_hashes: the reviewed hashes of docs/copilot-smoke-test.md, as they were when Codex reviewed them.
+# rehearsal_hashes: M16.6 candidate hashes, independent of the sender plan.
 rehearsal_hashes() {
     local found
-    found=$(git -C "$root" show 736a3819c12fea995c580fced2bac001694f9635:docs/copilot-smoke-test.md | grep -oE '`[0-9a-f]{64}`' | tr -d '`')
+    found=$(grep -oE '[0-9a-f]{64}' "$root/gateway/tests/requests-m166.json")
     [[ $(wc -l <<< "$found") == 3 ]] || die 'The reviewed hashes were not found'
     echo "$found"
 }

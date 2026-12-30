@@ -49,13 +49,13 @@ test("an event counts only as the very next one of the same approval", () => {
   assert.deepEqual(readdirSync(at).sort(), ["0-approved", "1-reserved", "2-answered"]);
 });
 
-test("only the approval and the state are kept, for the owner alone", () => {
+test("only the plan digest, approval and state are kept, for the owner alone", () => {
   const { at, approval } = provisioned();
   assert.match(approval, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
   reserve(at, 1);
   finish(at, 1, approval);
   assert.deepEqual(Object.fromEntries(readdirSync(at).sort().map((name) => [name, readFileSync(join(at, name), "utf8")])), {
-    "0-approved": `{"approval":"${approval}","state":"approved"}`,
+    "0-approved": `{"approval":"${approval}","state":"approved","plan":"705a788c36bc3130ef087415a58ec12f7290a5c3c2084e3530cebe0e804a03b8"}`,
     "1-reserved": `{"approval":"${approval}","state":"reserved","step":1}`,
     "2-answered": `{"approval":"${approval}","state":"answered","step":1}`,
     "3-acknowledged": `{"approval":"${approval}","state":"acknowledged","step":1}`,
@@ -114,4 +114,14 @@ test("of many processes at the same moment, one gets the step", async () => {
   await Promise.all(ended);
   const results = said.map((text) => text().replace("ready", "").trim());
   assert.deepEqual([results.filter((r) => r === "got it").length, results.filter((r) => r === "stopped").length], [1, 11]);
+});
+
+test("an unused historical approval cannot authorise a new plan", () => {
+  const { at, approval } = provisioned();
+  const path = join(at, "0-approved");
+  const old = JSON.stringify({ approval, state: "approved" });
+  writeFileSync(path, old);
+  assert.equal(why(() => next(at)), "stopped");
+  assert.equal(why(() => reserve(at, 1)), "stopped");
+  assert.equal(readFileSync(path, "utf8"), old);
 });

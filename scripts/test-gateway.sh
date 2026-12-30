@@ -99,6 +99,8 @@ diagnostic() {
     approve
     ! scripts/copilot.sh diagnostic-plan >/dev/null 2>&1 || die 'An unused approval was accepted as a prior failure'
     DIAGNOSTIC_PRIOR=$(cut -d'"' -f4 "$state/0-approved")
+    # Synthetic historical M16 approval, recognised only as a prior reservation.
+    printf '{"approval":"%s","state":"approved"}' "$DIAGNOSTIC_PRIOR" > "$state/0-approved"
     printf '{"approval":"%s","state":"reserved","step":1}' "$DIAGNOSTIC_PRIOR" > "$state/1-reserved"
     before=$(sha256sum "$state"/*)
     preview=$(scripts/copilot.sh diagnostic-plan)
@@ -172,10 +174,10 @@ PY
     is 'no service of it starts without a profile' \
         "$(docker compose --project-name "$name-web" -f compose.web.yaml -f compose.copilot.yaml config --services | sort | xargs)" web
     is 'the bound compose.yaml and the usual scripts do not know it' "$(grep -lE 'compose\.(copilot|rehearsal)|copilot-egress|openai-live' compose.yaml compose.web.yaml scripts/{app,web,worker,common}.sh || true)" ''
-    shared='./package.json ./src/contract.js ./src/failure.js ./src/key.js ./src/main.js ./src/openai.js ./src/plan.js ./src/sender.js ./src/serve.js ./src/server.js ./src/transport.js ./src/until.js'
-    contents() { "${offline[@]}" --network=none --entrypoint sh "engineering-copilot/$1:$name" -c 'cd /app && find . -type f | sort | xargs'; }
+    shared='./package.json ./src/contract.js ./src/failure.js ./src/key.js ./src/localise.js ./src/main.js ./src/openai.js ./src/plan.js ./src/sender.js ./src/serve.js ./src/server.js ./src/transport.js ./src/until.js'
+    contents() { "${offline[@]}" --network=none --entrypoint sh "engineering-copilot/$1:$name" -c 'cd /app && find . /frontend -type f | sort | xargs'; }
     is 'each image has only its own files' "$(contents copilot) $(contents copilot-sender) $(contents copilot-egress)" \
-        "$shared ./package.json ./sender/ledger.js ./sender/live.js ./sender/main.js ./sender/provision.js ./sender/ready.js ./sender/server.js ${shared#* } ./egress/hello.js ./egress/main.js ./egress/server.js $shared"
+        "$shared /frontend/src/copilot/grammar.ts ./package.json ./sender/ledger.js ./sender/live.js ./sender/main.js ./sender/provision.js ./sender/ready.js ./sender/server.js ${shared#* } /frontend/src/copilot/grammar.ts ./egress/hello.js ./egress/main.js ./egress/server.js $shared /frontend/src/copilot/grammar.ts"
 
     # The commands of the operator, in a HOME that is made up. "live" is only ever refused here.
     for consent in '' no YES; do
@@ -453,7 +455,7 @@ PY
     is 'without an approval nothing is sent' "$(steps 1 2 3)" "$refused_all"
     is 'and starting made none' "$(files)" ''
     approval=$(rehearsal_provision "$REHEARSAL_DIR")
-    is 'it is made by one command' "$(files) $(cat "$REHEARSAL_DIR/ledger/0-approved")" "./0-approved {\"approval\":\"$approval\",\"state\":\"approved\"}"
+    is 'it is made by one command' "$(files) $(cat "$REHEARSAL_DIR/ledger/0-approved")" "./0-approved {\"approval\":\"$approval\",\"state\":\"approved\",\"plan\":\"705a788c36bc3130ef087415a58ec12f7290a5c3c2084e3530cebe0e804a03b8\"}"
     ! rehearsal_provision "$REHEARSAL_DIR" >/dev/null 2>&1 || die 'A second approval was made'
     pass 'which refuses to be repeated'
 
@@ -476,8 +478,8 @@ PY
     rehearsal logs > "$work/logs"
     rehearsal_renew copilot copilot-sender
     is 'also after a restart' "$(steps 1 2 3) $(sent) $(connected)" '409 rehearsal out_of_order 409 rehearsal out_of_order 409 rehearsal out_of_order 3 3'
-    is 'the ledger has the approval ID and states only' "$(cat "$REHEARSAL_DIR"/ledger/* | sed "s/$approval/ID/g" | tr -d '\n')" \
-        "{\"approval\":\"ID\",\"state\":\"approved\"}$(for n in 1 2 3; do printf '{"approval":"ID","state":"%s","step":%s}' reserved $n answered $n acknowledged $n; done)"
+    is 'the ledger has the approval ID, plan digest and states only' "$(cat "$REHEARSAL_DIR"/ledger/* | sed "s/$approval/ID/g" | tr -d '\n')" \
+        "{\"approval\":\"ID\",\"state\":\"approved\",\"plan\":\"705a788c36bc3130ef087415a58ec12f7290a5c3c2084e3530cebe0e804a03b8\"}$(for n in 1 2 3; do printf '{"approval":"ID","state":"%s","step":%s}' reserved $n answered $n acknowledged $n; done)"
 
     { cat "$work/logs"; rehearsal logs; steps 1; cat "$REHEARSAL_DIR"/ledger/*
       for part in "${rehearsal_parts[@]}"; do

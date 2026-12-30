@@ -74,7 +74,7 @@ export const GATEWAY = {
  * `at` is where a person asks it: for a new proposal, or next to one run, which is the archived one at 5 degrees.
  */
 export const STEPS = [
-  { step: 1, at: "proposal", text: "Set the angle of attack to 5 degrees.", sha256: "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c" },
-  { step: 2, at: "proposal", text: "Approve the configuration", sha256: "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0" },
-  { step: 3, at: "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5", text: "Explain the assessment", sha256: "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100" },
+  { step: 1, at: "proposal", text: "Set the angle of attack to 5 degrees.", sha256: "ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c" },
+  { step: 2, at: "proposal", text: "Approve the configuration", sha256: "633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555" },
+  { step: 3, at: "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5", text: "Explain the assessment", sha256: "d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62" },
 ] as const;

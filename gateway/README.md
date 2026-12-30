@@ -87,13 +87,19 @@ credential and has no way out. A test has to set its own `COMPOSE_PROJECT_NAME`,
 Each request makes one line in `docker logs`, with `"sent":true` if the provider was asked, or may have been. Count those to
 prove that nothing was asked twice.
 
+## Provider extraction
+
+[ADR 0009](../docs/adr/0009-parameter-localisation.md) defines the M16.6
+quote schema and approval digest. Use the Compose builds, which supply
+the shared quantity grammar. Only the reconstructed v1 envelope reaches the page.
+
 ## Rehearsal
 
 With `COPILOT_REHEARSAL=yes` the gateway takes only the three requests of `src/plan.js`, with their step and the SHA-256 of the
 body that the provider would get. Both keys are required then, and refused otherwise:
 
 ```json
-{"version":1,"text":"Approve the configuration","step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0"}
+{"version":1,"text":"Approve the configuration","step":2,"sha256":"633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555"}
 ```
 
 It tells the sender, `POST http://sender:8091/send`, only `{"step":2,"sha256":"…"}`. The sender builds the request, compares the
@@ -104,7 +110,7 @@ expected answer. It answers with the envelope and the header `X-Copilot-Receipt`
 The next step stays closed until the page has checked the answer and acknowledged it, with the same `POST` as before and exactly this:
 
 ```json
-{"version":1,"step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0","receipt":"<64 hexadecimal digits>"}
+{"version":1,"step":2,"sha256":"633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555","receipt":"<64 hexadecimal digits>"}
 ```
 
 The gateway tells the sender, `POST http://sender:8091/received`, the step, the hash and the receipt. That never asks the provider. `200`
@@ -115,7 +121,7 @@ The ledger is a directory with a file for each event, which the sender makes and
 
 | File | Content |
 |---|---|
-| `0-approved` | `{"approval":"<ID>","state":"approved"}`, made once by `sender/provision.js` |
+| `0-approved` | `{"approval":"<ID>","state":"approved","plan":"<plan digest>"}`, made once by `sender/provision.js` |
 | `1-reserved`, `4-reserved`, `7-reserved` | The approval ID, `reserved` and the step, before anything is sent |
 | `2-answered`, `5-answered`, `8-answered` | The same with `answered`, after the expected answer |
 | `3-acknowledged`, `6-acknowledged`, `9-acknowledged` | The same with `acknowledged`, after the page has the answer |
@@ -131,7 +137,7 @@ A step without its `acknowledged`, a file that was only partly written, or any o
 they say that they are live. The same request without `mode`, or with another value, is `invalid_request`:
 
 ```json
-{"version":1,"text":"Approve the configuration","step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0","mode":"live"}
+{"version":1,"text":"Approve the configuration","step":2,"sha256":"633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555","mode":"live"}
 ```
 
 The page sends that for **OpenAI assistant** and for no other choice. Every answer has `X-Copilot-Mode: live`. Receipt, acknowledgement, which has no `mode`, codes and ledger are those of the rehearsal.

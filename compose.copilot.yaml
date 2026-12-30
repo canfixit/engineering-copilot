@@ -26,7 +26,7 @@ services:
     <<: *part
     profiles: [live]
     image: engineering-copilot/copilot:${COPILOT_IMAGE_TAG:-dev}
-    build: {context: ./gateway, target: runtime}
+    build: {context: ./gateway, additional_contexts: {grammar: ./frontend/src/copilot}, target: runtime}
     environment: &off {COPILOT_LIVE: "${COPILOT_LIVE:-no}"}
     networks: [copilot, sender]
     healthcheck: &listens
@@ -44,7 +44,7 @@ services:
     <<: *part
     profiles: [live]
     image: engineering-copilot/copilot-sender:${COPILOT_IMAGE_TAG:-dev}
-    build: {context: ./gateway, target: sender}
+    build: {context: ./gateway, additional_contexts: {grammar: ./frontend/src/copilot}, target: sender}
     entrypoint: [node, --disable-sigusr1, sender/live.js]
     user: ${COPILOT_USER:?Use scripts/copilot.sh}
     environment: *off
@@ -66,7 +66,7 @@ services:
     <<: *part
     profiles: [live]
     image: engineering-copilot/copilot-egress:${COPILOT_IMAGE_TAG:-dev}
-    build: {context: ./gateway, target: egress}
+    build: {context: ./gateway, additional_contexts: {grammar: ./frontend/src/copilot}, target: egress}
     environment: *off
     dns: []  # The only one that looks up a name of the outside.
     networks:
@@ -82,7 +82,7 @@ services:
     <<: *part
     profiles: [fake]
     image: engineering-copilot/copilot-fake:${COPILOT_IMAGE_TAG:-dev}
-    build: {context: ./gateway, target: fake}
+    build: {context: ./gateway, additional_contexts: {grammar: ./frontend/src/copilot}, target: fake}
     networks:
       copilot: {aliases: [copilot]}
     healthcheck: *listens

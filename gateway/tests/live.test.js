@@ -10,10 +10,10 @@ import test from "node:test";
 import { provision } from "../sender/ledger.js";
 import { createSender } from "../sender/server.js";
 import { askSender, tellSender } from "../src/sender.js";
-import { code, completed, envelope, KEY, reply, slots, start } from "./support.js";
+import { code, completed, wire, envelope, KEY, reply, slots, start } from "./support.js";
 
 const FRONTEND = process.env.FRONTEND ?? "/frontend";
-const { requests: APPROVED } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests: APPROVED } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 const ANSWERS = [envelope(), envelope({ intent: "refuse", slots: slots(), reason: "unsafe" }), envelope({ intent: "explain", slots: slots(), topic: "assessment" })];
 const rehearsed = (step) => ({ version: 1, text: APPROVED[step - 1].text, step, sha256: APPROVED[step - 1].sha256 });
 const live = (step) => ({ ...rehearsed(step), mode: "live" });
@@ -25,7 +25,7 @@ async function rig(t, mode = "live", heard = () => {}) {
     heard({ body });
     const { input } = JSON.parse(body);
     asked.push(input);
-    return reply(completed(JSON.stringify(ANSWERS[APPROVED.findIndex(({ text }) => text === input)])));
+    return reply(completed(JSON.stringify(wire(ANSWERS[APPROVED.findIndex(({ text }) => text === input)]))));
   };
   const sender = createSender({ directory, key: KEY, transport, log: () => {} });
   await new Promise((resolve) => { sender.listen(0, "127.0.0.1", resolve); });

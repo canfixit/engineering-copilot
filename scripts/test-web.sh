@@ -137,7 +137,7 @@ writes=(
 
 # The one request of docs/adr/0005-responses-gateway.md. It goes to the gateway, with every rule of a write.
 ask=/copilot/v1/interpret
-receipt='{"version":1,"step":1,"sha256":"ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c","receipt":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}'
+receipt='{"version":1,"step":1,"sha256":"ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c","receipt":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}'
 
 check_proxy() { # check_proxy NAME ADDRESS
     proxy=$1 address=$2 sent=0

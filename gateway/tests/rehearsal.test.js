@@ -9,7 +9,7 @@ import { askSender, tellSender } from "../src/sender.js";
 import { code, envelope, start } from "./support.js";
 
 const FRONTEND = process.env.FRONTEND ?? "/frontend";
-const { requests: APPROVED } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests: APPROVED } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 const of = (step, more = {}) => JSON.stringify({ version: 1, text: APPROVED[step - 1].text, step, sha256: APPROVED[step - 1].sha256, ...more });
 
 const RECEIPT = "0123456789abcdef".repeat(4);

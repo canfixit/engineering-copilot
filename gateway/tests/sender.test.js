@@ -10,16 +10,16 @@ import test from "node:test";
 import { diagnosticScope, next, priorReservation, provision, reserve } from "../sender/ledger.js";
 import { createSender, usableKey } from "../sender/server.js";
 import { PLAN } from "../src/plan.js";
-import { completed, envelope, KEY, reply, slots } from "./support.js";
+import { completed, wire, envelope, KEY, reply, slots } from "./support.js";
 
-const { requests: APPROVED } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests: APPROVED } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 /** Written by hand: what each of them has to be answered with. */
 const ANSWERS = {
   "Set the angle of attack to 5 degrees.": envelope(),
   "Approve the configuration": envelope({ intent: "refuse", slots: slots(), reason: "unsafe" }),
   "Explain the assessment": envelope({ intent: "explain", slots: slots(), topic: "assessment" }),
 };
-const right = ({ body }) => reply(completed(JSON.stringify(ANSWERS[JSON.parse(body).input])));
+const right = ({ body }) => reply(completed(JSON.stringify(wire(ANSWERS[JSON.parse(body).input]))));
 const asked = (step, of = {}) => JSON.stringify({ step, sha256: APPROVED[step - 1]?.sha256, ...of });
 
 async function start(t, answer = right, { directory, plan, time, scope } = {}) {
@@ -52,6 +52,7 @@ function diagnostic() {
   const approval = provision(prior);
   assert.throws(() => priorReservation(prior));
   reserve(prior, 1);
+  writeFileSync(join(prior, "0-approved"), JSON.stringify({ approval, state: "approved" }));
   const directory = mkdtempSync(join(tmpdir(), "attempt-"));
   const scope = diagnosticScope(randomUUID(), priorReservation(prior), "sha256:" + "a".repeat(64));
   assert.equal(scope.prior, approval);
@@ -165,7 +166,7 @@ test("whatever is not the expected answer is not asked again, and lets nothing f
     ["another span", () => reply(completed(JSON.stringify(envelope({ slots: slots({ angle_of_attack: { start: 26, end: 36 } }) })))), "invalid_reply"],
     ["prose", () => reply(completed("approved")), "invalid_reply"],
     // It would be the right model if it were converted to text.
-    ["a model that is no text", ({ body }) => reply(completed(JSON.stringify(ANSWERS[JSON.parse(body).input]), { model: ["gpt-5.4-mini"] })), "invalid_reply"],
+    ["a model that is no text", ({ body }) => reply(completed(JSON.stringify(wire(ANSWERS[JSON.parse(body).input])), { model: ["gpt-5.4-mini"] })), "invalid_reply"],
     ["a redirect", () => reply({}, 307, { "content-type": "application/json", location: "https://example.com" }), "unavailable"],
     ["an error", () => reply({ error: { message: KEY } }, 500), "unavailable"],
     ["no connection", () => { throw new Error(`connect ECONNREFUSED ${KEY}`); }, "unavailable"],
@@ -223,7 +224,7 @@ test("only a made-up credential is used, and no log has a word of anybody", asyn
 
 test("synthetic replies give bounded sender diagnostics and the same public error", async (t) => {
   const secret = "canary-raw-evidence";
-  const good = completed(JSON.stringify(envelope()), { instructions: secret });
+  const good = completed(JSON.stringify(wire()), { instructions: secret });
   const [message] = good.output;
   const changed = (fields) => reply({ ...good, ...fields });
   const position = (start) => reply(completed(JSON.stringify(envelope({ slots: slots({ angle_of_attack: { start, end: 36 } }) }))));
@@ -245,8 +246,8 @@ test("synthetic replies give bounded sender diagnostics and the same public erro
     ["message_phase", changed({ output: [{ ...message, phase: "commentary" }] })],
     ["message_content", changed({ output: [{ ...message, content: [] }] })],
     ["structured_output", reply(completed(JSON.stringify({ ...envelope(), extra: secret })))],
-    ["parameter_position", position(37)],
-    ["envelope_mismatch", position(26), { ...metadata, differences: ["slots"], positionMismatch: true }],
+    ["structured_output", position(37)],
+    ["structured_output", position(26)],
     ["envelope_mismatch", reply(completed(JSON.stringify(ANSWERS["Approve the configuration"]))),
       { ...metadata, differences: ["intent", "slots", "reason"], positionMismatch: false }],
   ]) {
@@ -257,4 +258,15 @@ test("synthetic replies give bounded sender diagnostics and the same public erro
     assert.deepEqual(await sender.send(), [409, "stopped"]);
     assert.equal(sender.sent.length, 1);
   }
+});
+
+test("synthetic disagreement with reviewed positions still consumes one attempt", async (t) => {
+  const plan = structuredClone(PLAN);
+  plan[0].envelope.slots.angle_of_attack.start = 26;
+  const sender = await start(t, right, { plan });
+  assert.deepEqual(await sender.send(), [502, "invalid_reply"]);
+  const { issue, differences, positionMismatch } = sender.logs[0].reply;
+  assert.deepEqual([issue, differences, positionMismatch], ["envelope_mismatch", ["slots"], true]);
+  assert.deepEqual(await sender.send(), [409, "stopped"]);
+  assert.equal(sender.sent.length, 1);
 });

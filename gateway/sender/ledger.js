@@ -3,12 +3,13 @@
 // once and never changed. The files have to be exactly the beginning of EVENTS. Anything else, or a step that was
 // not acknowledged, stops everything for good. Only one process at a time reads the ledger to add to it, so none
 // can act on an event of another one that is not certainly on the disk yet.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants, fstatSync, fsyncSync, ftruncateSync, openSync, readdirSync, readFileSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { PLAN } from "../src/plan.js";
 import { Failure } from "../src/failure.js";
 
+const plan = createHash("sha256").update(PLAN.map(({ sha256 }) => sha256).join("")).digest("hex");
 const EVENTS = [{ state: "approved" }, ...PLAN.flatMap(({ step }) => ["reserved", "answered", "acknowledged"].map((state) => ({ state, step })))];
 /** Is there while a process changes the ledger. For every other one it is an unknown file. */
 const CHANGING = "changing";
@@ -28,7 +29,7 @@ const syncNames = (directory) => using(openSync(directory, O_RDONLY | O_DIRECTOR
 
 /** Makes the file of an event, which must not exist. All of it is on the disk before this returns. */
 function eventBytes(index, approval, scope) {
-  return Buffer.from(JSON.stringify({ approval, ...EVENTS[index], ...(index === 0 && scope && { diagnostic: scope }) }));
+  return Buffer.from(JSON.stringify({ approval, ...EVENTS[index], ...(index === 0 && (scope ? { diagnostic: scope } : { plan })) }));
 }
 
 function add(directory, index, approval, scope) {
@@ -82,13 +83,14 @@ function change(directory, decide) {
 }
 
 /** The approval and how many events there are. `own` is for the process that is changing it. */
-function read(directory, own = false, scope) {
+function read(directory, own = false, scope, historical = false) {
   try {
     const names = readdirSync(directory).filter((name) => !own || name !== CHANGING).sort();
     const approval = ID.exec(textOf(directory, nameOf(0)))[1];
     if (scope && (approval !== scope.id || names.length > 4)) throw new Failure("stopped");
     const known = names.length <= EVENTS.length && names.every((name, i) =>
-      name === nameOf(i) && textOf(directory, name) === eventBytes(i, approval, scope).toString());
+      name === nameOf(i) && textOf(directory, name) === (historical && i === 0
+        ? JSON.stringify({ approval, state: "approved" }) : eventBytes(i, approval, scope).toString()));
     if (known) return { approval, count: names.length };
   } catch { /* Missing or unreadable is the same as wrong. */ }
   throw new Failure("stopped");
@@ -106,7 +108,7 @@ export const next = (directory, scope) => between(directory, false, scope).step;
 
 /** Only the original, incomplete first request can be referenced. Never write to it. */
 export function priorReservation(directory) {
-  const { approval, count } = read(directory);
+  const { approval, count } = read(directory, false, undefined, true);
   if (count !== 2) throw new Failure("stopped");
   return approval;
 }

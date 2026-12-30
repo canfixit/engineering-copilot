@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import http from "node:http";
 
-const { requests } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 const MODE = process.env.MODE ?? "rehearsal";
 const bodyOf = (step, more, live = MODE === "live") =>
   JSON.stringify({ version: 1, text: requests[step - 1].text, step, sha256: requests[step - 1].sha256, ...(live && { mode: "live" }), ...more });

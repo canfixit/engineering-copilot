@@ -25,7 +25,7 @@ services:
   copilot:
     <<: *part
     image: engineering-copilot/copilot:${COPILOT_IMAGE_TAG:?Use a test script}
-    build: {context: ./gateway, target: runtime}
+    build: {context: ./gateway, additional_contexts: {grammar: ./frontend/src/copilot}, target: runtime}
     environment: {COPILOT_REHEARSAL: "yes"}
     networks: [copilot, sender]
     healthcheck: &listens
@@ -40,7 +40,7 @@ services:
   copilot-sender:
     <<: *part
     image: engineering-copilot/copilot-sender:${COPILOT_IMAGE_TAG}
-    build: {context: ./gateway, target: sender}
+    build: {context: ./gateway, additional_contexts: {grammar: ./frontend/src/copilot}, target: sender}
     volumes:
       - {type: bind, source: "${REHEARSAL_DIR:?Use a test script}/credential", target: /run/rehearsal/credential, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: "${REHEARSAL_DIR}/provider.txt", target: /run/rehearsal/provider.txt, read_only: true, bind: {create_host_path: false}}
@@ -57,7 +57,7 @@ services:
   copilot-provider:
     <<: *part
     image: engineering-copilot/copilot-provider:${COPILOT_IMAGE_TAG}
-    build: {context: ./gateway, target: provider}
+    build: {context: ./gateway, additional_contexts: {grammar: ./frontend/src/copilot}, target: provider}
     environment: {FAULT: "${REHEARSAL_FAULT:-none}"}
     volumes:
       - {type: bind, source: "${REHEARSAL_DIR}/credential", target: /run/rehearsal/credential, read_only: true, bind: {create_host_path: false}}

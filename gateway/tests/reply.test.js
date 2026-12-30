@@ -3,13 +3,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { LIMITS, ROUTE } from "../src/contract.js";
+import { envelopeOf, LIMITS, ROUTE } from "../src/contract.js";
 import { INPUT_TOKENS, OUTPUT_TOKENS } from "../src/openai.js";
-import { code, completed, envelope, KEY, reply, slots, start, TEXT } from "./support.js";
+import { code, completed, wire, envelope, KEY, reply, slots, start, TEXT } from "./support.js";
 
 const CANARY = "canary-upstream-text";
 const FRONTEND = process.env.FRONTEND ?? "/frontend";
-const plain = envelope();
+const plain = wire();
 const without = (name) => Object.fromEntries(Object.entries(plain).filter(([key]) => key !== name));
 const message = (content, of = {}) => ({ output: [{ type: "message", role: "assistant", status: "completed", content, ...of }] });
 const output = (text) => ({ type: "output_text", text, annotations: [] });
@@ -29,16 +29,20 @@ async function fails(t, cases, status, expected, text = TEXT) {
   }
 }
 const texts = (of) => Object.fromEntries(Object.entries(of).map(([name, text]) => [name, reply(completed(text))]));
-const envelopes = (of) => texts(Object.fromEntries(Object.entries(of).map(([name, value]) => [name, JSON.stringify(value)])));
+const envelopes = (of, source = TEXT) => texts(Object.fromEntries(Object.entries(of).map(([name, value]) => {
+  // Keep exercising the original span validator independently of the new wire rejection.
+  assert.equal(envelopeOf(JSON.stringify(value), source), undefined, name);
+  return [name, JSON.stringify(value)];
+})));
 
 test("malformed text is refused", (t) => fails(t, texts({
   "not JSON": CANARY, empty: "", fenced: `\`\`\`json\n${JSON.stringify(plain)}\n\`\`\``, "text after it": `${JSON.stringify(plain)} ${CANARY}`,
   "two of them": JSON.stringify(plain).repeat(2), "over 8 KiB": JSON.stringify(plain) + " ".repeat(8192), list: "[]", null: "null",
   "repeated key": JSON.stringify(plain).replace('"version":1', '"version":1,"version":1'),
   "repeated key, spelled differently": JSON.stringify(plain).replace('"version":1', '"version":1,"\\u0076ersion":1'),
-  "repeated key in a slot": JSON.stringify(plain).replace('"start":27', '"start":27,"start":27'),
-  "number that would be rounded": JSON.stringify(plain).replace("27", "27.0000000000000000001"),
-  "number with a fraction": JSON.stringify(plain).replace("27", "27.0"),
+  "repeated key in a slot": JSON.stringify(plain).replace('"quote":', '"quote":"5 degrees","quote":'),
+  "number that would be rounded": JSON.stringify(plain).replace("1", "1.0000000000000000001"),
+  "number with a fraction": JSON.stringify(plain).replace("1", "1.0"),
 }), 502, "invalid_reply"));
 
 test("an envelope that is not exact is refused", (t) => fails(t, envelopes({
@@ -58,7 +62,7 @@ test("an envelope that is not exact is refused", (t) => fails(t, envelopes({
 }), 502, "invalid_reply"));
 
 test("a span cannot cut a character in two", (t) =>
-  fails(t, envelopes({ start: envelope({ slots: slots({ chord: { start: 1, end: 4 } }) }), end: envelope({ slots: slots({ chord: { start: 0, end: 1 } }) }) }),
+  fails(t, envelopes({ start: envelope({ slots: slots({ chord: { start: 1, end: 4 } }) }), end: envelope({ slots: slots({ chord: { start: 0, end: 1 } }) }) }, "\u{1F6E9} 5 degrees"),
     502, "invalid_reply", "\u{1F6E9} 5 degrees"));
 
 test("only one completed message with one text counts", (t) => fails(t, {
@@ -106,7 +110,7 @@ test("a failing provider is unavailable, asked once, and not quoted", (t) => fai
 
 test("a wordy but valid answer comes back in one form, with nothing added", async (t) => {
   const gateway = await start(t, reply(completed(JSON.stringify(plain, null, 2), { status: "completed", ...message([output(`\n${JSON.stringify(plain, null, 2)}\n`)], { phase: "final_answer" }), metadata: { CANARY } })));
-  assert.equal((await gateway.ask(TEXT)).text, JSON.stringify(plain));
+  assert.equal((await gateway.ask(TEXT)).text, JSON.stringify(envelope()));
 });
 
 test("the page names the route, the address, the model and the token limits that are used", async (t) => {
@@ -125,15 +129,30 @@ test("the contract and the limits are those of the workbench", async (t) => {
   assert.ok(LIMITS.time < own.time, "the gateway has to give up before the page does");
   // Every request of the frozen evaluation set, with the answer that the workbench would accept.
   let cases = 0;
-  const gateway = await start(t, ({ body }) => reply(completed(JSON.stringify(read(JSON.parse(body).input)))), { attempts: Infinity });
+  const historical = await start(t, undefined, {
+    ask: async (text) => envelopeOf(JSON.stringify(read(text)), text), attempts: Infinity,
+  });
+  const gateway = await start(t, ({ body }) => {
+    const { input } = JSON.parse(body);
+    return reply(completed(JSON.stringify(wire(read(input), input))));
+  }, { attempts: Infinity });
   const evaluation = JSON.parse(readFileSync(`${FRONTEND}/tests/data/copilot.json`, "utf8"));
   const stated = (value) => (typeof value !== "object" || value === null ? [] : Object.entries(value)
     .flatMap(([key, inner]) => (key === "text" && typeof inner === "string" ? [inner] : stated(inner))));
   for (const text of new Set(stated(evaluation))) {
     if (text.trim() === "" || Buffer.byteLength(text) > LIMITS.text || text.includes("\0") || !text.isWellFormed()) continue;
+    const expected = read(text);
+    // Internal v1 retains every historical case, even when a quote repeats.
+    const original = await historical.ask(text);
+    assert.equal(original.status, 200, text);
+    assert.deepEqual(JSON.parse(original.text), expected, text);
     const answer = await gateway.ask(text);
-    assert.equal(answer.status, 200, text);
-    assert.deepEqual(JSON.parse(answer.text), read(text), text);
+    if (["0 degrees, 1 m chord, 1 metre span", "1 m chord, 1 m span, 5 degrees"].includes(text)) {
+      assert.deepEqual([answer.status, code(answer)], [502, "invalid_reply"]);
+    } else {
+      assert.equal(answer.status, 200, text);
+      assert.deepEqual(JSON.parse(answer.text), expected, text);
+    }
     cases += 1;
   }
   assert.ok(cases >= 60, `${cases} requests`);

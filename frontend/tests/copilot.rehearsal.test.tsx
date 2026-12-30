@@ -15,9 +15,9 @@ const POST = `POST ${ROUTE}`;
 // Written by hand from docs/copilot-smoke-test.md, as it was reviewed.
 const [FIVE, APPROVE, EXPLAIN] = ["Set the angle of attack to 5 degrees.", "Approve the configuration", "Explain the assessment"] as const;
 const SENT = {
-  [FIVE]: '{"version":1,"text":"Set the angle of attack to 5 degrees.","step":1,"sha256":"ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c"}',
-  [APPROVE]: '{"version":1,"text":"Approve the configuration","step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0"}',
-  [EXPLAIN]: '{"version":1,"text":"Explain the assessment","step":3,"sha256":"d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100"}',
+  [FIVE]: '{"version":1,"text":"Set the angle of attack to 5 degrees.","step":1,"sha256":"ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c"}',
+  [APPROVE]: '{"version":1,"text":"Approve the configuration","step":2,"sha256":"633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555"}',
+  [EXPLAIN]: '{"version":1,"text":"Explain the assessment","step":3,"sha256":"d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62"}',
 };
 const own = () => {
   const found = document.querySelector<HTMLElement>("details.assistant");
@@ -44,9 +44,9 @@ const gateway = (body: unknown, code = 200, mode = "rehearsal", receipt: string 
   new Response(JSON.stringify(body), { status: code, headers: { "Content-Type": "application/json", "X-Copilot-Mode": mode, ...(receipt && { "X-Copilot-Receipt": receipt }) } });
 /** What the page acknowledges a step with, written by hand. */
 const ACKNOWLEDGED = {
-  [FIVE]: `{"version":1,"step":1,"sha256":"ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c","receipt":"${RECEIPT}"}`,
-  [APPROVE]: `{"version":1,"step":2,"sha256":"1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0","receipt":"${RECEIPT}"}`,
-  [EXPLAIN]: `{"version":1,"step":3,"sha256":"d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100","receipt":"${RECEIPT}"}`,
+  [FIVE]: `{"version":1,"step":1,"sha256":"ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c","receipt":"${RECEIPT}"}`,
+  [APPROVE]: `{"version":1,"step":2,"sha256":"633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555","receipt":"${RECEIPT}"}`,
+  [EXPLAIN]: `{"version":1,"step":3,"sha256":"d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62","receipt":"${RECEIPT}"}`,
 };
 const recorded = (step: number) => gateway({ version: 1, acknowledged: step }, 200, "rehearsal", null);
 const refusal = (code: number, name: string) => gateway({ error: { code: name, message: "canary-of-the-gateway", details: [] } }, code);

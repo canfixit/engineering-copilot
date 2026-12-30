@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import net from "node:net";
 
-const { requests: [first, second] } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests: [first, second] } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 const good = { step: 1, sha256: first.sha256 };
 const raw = (line, body = JSON.stringify(good), headers = []) =>
   [line, "Host: sender:8091", "Content-Type: application/json", `Content-Length: ${Buffer.byteLength(body)}`, "Connection: close", ...headers, "", body].join("\r\n");

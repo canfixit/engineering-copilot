@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import http from "node:http";
 
-const { requests: [{ sha256 }] } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests: [{ sha256 }] } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 http.request("http://sender:8091/send", { method: "POST", agent: false, headers: { "Content-Type": "application/json" } }, (response) => {
   let text = "";
   response.setEncoding("utf8").on("data", (data) => { text += data; })

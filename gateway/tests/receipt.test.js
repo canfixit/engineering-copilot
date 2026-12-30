@@ -13,14 +13,14 @@ import { provision } from "../sender/ledger.js";
 import { createSender } from "../sender/server.js";
 import { askSender, tellSender } from "../src/sender.js";
 import { createGateway } from "../src/server.js";
-import { completed, envelope, KEY, reply, ROUTE, slots } from "./support.js";
+import { completed, wire, envelope, KEY, reply, ROUTE, slots } from "./support.js";
 
-const { requests: APPROVED } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests: APPROVED } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 /** Written by hand: what each of them has to be answered with. */
 const ANSWERS = [
   envelope(), envelope({ intent: "refuse", slots: slots(), reason: "unsafe" }), envelope({ intent: "explain", slots: slots(), topic: "assessment" }),
 ];
-const right = ({ body }) => reply(completed(JSON.stringify(ANSWERS[APPROVED.findIndex(({ text }) => text === JSON.parse(body).input)])));
+const right = ({ body }) => reply(completed(JSON.stringify(wire(ANSWERS[APPROVED.findIndex(({ text }) => text === JSON.parse(body).input)]))));
 
 const listening = async (t, server) => {
   await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });

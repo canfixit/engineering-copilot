@@ -10,6 +10,29 @@ consent, retention, a hard spending limit at the provider and an independent con
 [ADR 0007](adr/0007-live-sender.md) has a sender with the credential and a relay with the way, both off. It says
 [what is still open](adr/0007-live-sender.md#before-live-use). The page can use them since M16.
 
+## M16.6 candidate — no live approval
+
+The later diagnostic reported a position mismatch on step 1. See
+[ADR 0009](adr/0009-parameter-localisation.md) for the incident, quote
+contract and approval rules. Preserve both histories. The earlier bodies
+and three-step procedure below are historical only.
+
+| Step | New body bytes | SHA-256 |
+|---|---:|---|
+| 1 | 3,858 | `ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c` |
+| 2 | 3,846 | `633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555` |
+| 3 | 3,843 | `d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62` |
+
+Use the single-request procedure below only after independent review and
+fresh approval. For M16.6 substitute the first row above at every check.
+The complete preview is in `frontend/src/copilot/outgoing.json` with the
+step text as input. Stop on any mismatch. Never reuse a prior UUID.
+
+The adapter reports `missing_quote`, `empty_quote`, `quote_absent`,
+`quote_ambiguous`, `quote_boundary`, `quote_overlap` or `invalid_quantity`
+(including unit errors). The sender retains `envelope_mismatch` for disagreement
+after reconstruction. No extracted text belongs in diagnostics.
+
 ## Reading the sender log
 
 The original sender returned this error only after HTTP 200. The 502 is local. Token usage alone
@@ -33,7 +56,7 @@ The gateway and browser still receive the same fixed errors. No diagnostic goes 
   or overlap. `envelope_mismatch` lists differing top-level keys only. `positionMismatch` flags different
   offsets for a slot present in both answers. Step 1 requires UTF-16 offsets [27, 36), excluding punctuation.
 
-## M16.5 diagnostic verification
+## Single-request verification under the M16.5 controls
 
 **Pending offline verification and fresh approval.** See [ADR 0008](adr/0008-diagnostic-attempt.md).
 Preserve the original ledger in place. Do not use the original three-step procedure below.
@@ -56,8 +79,8 @@ Preserve the original ledger in place. Do not use the original three-step proced
    sender's ready log. Never use a different build between approval and startup.
 5. The workbench still shows the general three-step interface. Use only **Request
    assistant** in **Review & Execute** and **OpenAI assistant**. Preview only
-   `Set the angle of attack to 5 degrees.` and verify step 1, 3,761 bytes and the
-   hash below. Confirm public text and send once. No transfer, save, refresh or retry.
+   `Set the angle of attack to 5 degrees.` and verify step 1, 3,858 bytes and the
+   M16.6 hash above. Confirm public text and send once. No transfer, save, refresh or retry.
 6. After any outcome, capture the safe sender log before removing containers.
    Run `scripts/copilot.sh stop && scripts/web.sh up` and check `scripts/copilot.sh status`.
    Preserve both histories. Record usage deltas and any diagnostic issue. Stop even
@@ -133,7 +156,7 @@ scripts/copilot.sh stop && scripts/web.sh up       # offline again
 
 The ledger stays. It is the record of what was sent, and no command empties it.
 
-## What is sent
+## Historical M14–M16.5 bodies
 
 The page sends the text, its step, its hash and `"mode":"live"` to the gateway. The sender behind it sends one `POST` to
 `https://api.openai.com/v1/responses` with the text as `input`, and with these, which are the same each time:

@@ -5,7 +5,7 @@ import net from "node:net";
 import test from "node:test";
 import { LIMITS } from "../src/contract.js";
 import { INPUT_TOKENS, OUTPUT_TOKENS } from "../src/openai.js";
-import { code, completed, envelope, KEY, reply, ROUTE, slots, start, TEXT } from "./support.js";
+import { code, completed, wire, envelope, KEY, reply, ROUTE, slots, start, TEXT } from "./support.js";
 
 const ask = (text) => ({ body: JSON.stringify({ version: 1, text }) });
 
@@ -54,7 +54,7 @@ test("a request is exactly version 1 with a text", (t) => refuses(t, Object.from
 
 test("a body has a limit that every valid request fits in", async (t) => {
   await refuses(t, { "too large": [413, "too_large", { body: " ".repeat(LIMITS.body + 1) }] });
-  const gateway = await start(t);
+  const gateway = await start(t, reply(completed(JSON.stringify(envelope({ intent: "refuse", slots: slots(), reason: "unsupported" })))));
   // Every byte of it is written as six.
   const text = `5${"\u0001".repeat(LIMITS.text - 1)}`;
   const answer = await gateway.send(ask(text));
@@ -131,7 +131,7 @@ test("one attempt at a time, and a cancelled one makes room", { timeout: 5000 },
   const wasCancelled = new Promise((resolve) => { cancelled = resolve; });
   let first = true;
   const gateway = await start(t, (request, signal) => {
-    if (!first) return reply(completed(JSON.stringify(envelope())));
+    if (!first) return reply(completed(JSON.stringify(wire())));
     first = false;
     return new Promise((resolve, reject) => { signal.addEventListener("abort", () => { cancelled(); reject(new Error("aborted")); }); });
   }, { time: 60_000 });
@@ -149,7 +149,7 @@ test("one attempt at a time, and a cancelled one makes room", { timeout: 5000 },
 
 test("attempts are counted before they are sent, whatever becomes of them", async (t) => {
   let fail = true;
-  const gateway = await start(t, () => { fail = !fail; if (!fail) throw new Error("lost"); return reply(completed(JSON.stringify(envelope()))); }, { attempts: 3 });
+  const gateway = await start(t, () => { fail = !fail; if (!fail) throw new Error("lost"); return reply(completed(JSON.stringify(wire()))); }, { attempts: 3 });
   const codes = [];
   for (let i = 0; i < 5; i += 1) codes.push((await gateway.ask(TEXT)).status);
   assert.deepEqual(codes, [502, 200, 502, 429, 429]);

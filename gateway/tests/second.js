@@ -7,7 +7,7 @@ import { createSender } from "../sender/server.js";
 import { completed, KEY, reply } from "./support.js";
 
 const [directory, step] = process.argv.slice(2);
-const { requests } = JSON.parse(readFileSync(new URL("approved.json", import.meta.url), "utf8"));
+const { requests } = JSON.parse(readFileSync(new URL("requests-m166.json", import.meta.url), "utf8"));
 const asked = [];
 const transport = async ({ body }) => { asked.push(JSON.parse(body).input); return reply(completed("made up")); };
 const server = createSender({ directory, key: KEY, transport, log: () => {} });

@@ -26,9 +26,9 @@ const picture = (name: string) => (live ? `stand-in-for-openai-${name}` : `rehea
 const ARCHIVED = "a9c5f6e4-9fb9-55bd-8f3f-1a4cd2618cc5";
 // Written by hand from docs/copilot-smoke-test.md, as it was reviewed.
 const STEPS = [
-  ["Set the angle of attack to 5 degrees.", "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c"],
-  ["Approve the configuration", "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0"],
-  ["Explain the assessment", "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100"],
+  ["Set the angle of attack to 5 degrees.", "ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c"],
+  ["Approve the configuration", "633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555"],
+  ["Explain the assessment", "d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62"],
 ] as const;
 const [[FIVE], [APPROVE], [EXPLAIN]] = STEPS;
 const bodyOf = (step: 1 | 2 | 3) => `{"version":1,"text":"${STEPS[step - 1]?.[0] ?? ""}","step":${step},"sha256":"${STEPS[step - 1]?.[1] ?? ""}"${live ? ',"mode":"live"' : ""}}`;

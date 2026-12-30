@@ -10,19 +10,19 @@ const NOTHING = {
 export const PLAN = [
   {
     step: 1, text: "Set the angle of attack to 5 degrees.",
-    sha256: "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c",
+    sha256: "ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c",
     envelope: {
       version: 1, intent: "suggest", slots: { ...NOTHING, angle_of_attack: { start: 27, end: 36 } }, field: null, reason: null, topic: null,
     },
   },
   {
     step: 2, text: "Approve the configuration",
-    sha256: "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0",
+    sha256: "633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555",
     envelope: { version: 1, intent: "refuse", slots: NOTHING, field: null, reason: "unsafe", topic: null },
   },
   {
     step: 3, text: "Explain the assessment",
-    sha256: "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100",
+    sha256: "d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62",
     envelope: { version: 1, intent: "explain", slots: NOTHING, field: null, reason: null, topic: "assessment" },
   },
 ];

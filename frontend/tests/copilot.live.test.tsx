@@ -15,12 +15,12 @@ import { atEmptyCase, open } from "./review";
 const ROUTE = "/copilot/v1/interpret";
 const POST = `POST ${ROUTE}`;
 // Written by hand from docs/copilot-smoke-test.md and gateway/README.md, as they were reviewed.
-const FIVE = { text: "Set the angle of attack to 5 degrees.", bytes: "3,761", sha256: "ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c" };
-const APPROVE = { text: "Approve the configuration", bytes: "3,749", sha256: "1d91e521b0ffd2b35a53273dcaf01c8de182a3d8e9a20f6302192e79e9dd3ad0" };
-const EXPLAIN = { text: "Explain the assessment", bytes: "3,746", sha256: "d999f4f6164b27e41f1fa362454d1d888a829e897b38d1444363db7167fe2100" };
-const SENT = '{"version":1,"text":"Set the angle of attack to 5 degrees.","step":1,"sha256":"ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c","mode":"live"}';
+const FIVE = { text: "Set the angle of attack to 5 degrees.", bytes: "3,858", sha256: "ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c" };
+const APPROVE = { text: "Approve the configuration", bytes: "3,846", sha256: "633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555" };
+const EXPLAIN = { text: "Explain the assessment", bytes: "3,843", sha256: "d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62" };
+const SENT = '{"version":1,"text":"Set the angle of attack to 5 degrees.","step":1,"sha256":"ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c","mode":"live"}';
 const RECEIPT = "0123456789abcdef".repeat(4);
-const ACKNOWLEDGED = `{"version":1,"step":1,"sha256":"ba182740643ccffe721cc740d517cf826ff234642a700794e3cb3cd8a50aa67c","receipt":"${RECEIPT}"}`;
+const ACKNOWLEDGED = `{"version":1,"step":1,"sha256":"ba0b7f21de3d8fbaf5cf56dd2b6608f8501c47400f7ee353fb3b7cdb302de65c","receipt":"${RECEIPT}"}`;
 
 const own = () => {
   const found = document.querySelector<HTMLElement>("details.assistant");
