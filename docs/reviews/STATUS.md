@@ -1,4 +1,16 @@
-# Local programme · M16
+# Local programme · v1.0 offline functional acceptance
+
+30 Dec 2026 · **PASS — offline functional review closed.** The
+acceptance record in `v1-offline-acceptance.md` covers `a00e00f` plus the two
+hash-verified test script fixes and the ADR 0006 link correction. The
+operator reported a passing repository recheck after the offline retry.
+
+Installation used cached images. Original executed evidence, some manual
+recovery scenarios and per-case fingerprint coverage remain unverified.
+M12 engineering acceptance is deferred. The M13 recording and walkthrough
+remain open. No solver, provider, merge or release approval follows.
+
+## M16.6 live verification
 
 30 Dec 2026 · **M16.6 passed for one live parameter suggestion** at
 `d3e3329`. The operator supplied the sender and gateway logs, final ledger

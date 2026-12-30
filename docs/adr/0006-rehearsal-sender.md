@@ -38,7 +38,7 @@ requests, in their order, once each. It sees the receipts, so it could acknowled
 
 1. **Three requests.** `gateway/src/plan.js` has the texts in order, the SHA-256 of each complete body and the only answer
    that lets the next one go. The hashes are those that were reviewed in
-   [the smoke test](../copilot-smoke-test.md#what-is-sent). A change to a text, the instructions, the format, the model or a
+   [the M16.6 request identities](../copilot-smoke-test.md#m166-request-identities). A change to a text, the instructions, the format, the model or a
    setting changes a hash, and then nothing is sent.
 2. **The sender builds the request.** It takes a step and a hash and no words. Method, address and headers are constants. TLS
    is always verified, no redirect is followed and nothing is asked twice. In a rehearsal it trusts only the certificate of the

@@ -355,7 +355,8 @@ case $mode in
         # Its own project name, from which the network of its API follows.
         EC_API_NETWORK="ec-worker-check-${worker_test}_localhost"
         for _ in {1..600}; do
-            ! docker ps --quiet --filter "name=^ec-worker-check-$worker_test-api-1\$" --filter health=healthy | grep -q . || break
+            healthy=$(docker ps --quiet --filter "name=^ec-worker-check-$worker_test-api-1\$" --filter health=healthy)
+            [[ -z "$healthy" ]] || break
             kill -0 "$worker_test" 2>/dev/null || die "scripts/test-worker.sh ended early. See ${out#"$root"/}/test-worker.txt"
             sleep 1
         done

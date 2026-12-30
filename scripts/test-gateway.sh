@@ -126,7 +126,13 @@ diagnostic() {
     is 'one request and one connection' "$(requests) $(connections)" '1 1'
     is 'the diagnostic relay independently refuses a second connection' "$(docker exec -i "$(compose ps --quiet copilot-sender)" node -e \
         'require("tls").connect({ host: "egress", port: 443, servername: "api.openai.com", ca: require("fs").readFileSync("/ca.txt") }, () => console.log("connected")).on("error", () => console.log("ended"))') $(connections)" 'ended 1'
-    is 'successful acknowledgement exhausts the diagnostic' "$(ls -1A "$directory" | xargs)" '0-approved 1-reserved 2-answered 3-acknowledged'
+    # Include hidden entries and quote each filename so spaces cannot mimic two entries.
+    is 'successful acknowledgement exhausts the diagnostic' "$(
+        cd "$directory" || exit 1
+        shopt -s dotglob
+        entries=(./*)
+        printf '%q\n' "${entries[@]#./}"
+    )" $'0-approved\n1-reserved\n2-answered\n3-acknowledged'
     is 'no restart even after success' "$(COPILOT_LIVE=yes scripts/copilot.sh diagnostic-live "$DIAGNOSTIC_ID" </dev/null 2>&1)" \
         'Missing, changed or spent approval. Stop.'
     is 'original history unchanged' "$(sha256sum "$state"/*)" "$before"
