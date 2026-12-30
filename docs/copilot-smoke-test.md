@@ -33,19 +33,35 @@ The gateway and browser still receive the same fixed errors. No diagnostic goes 
   or overlap. `envelope_mismatch` lists differing top-level keys only. `positionMismatch` flags different
   offsets for a slot present in both answers. Step 1 requires UTF-16 offsets [27, 36), excluding punctuation.
 
-## Proposed second verification, pending separate review and approval
+## M16.5 diagnostic verification
 
-1. Keep the original ledger and failed attempt record intact. Never reprovision, relocate or point around
-   the existing ledger. The current launcher supports one approval only. First review an ADR and implementation
-   for a distinct, append-only attempt linked to the prior failure, with a new approval and a separate ledger.
-   Require a single-use limit of one step even on success. Verify isolation, restart refusal and stop paths offline.
-2. Obtain Haibin's explicit approval for that candidate, image, attempt ID, exact step 1 body hash in
-   `gateway/src/plan.js`, cost ceiling and time window. Reconfirm the ADR 0007 controls, consent,
-   retention, restricted credential and enforced provider limit. Keep the same request and `store: false`.
-3. A human checks the starting dashboard counts, completes the terminal and page confirmations and
-   submits step 1 once. Stop live services immediately after the outcome or timeout. No refresh, resend
-   or next step. Preserve both histories and record only safe sender metadata and dashboard deltas.
-   Reconcile any uncertainty before considering another separately approved investigation.
+**Pending offline verification and fresh approval.** See [ADR 0008](adr/0008-diagnostic-attempt.md).
+Preserve the original ledger in place. Do not use the original three-step procedure below.
+
+1. Run `scripts/test-gateway.sh unit`, `scripts/test-gateway.sh diagnostic` and the
+   existing regression suites in isolation. The diagnostic test creates a disposable
+   HOME and a synthetic prior reservation. Its provider is local.
+2. After review, build the reviewed images and run `scripts/copilot.sh diagnostic-plan`.
+   This creates no ledger or service. Check the new UUID, original approval ID, sender
+   image and first body hash against the incident and plan. Record the revision. Obtain
+   Haibin's separate approval for those values, operator, time window, spending ceiling,
+   retention and ADR 0007 controls. Recheck the project limits and starting usage.
+3. Only after approval, substitute that exact UUID for ID in
+   `scripts/copilot.sh diagnostic-provision ID`. Read the plan and type the terminal
+   phrase yourself. Verify the new sibling directory `diagnostic-ID` contains only
+   `0-approved`. A failed provision is a stop condition. Keep the directory.
+4. With the local API healthy, run `COPILOT_LIVE=yes scripts/copilot.sh diagnostic-live ID`.
+   Confirm the same plan at the terminal. Check status and logs as in the
+   [M16 review](reviews/M16-review.md). Require the matching diagnostic ID in the
+   sender's ready log. Never use a different build between approval and startup.
+5. The workbench still shows the general three-step interface. Use only **Request
+   assistant** in **Review & Execute** and **OpenAI assistant**. Preview only
+   `Set the angle of attack to 5 degrees.` and verify step 1, 3,761 bytes and the
+   hash below. Confirm public text and send once. No transfer, save, refresh or retry.
+6. After any outcome, capture the safe sender log before removing containers.
+   Run `scripts/copilot.sh stop && scripts/web.sh up` and check `scripts/copilot.sh status`.
+   Preserve both histories. Record usage deltas and any diagnostic issue. Stop even
+   after success. Steps 2 and 3 have no approval and the sender will refuse them.
 
 ## Rehearse it with made-up answers
 

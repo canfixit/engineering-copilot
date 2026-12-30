@@ -27,9 +27,13 @@ function using(file, work) {
 const syncNames = (directory) => using(openSync(directory, O_RDONLY | O_DIRECTORY), fsyncSync);
 
 /** Makes the file of an event, which must not exist. All of it is on the disk before this returns. */
-function add(directory, index, approval) {
+function eventBytes(index, approval, scope) {
+  return Buffer.from(JSON.stringify({ approval, ...EVENTS[index], ...(index === 0 && scope && { diagnostic: scope }) }));
+}
+
+function add(directory, index, approval, scope) {
   using(openSync(join(directory, nameOf(index)), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600), (file) => {
-    const event = Buffer.from(JSON.stringify({ approval, ...EVENTS[index] }));
+    const event = eventBytes(index, approval, scope);
     try {
       // A full disk can take only the beginning, and that is no error.
       if (writeSync(file, event) !== event.length) throw new Error("Only a part was written");
@@ -45,7 +49,7 @@ function add(directory, index, approval) {
 
 const textOf = (directory, name) => using(openSync(join(directory, name), O_RDONLY | O_NOFOLLOW | O_NONBLOCK), (file) => {
   const found = fstatSync(file);
-  if (!found.isFile() || found.size > 256) throw new Error("Not an event");
+  if (!found.isFile() || found.size > 512) throw new Error("Not an event");
   return readFileSync(file, "utf8");
 });
 
@@ -69,7 +73,7 @@ function change(directory, decide) {
   }
   try {
     syncNames(directory); // Before the event, so that not even a loss of power leaves only half of that.
-    add(directory, found.count, found.approval);
+    add(directory, found.count, found.approval, found.scope);
     unlinkSync(file); // If this is lost, the ledger stops, which is safe.
   } catch { // Nobody can say what is on the disk now.
     throw new Failure("stopped");
@@ -78,37 +82,52 @@ function change(directory, decide) {
 }
 
 /** The approval and how many events there are. `own` is for the process that is changing it. */
-function read(directory, own = false) {
+function read(directory, own = false, scope) {
   try {
     const names = readdirSync(directory).filter((name) => !own || name !== CHANGING).sort();
     const approval = ID.exec(textOf(directory, nameOf(0)))[1];
+    if (scope && (approval !== scope.id || names.length > 4)) throw new Failure("stopped");
     const known = names.length <= EVENTS.length && names.every((name, i) =>
-      name === nameOf(i) && textOf(directory, name) === JSON.stringify({ approval, ...EVENTS[i] }));
+      name === nameOf(i) && textOf(directory, name) === eventBytes(i, approval, scope).toString());
     if (known) return { approval, count: names.length };
   } catch { /* Missing or unreadable is the same as wrong. */ }
   throw new Failure("stopped");
 }
 
 /** Between two steps there is the approval, and three events for each step before. */
-function between(directory, own) {
-  const { approval, count } = read(directory, own);
-  if (count % 3 !== 1) throw new Failure("stopped");
+function between(directory, own, scope) {
+  const { approval, count } = read(directory, own, scope);
+  if (count % 3 !== 1 || (scope && count !== 1)) throw new Failure("stopped");
   return { approval, count, step: (count + 2) / 3 };
 }
 
 /** The step that may be sent next, or the number after the last. */
-export const next = (directory) => between(directory).step;
+export const next = (directory, scope) => between(directory, false, scope).step;
+
+/** Only the original, incomplete first request can be referenced. Never write to it. */
+export function priorReservation(directory) {
+  const { approval, count } = read(directory);
+  if (count !== 2) throw new Failure("stopped");
+  return approval;
+}
+
+export function diagnosticScope(id, prior, image) {
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+  if (![id, prior].every((value) => typeof value === "string" && uuid.test(value)) ||
+    id === prior || !/^sha256:[0-9a-f]{64}$/.test(image)) throw new Failure("stopped");
+  return Object.freeze({ id, prior, image, sha256: PLAN[0].sha256 });
+}
 
 /** Takes the step for one attempt, before anything of it is sent. Gives the approval that it belongs to. */
-export const reserve = (directory, step) => change(directory, () => {
-  const { approval, count, step: expected } = between(directory, true);
+export const reserve = (directory, step, scope) => change(directory, () => {
+  const { approval, count, step: expected } = between(directory, true, scope);
   if (expected !== step || count >= EVENTS.length) throw new Failure("out_of_order");
   return { approval, count };
 });
 
 /** The event has to be the very next one of the same approval. */
-const following = (state) => (directory, step, approval) => change(directory, () => {
-  const found = read(directory, true);
+const following = (state) => (directory, step, approval, scope) => change(directory, () => {
+  const found = read(directory, true, scope);
   if (found.approval !== approval || found.count !== EVENTS.findIndex((one) => one.state === state && one.step === step)) throw new Failure("stopped");
   return found;
 });
@@ -118,11 +137,11 @@ export const answered = following("answered");
 export const acknowledged = following("acknowledged");
 
 /** Makes an approval in an empty directory, and gives its ID. Nothing else ever makes one. */
-export const provision = (directory) => {
+export const provision = (directory, scope) => {
   const empty = (names) => { if (names.length > 0) throw new Error("The ledger is not empty. It was left as it is."); };
   empty(readdirSync(directory));
   return change(directory, () => {
     empty(readdirSync(directory).filter((name) => name !== CHANGING));
-    return { approval: randomUUID(), count: 0 };
+    return { approval: scope ? scope.id : randomUUID(), count: 0, scope };
   });
 };

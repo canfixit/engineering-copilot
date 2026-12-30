@@ -3,7 +3,8 @@
 # Test the gateway of the assistant offline, with a made-up credential. Its containers run on
 # networks without a way out, where a stand-in has the name of the provider. Never opens the
 # credential of an installation, and never touches the development services.
-# Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts]   Without an argument all, at the same time.
+# Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts|diagnostic]
+#   diagnostic: one linked step through the isolated relay, using only a disposable HOME
 #   unit: the tests in one container   live: the live parts of ADR 0007 with a stand-in for OpenAI
 #   denied: what must keep them from asking   fake: the made-up answers next to the workbench
 #   rehearsal: the three approved requests of ADR 0006, once each, and every other one refused
@@ -14,11 +15,11 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/disposable.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/rehearsal.sh"
 source "$(dirname -- "${BASH_SOURCE[0]}")/stand-in.sh"
-[[ "$*" =~ ^(unit|live|denied|fake|rehearsal|stops|ledger|receipts)?$ ]] || die 'Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts]'
+[[ "$*" =~ ^(unit|live|denied|fake|rehearsal|stops|ledger|receipts|diagnostic)?$ ]] || die 'Usage: scripts/test-gateway.sh [unit|live|denied|fake|rehearsal|stops|ledger|receipts|diagnostic]'
 cd "$root"
 if [[ $# == 0 ]]; then
     # Each part has names and files of its own, so none can disturb another.
-    logs=$(mktemp -d) parts=(unit live denied fake rehearsal stops ledger receipts) running=() failed=()
+    logs=$(mktemp -d) parts=(unit live denied fake rehearsal stops ledger receipts diagnostic) running=() failed=()
     trap 'rm -rf -- "$logs"' EXIT
     for part in "${parts[@]}"; do scripts/test-gateway.sh "$part" > "$logs/$part" 2>&1 & running+=($!); done
     for i in "${!parts[@]}"; do
@@ -91,6 +92,43 @@ typed() {
     { sleep 2; printf '%s\n' "$1"; sleep 3; } | script -qec "scripts/copilot.sh $2" /dev/null 2>&1 | tr -d '\r' || true
 }
 stopped_all='409 live stopped 409 live stopped 409 live stopped'
+
+diagnostic() {
+    local preview directory before
+    prepare
+    approve
+    ! scripts/copilot.sh diagnostic-plan >/dev/null 2>&1 || die 'An unused approval was accepted as a prior failure'
+    DIAGNOSTIC_PRIOR=$(cut -d'"' -f4 "$state/0-approved")
+    printf '{"approval":"%s","state":"reserved","step":1}' "$DIAGNOSTIC_PRIOR" > "$state/1-reserved"
+    before=$(sha256sum "$state"/*)
+    preview=$(scripts/copilot.sh diagnostic-plan)
+    DIAGNOSTIC_ID=$(awk '/^Diagnostic /{print $2}' <<< "$preview")
+    DIAGNOSTIC_IMAGE=$(image_id "engineering-copilot/copilot-sender:$name")
+    export DIAGNOSTIC_PRIOR DIAGNOSTIC_ID DIAGNOSTIC_IMAGE
+    [[ "$preview" == *"Prior approval $DIAGNOSTIC_PRIOR"* && "$preview" == *"$DIAGNOSTIC_IMAGE"* ]] || die 'Wrong approval or image'
+    is 'preview binds only the first request' "$(grep '^Step ' <<< "$preview")" "Step 1 only  $(rehearsal_hashes | head -1)  $text"
+    directory="$(dirname "$state")/diagnostic-$DIAGNOSTIC_ID"
+    ! scripts/copilot.sh diagnostic-provision "$DIAGNOSTIC_ID" </dev/null || die 'No terminal was required'
+    mkdir -m 700 "$directory"
+    is 'new synthetic ledger has its own approval' "$("${offline[@]}" "${alone[@]}" \
+        --mount "type=bind,src=$state,dst=/prior,readonly" --mount "type=bind,src=$directory,dst=/ledger" \
+        --entrypoint node "$DIAGNOSTIC_IMAGE" sender/ready.js provision-diagnostic "$DIAGNOSTIC_ID" "$DIAGNOSTIC_IMAGE" "$DIAGNOSTIC_PRIOR")" "$DIAGNOSTIC_ID"
+    own+=(-f compose.diagnostic.yaml)
+    is 'Compose selects the approved image by ID' "$(compose config --images copilot-sender)" "$DIAGNOSTIC_IMAGE"
+    stand_in none
+    live_up
+    is 'the running sender uses the approved image' "$(docker inspect --format '{{.Image}}' "$(compose ps --quiet copilot-sender)")" "$DIAGNOSTIC_IMAGE"
+    is 'the new directory alone is the live ledger' "$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/ledger"}}{{.Source}}{{end}}{{end}}' "$(compose ps --quiet copilot-sender)")" "$directory"
+    is 'only step one reaches the isolated provider, once' "$(go 2 1 1 2 3)" \
+        '403 live not_approved 200 live suggest 409 live stopped 403 live not_approved 403 live not_approved'
+    is 'one request and one connection' "$(requests) $(connections)" '1 1'
+    is 'the diagnostic relay independently refuses a second connection' "$(docker exec -i "$(compose ps --quiet copilot-sender)" node -e \
+        'require("tls").connect({ host: "egress", port: 443, servername: "api.openai.com", ca: require("fs").readFileSync("/ca.txt") }, () => console.log("connected")).on("error", () => console.log("ended"))') $(connections)" 'ended 1'
+    is 'successful acknowledgement exhausts the diagnostic' "$(ls -1A "$directory" | xargs)" '0-approved 1-reserved 2-answered 3-acknowledged'
+    is 'no restart even after success' "$(COPILOT_LIVE=yes scripts/copilot.sh diagnostic-live "$DIAGNOSTIC_ID" </dev/null 2>&1)" \
+        'Missing, changed or spent approval. Stop.'
+    is 'original history unchanged' "$(sha256sum "$state"/*)" "$before"
+}
 
 live() {
     command -v script >/dev/null || die 'This test needs the "script" command from util-linux.'

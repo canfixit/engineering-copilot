@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // The sender: what it may be told, what it sends, and that it sends nothing twice.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { provision } from "../sender/ledger.js";
+import { diagnosticScope, next, priorReservation, provision, reserve } from "../sender/ledger.js";
 import { createSender, usableKey } from "../sender/server.js";
 import { PLAN } from "../src/plan.js";
 import { completed, envelope, KEY, reply, slots } from "./support.js";
@@ -22,12 +22,12 @@ const ANSWERS = {
 const right = ({ body }) => reply(completed(JSON.stringify(ANSWERS[JSON.parse(body).input])));
 const asked = (step, of = {}) => JSON.stringify({ step, sha256: APPROVED[step - 1]?.sha256, ...of });
 
-async function start(t, answer = right, { directory, plan, time } = {}) {
+async function start(t, answer = right, { directory, plan, time, scope } = {}) {
   const at = directory ?? mkdtempSync(join(tmpdir(), "sender-"));
   if (!directory) provision(at);
   const sent = [], logs = [];
   const transport = async (request, signal) => { sent.push(request); return answer(request, signal); };
-  const server = createSender({ directory: at, key: KEY, transport, log: (entry) => logs.push(entry), ...(plan && { plan }), ...(time && { time }) });
+  const server = createSender({ directory: at, key: KEY, transport, scope, log: (entry) => logs.push(entry), ...(plan && { plan }), ...(time && { time }) });
   await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
   const stop = () => { server.closeAllConnections(); server.close(); };
   t.after(stop);
@@ -46,6 +46,61 @@ async function start(t, answer = right, { directory, plan, time } = {}) {
   };
   return { at, sent, logs, send, stop, step };
 }
+
+function diagnostic() {
+  const prior = mkdtempSync(join(tmpdir(), "prior-"));
+  const approval = provision(prior);
+  assert.throws(() => priorReservation(prior));
+  reserve(prior, 1);
+  const directory = mkdtempSync(join(tmpdir(), "attempt-"));
+  const scope = diagnosticScope(randomUUID(), priorReservation(prior), "sha256:" + "a".repeat(64));
+  assert.equal(scope.prior, approval);
+  assert.equal(provision(directory, scope), scope.id);
+  return { prior, directory, scope };
+}
+
+test("an acknowledged diagnostic never opens step two or a second send", async (t) => {
+  const config = diagnostic();
+  const { directory, scope, prior } = config;
+  assert.equal(next(directory, scope), 1);
+  const sender = await start(t, right, config);
+  for (const n of [2, 3]) assert.deepEqual(await sender.step(n), [403, "not_approved"]);
+  assert.equal(sender.sent.length, 0);
+  assert.deepEqual(await sender.step(1), [200, ANSWERS[APPROVED[0].text]]);
+  assert.equal(sender.sent.length, 1);
+  assert.equal(createHash("sha256").update(sender.sent[0].body).digest("hex"), APPROVED[0].sha256);
+  assert.throws(() => next(directory, scope));
+  const restarted = await start(t, right, config);
+  for (const n of [1, 2, 3]) assert.notEqual((await restarted.step(n))[0], 200);
+  assert.equal(restarted.sent.length, 0);
+  assert.equal(priorReservation(prior), scope.prior);
+});
+
+test("changing the session, original approval, image or hash cannot activate a diagnostic", async (t) => {
+  const { directory, scope } = diagnostic();
+  assert.throws(() => provision(directory, scope));
+  assert.throws(() => diagnosticScope(scope.prior, scope.prior, scope.image));
+  for (const altered of [undefined, { ...scope, id: randomUUID() }, { ...scope, prior: randomUUID() },
+    { ...scope, image: "sha256:" + "b".repeat(64) }, { ...scope, sha256: APPROVED[1].sha256 }]) {
+    assert.throws(() => next(directory, altered));
+    const sender = await start(t, right, { directory, scope: altered });
+    assert.notEqual((await sender.step(1))[0], 200);
+    assert.equal(sender.sent.length, 0);
+  }
+  assert.equal(next(directory, scope), 1);
+});
+
+test("a rejected diagnostic keeps its safe reason and consumes the attempt across restart", async (t) => {
+  const config = diagnostic();
+  const sender = await start(t, () => reply(completed(JSON.stringify(ANSWERS[APPROVED[1].text]))), config);
+  assert.deepEqual(await sender.step(1), [502, "invalid_reply"]);
+  assert.equal(sender.logs[0].reply.issue, "envelope_mismatch");
+  assert.equal(sender.sent.length, 1);
+  const restarted = await start(t, right, config);
+  assert.deepEqual(await restarted.step(1), [409, "stopped"]);
+  assert.equal(restarted.sent.length, 0);
+  assert.deepEqual(readdirSync(config.directory).sort(), ["0-approved", "1-reserved"]);
+});
 
 test("three steps send exactly the three reviewed bodies, to one place, with its own headers", async (t) => {
   const sender = await start(t);

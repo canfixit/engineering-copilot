@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Override only for the single diagnostic attempt. The mount replaces /ledger
+# by target. The original approval directory is never a live service mount.
+services:
+  copilot-sender:
+    # Use the approved local image even if the build tag moves after preflight.
+    image: "${DIAGNOSTIC_IMAGE:?}"
+    pull_policy: never
+    command: [diagnostic, "${DIAGNOSTIC_ID:?}", "${DIAGNOSTIC_PRIOR:?}", "${DIAGNOSTIC_IMAGE:?}"]
+    volumes:
+      - type: bind
+        source: "${HOME:?}/.local/state/engineering-copilot/diagnostic-${DIAGNOSTIC_ID:?}"
+        target: /ledger
+        bind: {create_host_path: false}
+  copilot-egress:
+    command: [diagnostic]

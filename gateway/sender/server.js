@@ -30,7 +30,7 @@ async function read(request) {
 }
 
 /** @param transport sends one request, as in ../src/transport.js */
-export function createSender({ directory, key, transport, log, time = TIME, plan = PLAN }) {
+export function createSender({ directory, key, transport, log, time = TIME, plan = PLAN, scope }) {
   /** The answer that a page has not acknowledged yet: its approval, step and receipt. Only here, so a restart ends it. */
   let waiting;
 
@@ -40,7 +40,7 @@ export function createSender({ directory, key, transport, log, time = TIME, plan
     const wanted = decoded(await read(request));
     if (!has(wanted, keys)) throw new Failure("invalid_request");
     const approved = plan.find(({ step, sha256 }) => step === wanted.step && sha256 === wanted.sha256);
-    if (!approved) throw new Failure("not_approved");
+    if (!approved || (scope && (approved.step !== 1 || approved.sha256 !== scope.sha256))) throw new Failure("not_approved");
     return { ...approved, receipt: wanted.receipt };
   };
 
@@ -51,7 +51,7 @@ export function createSender({ directory, key, transport, log, time = TIME, plan
     // These very bytes are what is sent below.
     if (createHash("sha256").update(outgoing.body).digest("hex") !== sha256) throw new Failure("not_approved");
     signal.throwIfAborted();
-    const approval = reserve(directory, step);
+    const approval = reserve(directory, step, scope);
     Object.assign(entry, { sent: true, step });
     const response = await transport(outgoing, signal);
     const diagnostic = {};
@@ -66,7 +66,7 @@ export function createSender({ directory, key, transport, log, time = TIME, plan
     }
     // Nobody waits any more, so nobody knows how it ended.
     signal.throwIfAborted();
-    answered(directory, step, approval);
+    answered(directory, step, approval, scope);
     waiting = { approval, step, receipt: randomBytes(32).toString("hex") };
     return { body: found, receipt: waiting.receipt };
   };
@@ -79,7 +79,7 @@ export function createSender({ directory, key, transport, log, time = TIME, plan
     if (!waiting || waiting.step !== step || waiting.receipt !== receipt) throw new Failure("stale_receipt");
     const { approval } = waiting;
     waiting = undefined; // It counts once, even if the disk fails now.
-    acknowledged(directory, step, approval);
+    acknowledged(directory, step, approval, scope);
     entry.outcome = "acknowledged";
     return { body: { version: 1, acknowledged: step } };
   };
