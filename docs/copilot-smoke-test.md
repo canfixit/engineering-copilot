@@ -1,5 +1,22 @@
 # Smoke test of the OpenAI assistant
 
+## M16.6 result on 30 December 2026
+
+**Step 1 passed. The single-use approval is spent.** At revision `d3e3329`,
+the operator sent “Set the angle of attack to 5 degrees.” once using the
+3,858-byte request identified below. The sender accepted the reconstructed
+5° suggestion from `gpt-5.4-mini-2026-03-17` in 3,025 ms (857 input and
+75 output tokens). The gateway returned HTTP 200 in 3,049 ms. Both logged
+the browser acknowledgement with `sent: false`.
+
+The operator reported `0-approved`, `1-reserved`, `2-answered` and
+`3-acknowledged` in the diagnostic ledger. The gateway, sender and relay
+were removed. Only the healthy offline workbench remained in the web
+project. Preserve all attempt histories. No live refusal or evidence
+explanation was tested. No further request is authorised.
+
+## Original M16 attempt
+
 **Stopped after step 1. No further request is authorised here.** For candidate c8bd1fd the operator reported
 one dashboard request with 848 tokens and a sender result of `invalid_reply` (502, sent, step 1, 3060 ms).
 The reported ledger contains `0-approved` and `1-reserved`. Preserve it in place. The original response is
@@ -10,9 +27,9 @@ consent, retention, a hard spending limit at the provider and an independent con
 [ADR 0007](adr/0007-live-sender.md) has a sender with the credential and a relay with the way, both off. It says
 [what is still open](adr/0007-live-sender.md#before-live-use). The page can use them since M16.
 
-## M16.6 candidate — no live approval
+## M16.6 request identities
 
-The later diagnostic reported a position mismatch on step 1. See
+The M16.5 diagnostic reported a position mismatch on step 1. See
 [ADR 0009](adr/0009-parameter-localisation.md) for the incident, quote
 contract and approval rules. Preserve both histories. The earlier bodies
 and three-step procedure below are historical only.
@@ -23,8 +40,8 @@ and three-step procedure below are historical only.
 | 2 | 3,846 | `633b0ac395a928b6272cf0480a6d8b5d2d730d599f235fc8671072e1458fc555` |
 | 3 | 3,843 | `d1c09a810ae53df801311beb2ffe24c411cd092dc9a57ae10f38872eb5b55b62` |
 
-Use the single-request procedure below only after independent review and
-fresh approval. For M16.6 substitute the first row above at every check.
+The M16.6 diagnostic used only the first row above. Any future attempt
+requires independent review and fresh approval.
 The complete preview is in `frontend/src/copilot/outgoing.json` with the
 step text as input. Stop on any mismatch. Never reuse a prior UUID.
 
@@ -58,7 +75,8 @@ The gateway and browser still receive the same fixed errors. No diagnostic goes 
 
 ## Single-request verification under the M16.5 controls
 
-**Pending offline verification and fresh approval.** See [ADR 0008](adr/0008-diagnostic-attempt.md).
+**Completed for M16.6.** These steps document the procedure and grant no
+permission to repeat it. See [ADR 0008](adr/0008-diagnostic-attempt.md).
 Preserve the original ledger in place. Do not use the original three-step procedure below.
 
 1. Run `scripts/test-gateway.sh unit`, `scripts/test-gateway.sh diagnostic` and the

@@ -1,5 +1,17 @@
 # Local programme · M16
 
+30 Dec 2026 · **M16.6 passed for one live parameter suggestion** at
+`d3e3329`. The operator supplied the sender and gateway logs, final ledger
+listing and shutdown output. The [step 1 record](../copilot-smoke-test.md)
+confirms browser acknowledgement and restoration of the offline workbench.
+The single-use approval is spent. No further send is authorised.
+
+The live refusal and evidence explanation remain unverified. This check
+did not authorise a solver run or establish numerical convergence, physical
+validation or release readiness. See the [offline checks](../m16.6-verification.md).
+
+## Historical M16 preflight
+
 30 Dec 2026 · Codex · [M16 review and approval brief](M16-review.md)
 **Offline review passed. Live use blocked.** Candidate `9070a33` against
 `71a6ee9` matches tested `f776f83` (tree `2f2905a`). All five implementation
