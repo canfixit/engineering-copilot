@@ -143,10 +143,17 @@ docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-
     "engineering-copilot/web-dev:$WEB_IMAGE_TAG" cat node_modules/axe-core/axe.min.js > "$work/axe.min.js"
 out=$(new_dir evidence/browser)
 { git rev-parse HEAD 'HEAD^{tree}'; git status --porcelain; echo "$browser"; echo "$mode"; } > "$out/source.txt"
+if [[ $mode == demo ]]; then
+    # Files that differ from the commit are named above. With their hashes the film can still be matched to a later commit.
+    git ls-files -z --modified --others --exclude-standard | xargs -0r sha256sum -- >> "$out/source.txt"
+fi
 executed=()
 if [[ $mode == recorded && -n "${EXECUTED_EVIDENCE:-}" ]]; then
     executed=(--mount "type=bind,src=$(existing_dir "$EXECUTED_EVIDENCE"),dst=/executed,readonly")
 fi
+# The film compares its times, captions and title pages with the guide, and what it says of the live request with its record.
+[[ $mode != demo ]] || executed=(--mount "type=bind,src=$root/docs/workbench-demo.md,dst=/guide.md,readonly"
+    --mount "type=bind,src=$root/docs/copilot-smoke-test.md,dst=/live-record.md,readonly")
 
 # check SCRIPT SERVICE PORT [arguments]: the browser shares the network of the service, so that the
 # page has the address 127.0.0.1, the only one its proxy accepts. It has no other network.
@@ -337,16 +344,9 @@ case $mode in
         check demo web 8080
         kill "$answering" 2>/dev/null || true
         nothing_launched
-        # A storyboard that differs from the film would be worse than none.
-        # 1 means that no line is left. A file that cannot be read gives 2.
-        left=0
-        grep -Fxvf docs/workbench-demo.md "$out/web/storyboard.md" || left=$?
-        [[ $left == 1 ]] ||
-            die "docs/workbench-demo.md does not have the storyboard of ${out#"$root"/}/web/storyboard.md"
-        echo 'ok     docs/workbench-demo.md has the times and captions of the film'
         film=$films/$(basename "$out" | sed 's/^browser/workbench-demo/')
         mkdir "$film"
-        cp "$out/source.txt" "$out/web/"{workbench-demo.webm,captions.vtt,storyboard.md,contact-sheet.webp,demo.json,demo.txt} "$film"
+        cp "$out/source.txt" "$out/web/"{workbench-demo.webm,captions.vtt,storyboard.md,cards.md,contact-sheet.webp,demo.json,demo.txt} "$film"
         cmp "$out/web/workbench-demo.webm" "$film/workbench-demo.webm"
         (cd "$film" && sha256sum -- * > SHA256SUMS && sha256sum --check SHA256SUMS)
         echo "The film is in $film";;

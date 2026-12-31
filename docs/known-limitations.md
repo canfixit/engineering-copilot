@@ -65,7 +65,7 @@ not ended, has no run. It appears in Review & Execute, not in Inspect or Compare
 
 **Limited interface testing.** The workbench was checked in Chromium only, without a screen reader. No browser check has
 followed one attempt from queued to completed: the step between needs a person to type the approval. The
-[demonstration](workbench-demo.md) stops there, and its second part is a stub.
+[demonstration](workbench-demo.md) stops there, and shows that attempt with a stub.
 
 **Runs from the application have no pressure or velocity image.** The worker draws residuals,
 forces and surface data. Only the archived runs have field images. The workbench says so.

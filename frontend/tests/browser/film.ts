@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Makes a silent, captioned video of what a real Chromium shows. The workbench runs in one browser.
 // A second one sets each of its pictures between a label and a caption, and draws the pointer. With a
-// stub it also draws a border over the outermost 6 pixels.
+// stub or the assistant it also draws a border over the outermost 6 pixels.
 //
 // Time in the video is counted in frames, not measured. Waiting for the page or the terminal takes
 // none, so every scene has exactly the length of the storyboard on any computer.
@@ -16,11 +16,12 @@ export const SIZE = { width: 1440, height: 1080 };
 const PAGE = { width: 1440, height: 900 };
 
 /** What stands behind a picture. Always in view, and different in text, colour and pattern. */
-export type Label = "real" | "stub" | "none";
+export type Label = "real" | "stub" | "assist" | "record";
 const LABELS: Record<Label, string> = {
   real: "Real solver results · OpenFOAM v1912, archived as v0.1.0 · read only",
   stub: "ISOLATED STUB · temporary database · no CFD is run",
-  none: "Engineering Copilot Workbench · silent demonstration",
+  assist: "OFFLINE ASSISTANCE · fixed grammar, no AI model, no network",
+  record: "SEPARATE RECORD · live OpenAI check of 30 December 2026 · not used in this recording",
 };
 export type Scene = { seconds: number; label: Label; title: string; caption: string; play: () => Promise<void> };
 
@@ -30,15 +31,29 @@ const STAGE = `<style>
   #label { height: 44px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: bold; }
   #label.real { background: #0b5f57; }
   #label.stub { color: #000; background: repeating-linear-gradient(135deg, #ffc53d 0 28px, #ffb000 28px 56px); }
-  #label.none { background: #23364d; }
+  #label.assist { background: repeating-linear-gradient(45deg, #4b2e83 0 28px, #573796 28px 56px); }
+  #label.record { background: repeating-linear-gradient(90deg, #1f4e8c 0 28px, #265a9e 28px 56px); }
   #view { position: relative; height: 900px; background: #14263b; overflow: hidden; }
   #view img { display: block; width: 1440px; height: 900px; }
   .stub + #view::after { content: ""; position: absolute; inset: 0; border: 6px solid #ffb000; border-top: 0; }
+  .assist + #view::after { content: ""; position: absolute; inset: 0; border: 6px solid #8f6bd6; border-top: 0; }
   #pointer { position: absolute; width: 30px; height: 30px; }
   #ring { position: absolute; width: 52px; height: 52px; margin: -26px; border: 5px solid #d6336c; border-radius: 50%; }
   #caption { height: 136px; padding: 0 48px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 30px; line-height: 1.35; text-wrap: balance; }
   .card { height: 100%; padding: 0 140px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
   .card h1 { font-size: 60px; } .card p { font-size: 32px; line-height: 1.4; color: #cfdceb; }
+  .card.closing { gap: 22px; } .closing h1 { font-size: 46px; color: #cfdceb; } .closing p { font-size: 36px; }
+  .closing .figure { font-size: 64px; font-weight: bold; color: #fff; } .closing .figure + p:not(.figure) { margin-top: 24px; }
+  #view .hero { position: relative; height: 900px; }
+  .hero h1 { height: 180px; padding: 0 90px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 46px; line-height: 1.25; text-wrap: balance; }
+  #view .hero img { width: 1440px; height: 720px; }
+  .hero div { position: absolute; left: 160px; top: 640px; width: 1090px; padding: 24px 36px; background: #0c1826; border-radius: 10px; }
+  .hero p { font-size: 40px; line-height: 1.5; font-weight: bold; white-space: nowrap; }
+  .flow { height: 100%; padding: 0 50px; display: flex; flex-direction: column; justify-content: center; gap: 56px; }
+  .flow h1 { font-size: 46px; text-align: center; } .flow > p { font-size: 34px; text-align: center; color: #cfdceb; }
+  .flow ol { display: flex; gap: 60px; padding: 0; list-style: none; }
+  .flow li { position: relative; flex: 1; min-height: 250px; padding: 24px 18px; border: 2px solid #7fa8dc; border-radius: 10px; background: #1b3554; font-size: 29px; line-height: 1.35; text-align: center; display: flex; align-items: center; justify-content: center; }
+  .flow li + li::before { content: "→"; position: absolute; left: -54px; top: 50%; transform: translateY(-50%); font-size: 46px; }
   .terminal { margin: 110px 70px; padding: 32px; height: 680px; background: #05080c; border: 1px solid #5b6b7d; border-radius: 8px; }
   .terminal h1 { font-size: 22px; color: #9fb2c6; margin-bottom: 36px; }
   .terminal pre { font: 24px/1.6 "Liberation Mono", monospace; white-space: pre-wrap; }
@@ -63,6 +78,9 @@ export class Film {
   #left = 0;
   /** Frames so far. */
   length = 0;
+  /** The texts of the pages that are the video's own, in order. */
+  readonly cards: { scene: string; texts: string[] }[] = [];
+  #title = "";
 
   private constructor(app: Browser, stage: Browser, file: string) {
     this.#app = app;
@@ -88,14 +106,20 @@ export class Film {
   async scene({ seconds, label, title, caption, play }: Scene): Promise<void> {
     this.#left = seconds * FPS;
     this.#shown = false;
-    await this.#stage.run((kind, text, name, words) => {
+    this.#title = title;
+    const lines = await this.#stage.run((kind, text, name, words) => {
       const strip = document.querySelector("#label") as HTMLElement;
       strip.className = kind;
       const [left, right] = strip.children;
       if (left) left.textContent = text;
       if (right) right.textContent = name;
-      (document.querySelector("#caption") as HTMLElement).textContent = words;
+      const below = document.querySelector("#caption") as HTMLElement;
+      below.textContent = words;
+      const range = document.createRange();
+      range.selectNodeContents(below);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
     }, label, LABELS[label], title, caption);
+    if (lines < 1 || lines > 2) throw new Error(`The caption of “${title}” takes ${lines} lines in the picture`);
     await play();
     if (this.#left < FPS) throw new Error(`The scene “${title}” is too short by ${(FPS - this.#left) / FPS} s`);
     await this.#emit(this.#left);
@@ -107,6 +131,7 @@ export class Film {
     this.#encoder.stdin?.end();
     const [code] = await ended as [number | null];
     if (code !== 0) throw new Error(`The encoder ended with ${String(code)}: ${this.#said}`);
+    this.#stage.close();
   }
 
   async #emit(count: number): Promise<void> {
@@ -151,20 +176,43 @@ export class Film {
     await this.#emit(Math.round(seconds * FPS));
   }
 
-  /** A page of the video itself, and not of the workbench. */
-  async card(heading: string, lines: string[], kind: "card" | "terminal" = "card"): Promise<void> {
-    await this.#stage.run((title, texts, name) => {
+  /**
+   * A page of the video itself, and not of the workbench. A hero stands on an archived picture. A flow has its first
+   * four lines in boxes with arrows between them. The closing page has its first two lines in large type.
+   */
+  async card(heading: string, lines: string[], kind: "card" | "terminal" | "hero" | "flow" | "closing" = "card", picture?: Buffer): Promise<void> {
+    this.cards.push({ scene: this.#title, texts: [heading, ...lines] });
+    const fits = await this.#stage.run(async (title, texts, name, png) => {
       const box = document.createElement("div");
-      box.className = name;
+      box.className = name === "closing" ? "card closing" : name;
       const h1 = document.createElement("h1");
       h1.textContent = title;
-      box.append(h1, ...texts.map((text) => {
-        const line = document.createElement(name === "card" ? "p" : "pre");
+      const written = texts.map((text, i) => {
+        const line = document.createElement(name === "terminal" ? "pre" : name === "flow" && i < 4 ? "li" : "p");
         line.textContent = text;
+        if (name === "closing" && i < 2) line.className = "figure";
         return line;
-      }));
+      });
+      if (name === "hero") {
+        const image = document.createElement("img");
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const panel = document.createElement("div");
+        panel.append(...written);
+        box.append(h1, image, ...(written.length > 0 ? [panel] : []));
+      } else if (name === "flow") {
+        const steps = document.createElement("ol");
+        steps.append(...written.slice(0, 4));
+        box.append(h1, steps, ...written.slice(4));
+      } else box.append(h1, ...written);
       document.querySelector("#content")?.replaceChildren(box);
-    }, heading, lines, kind);
+      const { top, bottom } = (document.querySelector("#view") as HTMLElement).getBoundingClientRect();
+      return [...box.querySelectorAll("*")].every((element) => {
+        const own = element.getBoundingClientRect();
+        return own.top >= top && own.bottom <= bottom && element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight + 1;
+      });
+    }, heading, lines, kind, picture?.toString("base64") ?? "");
+    if (!fits) throw new Error(`The page “${heading}” is cut off in the picture`);
     this.#shown = false;
     await this.#compose();
   }

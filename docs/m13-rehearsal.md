@@ -206,35 +206,23 @@ that was run.
 
 ## 4. Film and media
 
-**Proposed**: a 180 to 300 second film of the actual accepted workbench, planned here at 240 seconds. The existing
-[demonstration](workbench-demo.md) is the legacy one: 21 scenes, 174 seconds, without the assistant. `demo.ts` throws
-unless the total is 120 to 180, so it refuses 240 before filming. Its scenes, guard and transcript must change together,
-which this document does not do. Until then this makes only the old film, in a directory outside every repository:
-`step film scripts/test-browser.sh demo DIRECTORY`. No 180 to 300 second film exists and none was recorded for M13.
-Narration and screens of the assisted part **wait for M11/M12**.
+The [demonstration](workbench-demo.md) is a film of 271 seconds, with the offline assistant. Its scenes, length limits and
+transcript changed together, and that guide has every time, caption and title page. This makes it, in a directory outside every
+repository: `step film scripts/test-browser.sh demo DIRECTORY`. It replaces the legacy film of 21 scenes and 174 seconds.
+**A film counts for M13 only after the independent review below.** None is recorded here.
 
-| Time | Screen | Label | Say, and no more |
-|---|---|---|---|
-| 0:00–0:25 | Scope and case | None | Local, one person, no authentication. NACA 0012, 1 m, 30 m/s, 0° and 5°. A script clicks and waits are cut |
-| 0:25–0:55 | Assisted proposal and provider unavailable | Stub, simulated provider | **Waits for M11/M12.** Suggestions are not decisions. Manual entry remains. Without accepted wording, show the structured form |
-| 0:55–1:35 | Review, hashes, two decisions, plan, queue | Isolated stub | Neither decision starts a solver |
-| 1:35–2:00 | Terminal handoff | Isolated stub | The command is shown as text. A person types the third approval at a terminal. Without one the worker refuses |
-| 2:00–2:25 | Archived 5° run: field, residuals, forces | Real, archived | Recorded earlier with OpenFOAM v1912, not solved now |
-| 2:25–2:55 | Successful comparison, 0° and 5° | Real, archived | 5° minus 0° as the API returns it. Numerically converged |
-| 2:55–3:20 | Withheld comparison, failed run and 5° | Real, archived | Every returned reason. No values or charts |
-| 3:20–3:45 | Uncertainty | Real, archived | Not physically validated. One mesh, no experiment. At the 5° suction peak y+ is about 3.4 ([limitations](known-limitations.md#engineering)) |
-| 3:45–4:00 | Evidence, provenance, reproduction | None | Hashes, commit, how to repeat it |
+It differs from what was planned here: the workflow comes before the archived results, a separate label marks offline
+assistance, one page cites the recorded live request of M16.6 without repeating it, and an unavailable provider is not shown.
 
 **Handoff.** In the film the script starts the worker without a terminal, it refuses, and the attempt stays queued.
 Showing that attempt finished would need a person to type the phrase, which only Haibin can decide to do, with the
 [stub demonstration](execution-demo.md). Never present a separate synthetic outcome as the outcome of the queued
 attempt: announce the change of attempt.
 
-**Captions and transcript.** At most 17 characters a second, 170 characters and two lines, checked in the picture. Cue
-order, text, times and title or terminal cards equal the table in the guide, with no extra, missing or repeated row.
-The current `grep` checks only that each generated row is somewhere in the guide: a missing, repeated or reordered row
-passes, and it reads neither the captions file nor the cards. Compare the whole sequence by hand until **proposed** code
-does.
+**Captions and transcript.** At most 15 characters a second, 170 characters and two lines, measured in the picture. The script
+compares the times, captions, title pages and terminal text with the tables of the guide as whole sequences, so an extra,
+missing, repeated or reordered row stops it. It reads `captions.vtt` in Chromium and compares that too. Whether a caption
+fits what is on the screen remains for a person.
 
 **External files.** Video, deck and full-size stills stay outside every repository; the tracked total has a 20 MB limit.
 `demo` also leaves a staged copy in the ignored `evidence/browser-*/`. For each delivery:
@@ -255,7 +243,7 @@ Neither has been prepared or rehearsed.
 
 - **Walkthrough (proposed).** A timed run by a person: assistant and its fallback, evidence explanation, the successful
   and the withheld comparison, provenance, the terminal boundary and cleanup. Today no check does this in one pass. The
-  assisted check of `test-workflow.sh` ends at one unchecked draft, the old film leaves its attempt queued, and
+  assisted check of `test-workflow.sh` ends at one unchecked draft, the film leaves its attempt queued, and
   `outcomes` watches other, synthetic attempts.
 - **Slides (proposed).** No deck, presenter notes or export is in the repository, and no producer is named here. It needs
   the case, scope, workflow, failure fallback, evidence and limitations, credits and reproduction steps, from reviewed

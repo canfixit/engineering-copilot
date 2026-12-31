@@ -7,8 +7,8 @@ does that at a terminal, with an approval typed there.
 
 ![The archived 5 degree run](images/workbench/archived-pressure.webp)
 
-A [captioned demonstration](workbench-demo.md) shows it from the archived results to an attempt that waits at
-the terminal. The page has the transcript. The video is not in the repository.
+A [captioned demonstration](workbench-demo.md) shows it: the computed answer, a request in words, an attempt that waits at
+the terminal, and then the archived results. The page has the transcript. The video is not in the repository.
 
 ## Start
 
@@ -387,7 +387,7 @@ screenshots go to a new directory in `evidence/`, which Git ignores.
 | `scripts/test-browser.sh assistant` | None. Recorded answers, and the gateway with made-up answers | The synthetic test of the assistant through both proxies: preview, confirmation, each kind of answer and failure, cancelling, a withheld comparison, and no gateway at all. No credential. About 1 minute |
 | `scripts/test-browser.sh isolated` | Temporary API and database with the archived results | The same views, then Review & Execute from a new project to a queued attempt, with every decision, a lost answer, a late decision and an invalid proposal. Through nginx with the keyboard only, and through the development server with the pointer. Then the [rehearsal](adr/0006-rehearsal-sender.md) of the OpenAI assistant and the [live parts](adr/0007-live-sender.md) through each, with a stand-in that counts and no way out. About 15 minutes. With `isolated requests` only these two |
 | `scripts/test-browser.sh outcomes` | Those of `scripts/test-worker.sh`, which it starts unchanged | The attempts of that test as a person sees them: running, completed, not converged, failed, interrupted, refused and recovered. About 6 to 11 minutes |
-| `scripts/test-browser.sh demo DIRECTORY` | Temporary API and database with the archived results, and a stub solver | Films the [demonstration](workbench-demo.md) and writes it to an existing directory outside any Git repository. About 10 minutes |
+| `scripts/test-browser.sh demo DIRECTORY` | Temporary API and database with the archived results, and a stub solver | Films the [demonstration](workbench-demo.md) and writes it to an existing directory outside any Git repository. About 15 minutes |
 | `scripts/test-browser.sh live` | The API that is running, and so your own records | Reading and comparing only. Any other request is stopped in the browser |
 
 The browser image is about 1 GB. The script names it if it is missing. The other checks need the images of
